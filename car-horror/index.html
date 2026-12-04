@@ -405,6 +405,11 @@ const Snd = {
 // ホストはゲーム全体の状態 st を自分の presence に載せ、全員の presence をまとめて 20回/秒 配る。
 // 参加者は自分の presence（位置・視線・依頼カウンタ）をホストへ送る。アカウントは不要。
 const ROOM_PREFIX = 'carhorror-v1-';
+const PEER_OPTS = { debug: 1, config: { iceServers: [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
+  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+] } };
+function netError(stage, e) { const x = new Error(stage); x.stage = stage; x.type = e && e.type; return x; }
 const Net = {
   peer: null, solo: false, code: '', myPeer: null, last: {}, ready: true,
   isHostNet: false, conns: {}, pres: {}, seen: {}, hostSeen: 0, hostConn: null, hostClosed: false, full: false,
@@ -413,10 +418,10 @@ const Net = {
   newPeer(id) {
     return new Promise((res, rej) => {
       let p;
-      try { p = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 }); } catch (e) { rej(e); return; }
-      const t = setTimeout(() => { try { p.destroy(); } catch (e) {} rej(new Error('timeout')); }, 15000);
+      try { p = id ? new Peer(id, PEER_OPTS) : new Peer(PEER_OPTS); } catch (e) { rej(netError('server', e)); return; }
+      const t = setTimeout(() => { try { p.destroy(); } catch (e) {} rej(netError('server', { type: 'timeout' })); }, 25000);
       p.on('open', () => { clearTimeout(t); res(p); });
-      p.on('error', e => { clearTimeout(t); rej(e); });
+      p.on('error', e => { clearTimeout(t); rej(e && e.type === 'unavailable-id' ? e : netError('server', e)); });
     });
   },
   async host(code) {
@@ -432,7 +437,10 @@ const Net = {
       c.on('close', () => { delete this.conns[c.peer]; delete this.pres[c.peer]; delete this.seen[c.peer]; });
       c.on('error', () => {});
     });
-    this.peer.on('disconnected', () => { try { this.peer.reconnect(); } catch (e) {} });
+    this.serverOk = true;
+    this.peer.on('disconnected', () => { this.serverOk = false; try { this.peer.reconnect(); } catch (e) {} });
+    this.peer.on('open', () => { this.serverOk = true; });
+    this.peer.on('error', () => {});
   },
   async join(code) {
     this.reset(); this.code = code;
@@ -440,9 +448,11 @@ const Net = {
     this.myPeer = this.peer.id;
     const c = this.peer.connect(ROOM_PREFIX + code, { reliable: true });
     await new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error('notfound')), 12000);
+      // 部屋（ホストのID）が存在しなければ peer-unavailable。存在するのに開かなければ P2P 接続の失敗
+      const t = setTimeout(() => rej(netError('p2p', { type: 'timeout' })), 25000);
       c.on('open', () => { clearTimeout(t); res(); });
-      this.peer.on('error', e => { if (e && e.type === 'peer-unavailable') { clearTimeout(t); rej(e); } });
+      c.on('error', e => { clearTimeout(t); rej(netError('p2p', e)); });
+      this.peer.on('error', e => { clearTimeout(t); rej(e && e.type === 'peer-unavailable' ? netError('noroom', e) : netError('p2p', e)); });
     });
     this.hostConn = c;
     this.hostSeen = Date.now();
@@ -565,7 +575,7 @@ $('btnCreate').addEventListener('click', async () => {
     catch (e) { if (!(e && e.type === 'unavailable-id')) break; }   // コードが重複したら作り直す
   }
   Net.reset(); $('btnCreate').disabled = false;
-  lobbyStatus('部屋を作れませんでした。ネットワークを確認して、もう一度試してください。');
+  lobbyStatus('【サーバー】接続用のサーバー（PeerJS）に接続できず、部屋を作れませんでした。少し待って再試行してください。');
 });
 $('btnJoin').addEventListener('click', async () => {
   Snd.init(); saveName();
@@ -573,7 +583,15 @@ $('btnJoin').addEventListener('click', async () => {
   if (!/^[a-z0-9]{3,8}$/.test(code)) { lobbyStatus('参加コードを入力してください（英数字5文字）'); return; }
   lobbyStatus('参加中…'); $('btnJoin').disabled = true;
   try { await Net.join(code); isHost = false; startPlay(); }
-  catch (e) { Net.reset(); lobbyStatus(e && e.type === 'peer-unavailable' || (e && e.message === 'notfound') ? 'その部屋が見つかりません。コードを確認してください。' : '参加できませんでした。ネットワークを確認してください。'); }
+  catch (e) {
+    Net.reset();
+    const st = e && e.stage;
+    lobbyStatus(
+      st === 'noroom' ? '【部屋なし】その部屋が見つかりません。コードの打ち間違いか、ホストがページを閉じた・再読み込みした可能性があります。' :
+      st === 'server' ? '【サーバー】接続用のサーバー（PeerJS）に接続できませんでした。少し待って再試行してください。' :
+      st === 'p2p' ? `【直接接続】部屋は見つかりましたが、ホストとの直接通信が確立できませんでした（${(e && e.type) || 'timeout'}）。お互いのネットワークが P2P 通信を通していない可能性があります。` :
+      '参加できませんでした。ネットワークを確認してください。');
+  }
   $('btnJoin').disabled = !Net.available();
 });
 $('btnSolo').addEventListener('click', () => { Snd.init(); saveName(); Net.startSolo(); isHost = true; startPlay(); });
@@ -597,6 +615,7 @@ function startPlay() {
   me.rid = -1; carSim = null; hostMissing = 0; H.seenAt = 0; H.pt = 0;
   $('lobby').classList.add('off'); $('hud').classList.add('on');
   $('roomcode').textContent = Net.solo ? 'ひとりで練習' : `参加コード ${Net.code}`;
+  Net.serverOk = true;
   if (isHost) hostRestart();
   publishNow();
 }
@@ -978,6 +997,7 @@ function hud(list, dMon) {
   $('hint').textContent = lockFailed ? '右ドラッグで視点を回せます（Esc でメニュー）' : 'クリックで操作開始';
   $('cross').style.display = me.seat === 0 ? 'none' : 'block';
   const ps = sortedPeers(list);
+  if (isHost && !Net.solo) $('roomcode').textContent = `参加コード ${Net.code}` + (Net.serverOk === false ? '（サーバー再接続中…）' : '');
   $('plist').innerHTML = ps.map(p => {
     const st = hs.dn[p.peer] ? 'ダウン' : (hs.se.indexOf(p.peer) >= 0 ? ['運転', '助手', '右後', '左後'][hs.se.indexOf(p.peer)] : '徒歩');
     const nm = String(p.presence.nm || 'Player').slice(0, 12).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1023,6 +1043,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+setInterval(() => { if (document.hidden && mode === 'play' && !Net.solo) Net.publish(Net.last); }, 1000);
 }
 </script>
 </body>
