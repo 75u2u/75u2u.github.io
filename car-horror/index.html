@@ -103,7 +103,7 @@ label{display:block;font-size:14px;color:var(--dim);margin-top:14px}
     </div>
     <label for="code">参加コード</label>
     <div class="row">
-      <input id="code" maxlength="5" autocomplete="off" placeholder="例: k7m2x">
+      <input id="code" maxlength="5" autocomplete="off" placeholder="例: 1k7mx">
       <button id="btnJoin" disabled>参加する</button>
     </div>
     <div id="status">マルチプレイ機能に接続中…</div>
@@ -133,7 +133,7 @@ label{display:block;font-size:14px;color:var(--dim);margin-top:14px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -401,71 +401,92 @@ const Snd = {
   },
 };
 
-// ================= ネットワーク（PeerJS / WebRTC。ホストを中心にした星型） =================
-// ホストはゲーム全体の状態 st を自分の presence に載せ、全員の presence をまとめて 20回/秒 配る。
-// 参加者は自分の presence（位置・視線・依頼カウンタ）をホストへ送る。アカウントは不要。
-const ROOM_PREFIX = 'carhorror-v1-';
-const PEER_OPTS = { debug: 1, config: { iceServers: [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
-  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
-] } };
-function netError(stage, e) { const x = new Error(stage); x.stage = stage; x.type = e && e.type; return x; }
+// ================= ネットワーク（公開 MQTT ブローカーを WebSocket(WSS) で中継に使う） =================
+// P2P（WebRTC）はネットワークによって通らないため、普通の HTTPS に近い WSS で中継する。アカウント不要。
+// 参加コードの1文字目が使ったブローカーの番号。ホストは全員の presence をまとめて 10回/秒 配る。
+const BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://mqtt.eclipseprojects.io:443/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt',
+];
+const TOPIC = code => 'carhorror/v1/' + code;
+function netError(stage, detail) { const x = new Error(stage); x.stage = stage; x.detail = detail; return x; }
 const Net = {
-  peer: null, solo: false, code: '', myPeer: null, last: {}, ready: true,
-  isHostNet: false, conns: {}, pres: {}, seen: {}, hostSeen: 0, hostConn: null, hostClosed: false, full: false,
+  client: null, solo: false, code: '', myPeer: null, last: {}, ready: true,
+  isHostNet: false, pres: {}, seen: {}, acc: [], hostSeen: 0, hostClosed: false, full: false, joinedAt: 0, sentAt: 0, serverOk: true,
   init() { lobbyStatus(); },
-  available() { return typeof Peer !== 'undefined'; },
-  newPeer(id) {
+  available() { return typeof mqtt !== 'undefined' && !!(mqtt.connect || (mqtt.default && mqtt.default.connect)); },
+  rid() { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < 10; i++) s += a[Math.floor(Math.random() * a.length)]; return s; },
+  connectBroker(idx, will) {
     return new Promise((res, rej) => {
-      let p;
-      try { p = id ? new Peer(id, PEER_OPTS) : new Peer(PEER_OPTS); } catch (e) { rej(netError('server', e)); return; }
-      const t = setTimeout(() => { try { p.destroy(); } catch (e) {} rej(netError('server', { type: 'timeout' })); }, 25000);
-      p.on('open', () => { clearTimeout(t); res(p); });
-      p.on('error', e => { clearTimeout(t); rej(e && e.type === 'unavailable-id' ? e : netError('server', e)); });
+      const connect = mqtt.connect || mqtt.default.connect;
+      let c;
+      try { c = connect(BROKERS[idx], { clientId: 'ch_' + this.myPeer, clean: true, connectTimeout: 7000, reconnectPeriod: 2000, keepalive: 30, will }); }
+      catch (e) { rej(e); return; }
+      const t = setTimeout(() => { try { c.end(true); } catch (e) {} rej(new Error('timeout')); }, 8000);
+      c.once('connect', () => { clearTimeout(t); res(c); });
+      c.once('error', e => { clearTimeout(t); try { c.end(true); } catch (x) {} rej(e); });
     });
   },
-  async host(code) {
-    this.reset(); this.code = code; this.isHostNet = true;
-    this.peer = await this.newPeer(ROOM_PREFIX + code);
-    this.myPeer = this.peer.id;
-    this.peer.on('connection', c => {
-      c.on('open', () => {
-        if (Object.keys(this.conns).length >= 3) { c.send({ t: 'full' }); setTimeout(() => c.close(), 500); return; }
-        this.conns[c.peer] = c;
-      });
-      c.on('data', d => { if (d && d.t === 'p' && this.conns[c.peer]) { this.pres[c.peer] = d.p; this.seen[c.peer] = Date.now(); } });
-      c.on('close', () => { delete this.conns[c.peer]; delete this.pres[c.peer]; delete this.seen[c.peer]; });
-      c.on('error', () => {});
-    });
-    this.serverOk = true;
-    this.peer.on('disconnected', () => { this.serverOk = false; try { this.peer.reconnect(); } catch (e) {} });
-    this.peer.on('open', () => { this.serverOk = true; });
-    this.peer.on('error', () => {});
+  wire(c) {
+    c.on('offline', () => { this.serverOk = false; });
+    c.on('connect', () => { this.serverOk = true; });
+    c.on('error', () => {});
+  },
+  async host(code4) {
+    this.reset(); this.isHostNet = true; this.myPeer = 'h' + this.rid();
+    for (let i = 0; i < BROKERS.length; i++) {
+      const code = (i + 1) + code4, base = TOPIC(code);
+      try {
+        const c = await this.connectBroker(i, { topic: base + '/host', payload: '', retain: true, qos: 0 });
+        this.client = c; this.code = code; this.wire(c);
+        c.subscribe(base + '/up/+');
+        c.publish(base + '/host', JSON.stringify({ id: this.myPeer, t: Date.now() }), { retain: true });
+        c.on('message', (topic, buf) => {
+          const id = topic.slice(base.length + 4); let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; }
+          if (!d || !d.p) return;
+          if (!this.acc.includes(id)) { if (this.acc.length >= 3) return; this.acc.push(id); }
+          this.pres[id] = d.p; this.seen[id] = Date.now();
+        });
+        return;
+      } catch (e) { /* 次のブローカーへ */ }
+    }
+    throw netError('server');
   },
   async join(code) {
-    this.reset(); this.code = code;
-    this.peer = await this.newPeer();
-    this.myPeer = this.peer.id;
-    const c = this.peer.connect(ROOM_PREFIX + code, { reliable: true });
+    this.reset(); this.myPeer = 'c' + this.rid();
+    const idx = parseInt(code[0], 10) - 1;
+    if (!(idx >= 0 && idx < BROKERS.length)) throw netError('noroom');
+    let c;
+    try { c = await this.connectBroker(idx); } catch (e) { throw netError('server'); }
+    this.client = c; this.code = code; this.wire(c);
+    const base = TOPIC(code);
     await new Promise((res, rej) => {
-      // 部屋（ホストのID）が存在しなければ peer-unavailable。存在するのに開かなければ P2P 接続の失敗
-      const t = setTimeout(() => rej(netError('p2p', { type: 'timeout' })), 25000);
-      c.on('open', () => { clearTimeout(t); res(); });
-      c.on('error', e => { clearTimeout(t); rej(netError('p2p', e)); });
-      this.peer.on('error', e => { clearTimeout(t); rej(e && e.type === 'peer-unavailable' ? netError('noroom', e) : netError('p2p', e)); });
+      const t = setTimeout(() => rej(netError('noroom')), 8000);
+      c.on('message', (topic, buf) => {
+        const txt = buf.toString();
+        if (topic === base + '/host') {
+          if (!txt) { if (this.hostSeen) this.hostClosed = true; return; }   // ホストの退出（遺言メッセージ）
+          clearTimeout(t); res(); return;
+        }
+        let d; try { d = JSON.parse(txt); } catch (e) { return; }
+        if (!d || !d.p) return;
+        clearTimeout(t); res();
+        this.hostSeen = Date.now(); this.pres = d.p; this.acc = d.acc || [];
+      });
+      c.subscribe([base + '/host', base + '/all']);
     });
-    this.hostConn = c;
-    this.hostSeen = Date.now();
-    c.on('data', d => { if (!d) return; this.hostSeen = Date.now(); if (d.t === 'all') this.pres = d.p || {}; else if (d.t === 'full') this.full = true; });
-    c.on('close', () => { this.pres = {}; this.hostConn = null; this.hostClosed = true; });
-    c.on('error', () => {});
+    this.joinedAt = Date.now(); this.hostSeen = Date.now();
   },
   startSolo() { this.reset(); this.solo = true; this.myPeer = 'solo'; },
   reset() {
-    try { for (const c of Object.values(this.conns)) c.close(); } catch (e) {}
-    try { if (this.hostConn) this.hostConn.close(); } catch (e) {}
-    try { if (this.peer) this.peer.destroy(); } catch (e) {}
-    Object.assign(this, { peer: null, solo: false, code: '', myPeer: null, last: {}, isHostNet: false, conns: {}, pres: {}, seen: {}, hostSeen: 0, hostConn: null, hostClosed: false, full: false });
+    const c = this.client;
+    if (c) {
+      try { if (this.isHostNet && this.code) c.publish(TOPIC(this.code) + '/host', '', { retain: true }); } catch (e) {}
+      try { c.end(false); } catch (e) {}
+    }
+    Object.assign(this, { client: null, solo: false, code: '', myPeer: null, last: {}, isHostNet: false, pres: {}, seen: {}, acc: [], hostSeen: 0, hostClosed: false, full: false, joinedAt: 0, sentAt: 0, serverOk: true });
   },
   peers() {
     if (this.solo || !this.myPeer) return [{ peer: this.myPeer || 'solo', isMe: true, sameTab: true, presence: this.last }];
@@ -475,17 +496,20 @@ const Net = {
   },
   publish(obj) {
     this.last = obj;
-    if (this.solo) return;
+    if (this.solo || !this.client) return;
     const now = Date.now();
+    if (now - this.sentAt < 90) return;          // 送信は 10回/秒 まで
+    this.sentAt = now;
+    const base = TOPIC(this.code);
     if (this.isHostNet) {
-      // 6秒以上何も届かない参加者は切断扱い（タブを閉じた・回線が切れた）
-      for (const id of Object.keys(this.pres)) if (now - (this.seen[id] || 0) > 6000) { try { this.conns[id] && this.conns[id].close(); } catch (e) {} delete this.conns[id]; delete this.pres[id]; delete this.seen[id]; }
+      // 6秒以上届かない参加者は退出扱い
+      for (const id of Object.keys(this.pres)) if (now - (this.seen[id] || 0) > 6000) { delete this.pres[id]; delete this.seen[id]; this.acc = this.acc.filter(a => a !== id); }
       const all = Object.assign({}, this.pres); all[this.myPeer] = obj;
-      for (const c of Object.values(this.conns)) { try { if (c.open) c.send({ t: 'all', p: all }); } catch (e) {} }
-    } else if (this.hostConn && now - this.hostSeen > 8000) {
-      this.hostClosed = true;   // ホストから8秒届かない
-    } else if (this.hostConn && this.hostConn.open) {
-      try { this.hostConn.send({ t: 'p', p: obj }); } catch (e) {}
+      try { this.client.publish(base + '/all', JSON.stringify({ p: all, acc: this.acc })); } catch (e) {}
+    } else {
+      if (this.hostSeen && now - this.hostSeen > 8000) this.hostClosed = true;
+      if (this.joinedAt && now - this.joinedAt > 4000 && this.acc.length >= 3 && !this.acc.includes(this.myPeer)) this.full = true;
+      try { this.client.publish(base + '/up/' + this.myPeer, JSON.stringify({ p: obj })); } catch (e) {}
     }
   },
   async leave() { this.reset(); },
@@ -570,17 +594,15 @@ function genCode() { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; fo
 $('btnCreate').addEventListener('click', async () => {
   Snd.init(); saveName();
   lobbyStatus('部屋を作成中…'); $('btnCreate').disabled = true;
-  for (let i = 0; i < 3; i++) {
-    try { await Net.host(genCode()); isHost = true; startPlay(); $('btnCreate').disabled = false; return; }
-    catch (e) { if (!(e && e.type === 'unavailable-id')) break; }   // コードが重複したら作り直す
-  }
+  try { await Net.host(genCode().slice(0, 4)); isHost = true; startPlay(); $('btnCreate').disabled = false; return; }
+  catch (e) {}
   Net.reset(); $('btnCreate').disabled = false;
-  lobbyStatus('【サーバー】接続用のサーバー（PeerJS）に接続できず、部屋を作れませんでした。少し待って再試行してください。');
+  lobbyStatus('【サーバー】中継サーバーにつながらず、部屋を作れませんでした。ネットワークを確認して再試行してください。');
 });
 $('btnJoin').addEventListener('click', async () => {
   Snd.init(); saveName();
   const code = ($('code').value || '').trim().toLowerCase();
-  if (!/^[a-z0-9]{3,8}$/.test(code)) { lobbyStatus('参加コードを入力してください（英数字5文字）'); return; }
+  if (!/^[1-9][a-z0-9]{4}$/.test(code)) { lobbyStatus('参加コードを入力してください（数字1文字＋英数字4文字。例: 1k7mx）'); return; }
   lobbyStatus('参加中…'); $('btnJoin').disabled = true;
   try { await Net.join(code); isHost = false; startPlay(); }
   catch (e) {
@@ -588,8 +610,7 @@ $('btnJoin').addEventListener('click', async () => {
     const st = e && e.stage;
     lobbyStatus(
       st === 'noroom' ? '【部屋なし】その部屋が見つかりません。コードの打ち間違いか、ホストがページを閉じた・再読み込みした可能性があります。' :
-      st === 'server' ? '【サーバー】接続用のサーバー（PeerJS）に接続できませんでした。少し待って再試行してください。' :
-      st === 'p2p' ? `【直接接続】部屋は見つかりましたが、ホストとの直接通信が確立できませんでした（${(e && e.type) || 'timeout'}）。お互いのネットワークが P2P 通信を通していない可能性があります。` :
+      st === 'server' ? '【サーバー】中継サーバーにつながりませんでした。ネットワークを確認して再試行してください。' :
       '参加できませんでした。ネットワークを確認してください。');
   }
   $('btnJoin').disabled = !Net.available();
@@ -615,7 +636,6 @@ function startPlay() {
   me.rid = -1; carSim = null; hostMissing = 0; H.seenAt = 0; H.pt = 0;
   $('lobby').classList.add('off'); $('hud').classList.add('on');
   $('roomcode').textContent = Net.solo ? 'ひとりで練習' : `参加コード ${Net.code}`;
-  Net.serverOk = true;
   if (isHost) hostRestart();
   publishNow();
 }
@@ -997,7 +1017,7 @@ function hud(list, dMon) {
   $('hint').textContent = lockFailed ? '右ドラッグで視点を回せます（Esc でメニュー）' : 'クリックで操作開始';
   $('cross').style.display = me.seat === 0 ? 'none' : 'block';
   const ps = sortedPeers(list);
-  if (isHost && !Net.solo) $('roomcode').textContent = `参加コード ${Net.code}` + (Net.serverOk === false ? '（サーバー再接続中…）' : '');
+  if (isHost && !Net.solo) $('roomcode').textContent = `参加コード ${Net.code}` + (Net.serverOk === false ? '（中継サーバー再接続中…）' : '');
   $('plist').innerHTML = ps.map(p => {
     const st = hs.dn[p.peer] ? 'ダウン' : (hs.se.indexOf(p.peer) >= 0 ? ['運転', '助手', '右後', '左後'][hs.se.indexOf(p.peer)] : '徒歩');
     const nm = String(p.presence.nm || 'Player').slice(0, 12).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
