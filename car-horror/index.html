@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAR HORROR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 深夜の一本道。頼れるのは計器とライトだけ
+   IDEA: 古い車のダッシュボード計器と、夜間の監視カメラ映像
+   PICTURE: 画面全体が3Dの夜道（ゲームそのもの）
+   COLOUR and TYPE: 黒に近い紺、ナトリウム灯の橙、血の赤 / Dela Gothic One + Zen Kaku Gothic New
+   LAYOUT: 全画面キャンバス。ロビーは中央の1枚、計器は左下、操作ヒントは下中央 */
+:root{color-scheme:dark;--bg:#06080c;--ink:#ece6da;--dim:#948f86;--amber:#ff8a2a;--red:#d02a22;--panel:rgba(9,11,15,.86);--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:#141820;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button.primary{background:var(--amber);color:#150a02;border-color:transparent;font-weight:700}
+input{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#0c0f14;font-size:16px;width:100%}
+</style>
+</head>
+<body>
+
+<style>
+#view{position:fixed;inset:0;display:block;width:100%;height:100%}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(160,0,0,.85) 100%);opacity:0}
+#downed{position:fixed;inset:0;pointer-events:none;background:rgba(40,0,0,.55);display:none}
+#grain{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.7) 100%)}
+</style>
+<canvas id="view" aria-label="ゲーム画面"></canvas>
+<div id="grain"></div>
+<div id="vignette"></div>
+<div id="downed"></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#hud.on{display:block}
+#msg{position:absolute;top:18px;left:0;right:0;text-align:center;font-family:"Dela Gothic One",sans-serif;font-size:clamp(18px,2.4vw,26px);line-height:1.25;text-shadow:0 2px 6px #000;white-space:pre-line;padding:0 16px}
+#msg.big{font-size:clamp(26px,4vw,44px);top:24%}
+#cross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px}
+#cross::before,#cross::after{content:"";position:absolute;background:rgba(255,255,255,.75)}
+#cross::before{left:6px;top:0;width:2px;height:14px}#cross::after{top:6px;left:0;height:2px;width:14px}
+#gauges{position:absolute;left:16px;bottom:16px;width:min(300px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+.g{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;align-items:center;gap:8px;margin:3px 0}
+.g b{font-weight:400;color:var(--dim)}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;width:50%;background:var(--amber);transition:width .2s}
+.g span{text-align:right;font-variant-numeric:tabular-nums}
+#ammo{margin-top:6px;font-variant-numeric:tabular-nums}
+#prompt{position:absolute;left:0;right:0;bottom:96px;text-align:center;font-weight:700;font-size:clamp(15px,1.8vw,19px);text-shadow:0 2px 5px #000;padding:0 16px}
+#hold{position:absolute;left:50%;bottom:80px;width:200px;margin-left:-100px;height:7px;border-radius:4px;background:rgba(0,0,0,.6);display:none}
+#hold i{display:block;height:100%;width:0;background:#fff;border-radius:4px}
+#roomtag{position:absolute;right:16px;top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;min-width:180px}
+#roomtag ul{list-style:none;margin:6px 0 0;padding:0}
+#roomtag li{display:flex;gap:8px;align-items:center}
+#roomtag li i{width:10px;height:10px;border-radius:50%;flex:none}
+#hint{position:absolute;left:0;right:0;top:46%;text-align:center;font-size:15px;color:var(--ink);text-shadow:0 2px 4px #000;display:none}
+@media(max-width:600px){#roomtag{display:none}#gauges{font-size:13px}}
+</style>
+<div id="hud" aria-live="polite">
+  <div id="msg"></div>
+  <div id="cross"></div>
+  <div id="hint">クリックで操作開始（右ドラッグでも視点を回せます）</div>
+  <div id="roomtag"><div id="roomcode"></div><ul id="plist"></ul></div>
+  <div id="prompt"></div>
+  <div id="hold"><i></i></div>
+  <div id="gauges">
+    <div class="g"><b>燃料</b><div class="bar"><i id="gFuel"></i></div><span id="tFuel"></span></div>
+    <div class="g"><b>車体</b><div class="bar"><i id="gHp" style="background:#c9ccd3"></i></div><span id="tHp"></span></div>
+    <div class="g"><b>スタミナ</b><div class="bar"><i id="gSt" style="background:#5fbf72"></i></div><span id="tSpd"></span></div>
+    <div id="ammo"></div>
+  </div>
+</div>
+
+<style>
+#lobby{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,rgba(6,8,12,.25),rgba(6,8,12,.85))}
+#lobby.off{display:none}
+.card{width:min(460px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,4vw,32px);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.card h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(34px,6vw,48px);line-height:1.05;margin:0;letter-spacing:.02em}
+.card h1 em{font-style:normal;color:var(--red)}
+.card p{margin:8px 0 18px;color:var(--dim)}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+label{display:block;font-size:14px;color:var(--dim);margin-top:14px}
+#status{margin-top:14px;font-size:14px;color:var(--amber);min-height:1.4em}
+.keys{margin-top:16px;font-size:13px;color:var(--dim);line-height:1.7}
+.keys kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--ink)}
+#pause .row button{flex:1 1 120px}
+</style>
+<div id="lobby">
+  <div class="card" id="lobbyCard">
+    <h1>CAR <em>HORROR</em></h1>
+    <p>燃料は足りない。やつは止まらない。<br>2〜4人で1台の車に乗り、夜の一本道を逃げ切れ。</p>
+    <label for="name">名前</label>
+    <input id="name" maxlength="12" autocomplete="off">
+    <div class="row">
+      <button class="primary" id="btnCreate" disabled>部屋を作る</button>
+      <button id="btnSolo">ひとりで試す</button>
+    </div>
+    <label for="code">参加コード</label>
+    <div class="row">
+      <input id="code" maxlength="5" autocomplete="off" placeholder="例: k7m2x">
+      <button id="btnJoin" disabled>参加する</button>
+    </div>
+    <div id="status">マルチプレイ機能に接続中…</div>
+    <div class="keys">
+      <kbd>WASD</kbd> 移動・運転　<kbd>Shift</kbd> 走る　<kbd>マウス</kbd> 視点<br>
+      <kbd>E</kbd> 乗降・拾う（長押しで給油・救助）　<kbd>1〜4</kbd> 席移動<br>
+      <kbd>クリック</kbd> 射撃　<kbd>R</kbd> リロード　<kbd>F</kbd> ライト　<kbd>Q</kbd> ピン　<kbd>Space</kbd> ブレーキ
+    </div>
+  </div>
+  <div class="card" id="pause" hidden>
+    <h1 style="font-size:32px">一時停止</h1>
+    <p id="pauseInfo"></p>
+    <div class="row">
+      <button class="primary" id="btnStart" hidden>スタート</button>
+      <button class="primary" id="btnResume">戻る</button>
+      <button id="btnCopy">コードをコピー</button>
+    </div>
+    <div class="row">
+      <button id="btnRestart">リスタート</button>
+      <button id="btnLeave">退出</button>
+    </div>
+    <div class="keys">
+      <kbd>E</kbd> 乗降・拾う／長押しで給油（携行缶→車の左後ろ）・救助　<kbd>1〜4</kbd> 運転席・助手席・右後・左後<br>
+      <kbd>クリック</kbd> 射撃（運転手以外）　<kbd>R</kbd> リロード　<kbd>F</kbd> ライト　<kbd>Q</kbd> ピン
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+
+// ================= 定数 =================
+const GOAL_Z = 780, PREP = 20, START_FUEL = 30, MAX_FUEL = 100, MAX_HP = 100, MAG = 8, START_RES = 16;
+const SEATS = [[0.45, 0.15], [-0.45, 0.15], [0.45, -0.95], [-0.45, -0.95]]; // 右ハンドル: 0運転 1助手 2右後 3左後
+const FUEL_CAP = [-0.98, -1.5];
+const COLORS = ['#d9493f', '#3f7fd9', '#d9b23f', '#4fb35a'];
+const PICKUPS = [[-13,170,'f'],[12,290,'f'],[-12,410,'f'],[14,530,'f'],[-13,650,'f'],[10,90,'a'],[-11,260,'a'],[11,470,'a'],[-10,610,'a']];
+const WRECKS = [[-2.5,120,10],[2.6,230,-15],[3,450,25],[-3,520,-30],[0.5,640,80],[2.5,705,-10]];
+const LOGS = [[-2.2,335,80],[2.5,590,100]];
+const D2R = Math.PI / 180;
+const r2 = v => Math.round(v * 100) / 100;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fwdOf = y => [Math.sin(y), Math.cos(y)];
+const rightOf = y => [-Math.cos(y), Math.sin(y)];   // three.js は +Z を向くと +X が左なので符号を反転
+const lerpAng = (a, b, t) => { let d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * t; };
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function localToWorld(car, lx, lz) { const f = fwdOf(car.y), r = rightOf(car.y); return { x: car.x + r[0] * lx + f[0] * lz, z: car.z + r[1] * lx + f[1] * lz }; }
+
+// ================= 衝突用の円 =================
+const COL = [];
+const TREES = [];
+{
+  const R = rng(42); let guard = 0;
+  while (TREES.length < 380 && guard++ < 5000) {
+    const side = R() < 0.5 ? -1 : 1, x = side * (9 + R() * 70), z = -50 + R() * 890;
+    if (PICKUPS.some(p => (p[0] - x) ** 2 + (p[1] - z) ** 2 < 25)) continue;
+    const h = 2.5 + R() * 1.5;
+    TREES.push([x, z, h]); COL.push({ x, z, r: 0.45 });
+  }
+  for (const [x, z, deg] of WRECKS) { const f = fwdOf(deg * D2R); for (const o of [-1.3, 0, 1.3]) COL.push({ x: x + f[0] * o, z: z + f[1] * o, r: 1.05 }); }
+  for (const [x, z, deg] of LOGS) { const a = rightOf(deg * D2R); for (const o of [-2.25, -0.75, 0.75, 2.25]) COL.push({ x: x + a[0] * o, z: z + a[1] * o, r: 0.45 }); }
+  COL.push({ x: -6, z: -2, r: 0.2 });
+  COL.push({ x: -7, z: GOAL_Z, r: 0.4 }, { x: 7, z: GOAL_Z, r: 0.4 });
+}
+function pushOut(p, r, extra) {
+  let hit = false;
+  const test = c => { const dx = p.x - c.x, dz = p.z - c.z, rr = r + c.r, d2 = dx * dx + dz * dz; if (d2 < rr * rr && d2 > 1e-8) { const d = Math.sqrt(d2), k = (rr - d) / d; p.x += dx * k; p.z += dz * k; hit = true; } };
+  for (const c of COL) if (Math.abs(c.z - p.z) < 4) test(c);
+  if (extra) for (const c of extra) test(c);
+  p.x = clamp(p.x, -100, 100); p.z = clamp(p.z, -58, 858);
+  return hit;
+}
+function carCircles(c) { const f = fwdOf(c.y); return [{ x: c.x + f[0] * 1.2, z: c.z + f[1] * 1.2, r: 1.05 }, { x: c.x - f[0] * 1.2, z: c.z - f[1] * 1.2, r: 1.05 }]; }
+
+// ================= 車の挙動（運転手のPC、無人時はホストが計算） =================
+function stepCar(c, inp, dt, canDrive) {
+  let thr = canDrive ? inp.t : 0;
+  const offroad = Math.abs(c.x) > 5.2, maxF = offroad ? 14 : 28;
+  let acc;
+  if (thr > 0) acc = c.s < -0.5 ? 14 : (c.s < maxF ? 5.5 * thr : 0);            // 後退中の前進入力はブレーキ
+  else if (thr < 0) acc = c.s > 0.5 ? -14 : (c.s > -7 ? 4 * thr : 0);           // 前進中の後退入力はブレーキ
+  else acc = -Math.sign(c.s) * Math.min(Math.abs(c.s) / dt, 1.2);              // 転がり抵抗
+  if (inp.b) acc = -Math.sign(c.s) * Math.min(Math.abs(c.s) / dt, 16);
+  c.s += acc * dt;
+  c.s -= c.s * (offroad ? 0.25 : 0.03) * dt;
+  const scale = 1 - 0.65 * Math.min(1, Math.abs(c.s) / 28);
+  c.st += (inp.s * 0.55 * scale - c.st) * Math.min(1, dt * 8);
+  c.y -= c.s * Math.tan(c.st) / 2.7 * dt;
+  const f = fwdOf(c.y);
+  c.x += f[0] * c.s * dt; c.z += f[1] * c.s * dt;
+  let impact = false;
+  for (const o of [1.2, -1.2]) {
+    const p = { x: c.x + f[0] * o, z: c.z + f[1] * o };
+    if (pushOut(p, 1.05)) { c.x = p.x - f[0] * o; c.z = p.z - f[1] * o; impact = true; }
+  }
+  if (impact && Math.abs(c.s) > 1) c.s *= -0.25;
+  c.x = clamp(c.x, -98, 98); c.z = clamp(c.z, -56, 856);
+}
+
+// ================= 3D =================
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+const scene = new THREE.Scene();
+const FOG = 0x05070b;
+scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.FogExp2(FOG, 0.03);
+const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 260);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+scene.add(new THREE.AmbientLight(0x3a4458, 0.55));
+const moon = new THREE.DirectionalLight(0x8a9cc8, 0.18); moon.position.set(-40, 60, -30); scene.add(moon);
+
+const lam = c => new THREE.MeshLambertMaterial({ color: c });
+const basic = c => new THREE.MeshBasicMaterial({ color: c });
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+// 地面と道路
+{
+  // 地面と道路はライトの当たり方が分かるよう画素単位で陰影をつける（Phong）
+  const phong = c => new THREE.MeshPhongMaterial({ color: c, shininess: 4, specular: 0x111111 });
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(220, 960), phong(0x1a2214)); g.rotation.x = -Math.PI / 2; g.position.z = 400; scene.add(g);
+  const r = new THREE.Mesh(new THREE.PlaneGeometry(10, 900), phong(0x2a2b2f)); r.rotation.x = -Math.PI / 2; r.position.set(0, 0.01, 400); scene.add(r);
+  const lineGeo = new THREE.PlaneGeometry(0.15, 3); lineGeo.rotateX(-Math.PI / 2);
+  const n = Math.floor(880 / 9), lines = new THREE.InstancedMesh(lineGeo, lam(0x8a8574), n), m = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) { m.makeTranslation(0, 0.02, -40 + i * 9); lines.setMatrixAt(i, m); }
+  scene.add(lines);
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.28, 1, 6), lam(0x2c2118), TREES.length);
+  const leaf = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), lam(0x0e1c10), TREES.length);
+  const q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  TREES.forEach(([x, z, h], i) => {
+    m.compose(p.set(x, h, z), q, s.set(1, h * 2, 1)); trunk.setMatrixAt(i, m);
+    m.compose(p.set(x, h * 2 + 1, z), q, s.set(1.6, 2.25, 1.6)); leaf.setMatrixAt(i, m);
+  });
+  scene.add(trunk, leaf);
+  for (const [x, z, deg] of WRECKS) {
+    const w = new THREE.Group(); w.position.set(x, 0, z); w.rotation.y = deg * D2R;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.9, 4.2), lam(0x4a2a18)); b.position.y = 0.55;
+    const t = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.6, 2), lam(0x241812)); t.position.set(0, 1.25, -0.3);
+    w.add(b, t); scene.add(w);
+  }
+  for (const [x, z, deg] of LOGS) {
+    const w = new THREE.Group(); w.position.set(x, 0.35, z); w.rotation.y = deg * D2R;
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.38, 6, 8), lam(0x3a2a1c)); c.rotation.z = Math.PI / 2;
+    w.add(c); scene.add(w);
+  }
+  // 街灯とゴール
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.2, 6), lam(0x444444)); pole.position.set(-6, 2.1, -2); scene.add(pole);
+  const lamp = new THREE.PointLight(0xffc98a, 1.6, 16, 1.5); lamp.position.set(-6, 4.3, -2); scene.add(lamp);
+  for (const sx of [-7, 7]) {
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.6), lam(0x2a6b3a)); pl.position.set(sx, 3, GOAL_Z); scene.add(pl);
+    const gl = new THREE.PointLight(0x66ff88, 1.8, 22, 1.5); gl.position.set(sx, 6.5, GOAL_Z); scene.add(gl);
+  }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(14.6, 0.5, 0.5), basic(0x3fbf62)); bar.position.set(0, 6, GOAL_Z); scene.add(bar);
+}
+
+// 拾得物
+const pickupMeshes = PICKUPS.map(([x, z, k]) => {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const box = new THREE.Mesh(k === 'f' ? new THREE.BoxGeometry(0.35, 0.5, 0.22) : new THREE.BoxGeometry(0.5, 0.3, 0.32), lam(k === 'f' ? 0xb0201a : 0x56602e));
+  box.position.y = k === 'f' ? 0.25 : 0.15;
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), basic(k === 'f' ? 0xff6a2a : 0xb8e07a)); gem.position.y = 1.1;
+  g.add(box, gem); g.userData.gem = gem; scene.add(g); return g;
+});
+
+// 車
+const car = new THREE.Group();
+{
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.8, 4.2), lam(0x5a6068)); body.position.y = 0.8;
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.65, 2.1), lam(0x1c2026)); cab.position.set(0, 1.5, -0.35);
+  car.add(body, cab);
+  for (const sx of [-1, 1]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.02), basic(0xfff3d6)); hl.position.set(sx * 0.65, 0.9, 2.11);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.02), basic(0xa01010)); tl.position.set(sx * 0.7, 0.95, -2.11);
+    car.add(hl, tl);
+    const sp = new THREE.SpotLight(0xfff0d0, 3.2, 60, 0.5, 0.45, 1); sp.position.set(sx * 0.65, 0.9, 2.2);
+    const tg = new THREE.Object3D(); tg.position.set(sx * 0.65, 0.2, 12); car.add(sp, tg); sp.target = tg;
+    car.userData['sp' + sx] = sp;
+  }
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.16), basic(0xb0201a)); cap.position.set(0.98, 0.95, -1.5);   // 車の左側（three.js のローカル +X） car.add(cap);
+  car.userData.wheels = [];
+  for (const [x, z] of [[-0.85, 1.35], [0.85, 1.35], [-0.85, -1.35], [0.85, -1.35]]) {
+    const piv = new THREE.Group(); piv.position.set(x, 0.38, z);
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.24, 12), lam(0x0a0a0a)); w.rotation.z = Math.PI / 2;
+    piv.add(w); car.add(piv); car.userData.wheels.push(piv);
+  }
+}
+scene.add(car);
+
+// モンスター
+const monster = new THREE.Group();
+{
+  const black = lam(0x050505);
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 2.6, 8), black); b.position.y = 1.6;
+  const h = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), black); h.position.set(0, 3.0, 0.1); h.scale.set(1, 1.15, 1);
+  monster.add(b, h);
+  for (const sx of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.9, 0.14), black); arm.position.set(sx * 0.6, 1.6, 0.2); arm.rotation.set(-0.2, 0, sx * -0.1);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), basic(0xff2010)); eye.position.set(sx * 0.14, 3.08, 0.45);
+    monster.add(arm, eye);
+  }
+  const el = new THREE.PointLight(0xff2010, 1.4, 9, 1.5); el.position.set(0, 3.05, 0.7); monster.add(el); monster.userData.light = el;
+  monster.visible = false;
+}
+scene.add(monster);
+
+// 懐中電灯（自分）
+const flash = new THREE.SpotLight(0xfff4e0, 1.8, 26, 0.45, 0.5, 1);
+flash.position.set(0.18, -0.12, 0); const flashTarget = new THREE.Object3D(); flashTarget.position.set(0.18, -0.12, -5);
+camera.add(flash, flashTarget); flash.target = flashTarget;
+
+// 他プレイヤーの見た目
+function nameSprite(text, color) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const g = c.getContext('2d'); g.font = '700 30px "Zen Kaku Gothic New", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(text, 128, 32); g.fillStyle = color; g.fillText(text, 128, 32);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false }));
+  s.scale.set(1.6, 0.4, 1); return s;
+}
+function makeAvatar(color) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 1.3, 10), lam(color)); body.position.y = 0.75;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), lam(new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35))); head.position.y = 1.58;
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 7, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff1c8, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }));
+  cone.rotation.x = -Math.PI / 2; cone.position.set(0, 0, 3.6);
+  const look = new THREE.Group(); look.position.y = 1.55; look.add(cone);
+  g.add(body, head, look);
+  g.userData = { body, look, cone, label: null, name: '' };
+  scene.add(g); return g;
+}
+
+// 演出
+const fxList = [];
+function addFx(obj, life) { scene.add(obj); fxList.push({ obj, life }); }
+const tracerMat = new THREE.LineBasicMaterial({ color: 0xffe08a });
+function shotFx(o, e, hit) {
+  const geo = new THREE.BufferGeometry().setFromPoints([o, e]);
+  addFx(new THREE.Line(geo, tracerMat), 0.06);
+  const fl = new THREE.PointLight(0xffc070, 3, 9, 1.5); fl.position.copy(o); addFx(fl, 0.06);
+  const sp = new THREE.Mesh(new THREE.SphereGeometry(hit ? 0.25 : 0.08, 6, 4), basic(hit ? 0x700000 : 0xe0d6a0)); sp.position.copy(e); addFx(sp, 0.15);
+  Snd.shot(camera.position.distanceTo(o));
+}
+function pingFx(x, z, color) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3, 6), basic(color)); p.position.y = 1.5;
+  const r = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.55, 24), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = 0.05;
+  g.add(p, r); addFx(g, 3);
+}
+
+// ================= 音（Web Audio で生成） =================
+const Snd = {
+  ctx: null, out: null, eng: null, drone: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      const ctx = this.ctx = new C(); this.out = ctx.createGain(); this.out.gain.value = 0.8; this.out.connect(ctx.destination);
+      const eg = ctx.createGain(); eg.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650;
+      const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 45; const o2 = ctx.createOscillator(); o2.frequency.value = 90;
+      o1.connect(lp); o2.connect(lp); lp.connect(eg); eg.connect(this.out); o1.start(); o2.start();
+      this.eng = { g: eg, o1, o2 };
+      const dg = ctx.createGain(); dg.gain.value = 0;
+      const d1 = ctx.createOscillator(); d1.frequency.value = 41; const d2 = ctx.createOscillator(); d2.frequency.value = 43.5;
+      const nz = ctx.createBufferSource(); nz.buffer = this.noise(2); nz.loop = true; const nl = ctx.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 140;
+      d1.connect(dg); d2.connect(dg); nz.connect(nl); nl.connect(dg); dg.connect(this.out); d1.start(); d2.start(); nz.start();
+      this.drone = dg;
+    } catch (e) { this.ctx = null; }
+  },
+  noise(sec) { const b = this.ctx.createBuffer(1, this.ctx.sampleRate * sec, this.ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; },
+  burst(vol, decay, freq) {
+    if (!this.ctx) return; const ctx = this.ctx, s = ctx.createBufferSource(); s.buffer = this.noise(0.5);
+    const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + decay);
+    s.connect(f); f.connect(g); g.connect(this.out); s.start(); s.stop(ctx.currentTime + decay + 0.05);
+  },
+  atten(d) { return clamp(1 - d / 70, 0.05, 1); },
+  shot(d) { this.burst(0.9 * this.atten(d), 0.35, 2600); },
+  click() { this.burst(0.25, 0.04, 5000); },
+  screech(d) {
+    if (!this.ctx) return; const ctx = this.ctx, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(950, ctx.currentTime); o.frequency.exponentialRampToValueAtTime(260, ctx.currentTime + 0.8);
+    g.gain.setValueAtTime(0.5 * this.atten(d), ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.85);
+    o.connect(g); g.connect(this.out); o.start(); o.stop(ctx.currentTime + 0.9);
+    this.burst(0.4 * this.atten(d), 0.6, 1800);
+  },
+  update(engVol, engRate, droneVol) {
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    this.eng.g.gain.setTargetAtTime(engVol, t, 0.1);
+    this.eng.o1.frequency.setTargetAtTime(45 * engRate, t, 0.1); this.eng.o2.frequency.setTargetAtTime(90 * engRate, t, 0.1);
+    this.drone.gain.setTargetAtTime(droneVol, t, 0.2);
+  },
+};
+
+// ================= ネットワーク（PeerJS / WebRTC。ホストを中心にした星型） =================
+// ホストはゲーム全体の状態 st を自分の presence に載せ、全員の presence をまとめて 20回/秒 配る。
+// 参加者は自分の presence（位置・視線・依頼カウンタ）をホストへ送る。アカウントは不要。
+const ROOM_PREFIX = 'carhorror-v1-';
+const Net = {
+  peer: null, solo: false, code: '', myPeer: null, last: {}, ready: true,
+  isHostNet: false, conns: {}, pres: {}, seen: {}, hostSeen: 0, hostConn: null, hostClosed: false, full: false,
+  init() { lobbyStatus(); },
+  available() { return typeof Peer !== 'undefined'; },
+  newPeer(id) {
+    return new Promise((res, rej) => {
+      let p;
+      try { p = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 }); } catch (e) { rej(e); return; }
+      const t = setTimeout(() => { try { p.destroy(); } catch (e) {} rej(new Error('timeout')); }, 15000);
+      p.on('open', () => { clearTimeout(t); res(p); });
+      p.on('error', e => { clearTimeout(t); rej(e); });
+    });
+  },
+  async host(code) {
+    this.reset(); this.code = code; this.isHostNet = true;
+    this.peer = await this.newPeer(ROOM_PREFIX + code);
+    this.myPeer = this.peer.id;
+    this.peer.on('connection', c => {
+      c.on('open', () => {
+        if (Object.keys(this.conns).length >= 3) { c.send({ t: 'full' }); setTimeout(() => c.close(), 500); return; }
+        this.conns[c.peer] = c;
+      });
+      c.on('data', d => { if (d && d.t === 'p' && this.conns[c.peer]) { this.pres[c.peer] = d.p; this.seen[c.peer] = Date.now(); } });
+      c.on('close', () => { delete this.conns[c.peer]; delete this.pres[c.peer]; delete this.seen[c.peer]; });
+      c.on('error', () => {});
+    });
+    this.peer.on('disconnected', () => { try { this.peer.reconnect(); } catch (e) {} });
+  },
+  async join(code) {
+    this.reset(); this.code = code;
+    this.peer = await this.newPeer();
+    this.myPeer = this.peer.id;
+    const c = this.peer.connect(ROOM_PREFIX + code, { reliable: true });
+    await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('notfound')), 12000);
+      c.on('open', () => { clearTimeout(t); res(); });
+      this.peer.on('error', e => { if (e && e.type === 'peer-unavailable') { clearTimeout(t); rej(e); } });
+    });
+    this.hostConn = c;
+    this.hostSeen = Date.now();
+    c.on('data', d => { if (!d) return; this.hostSeen = Date.now(); if (d.t === 'all') this.pres = d.p || {}; else if (d.t === 'full') this.full = true; });
+    c.on('close', () => { this.pres = {}; this.hostConn = null; this.hostClosed = true; });
+    c.on('error', () => {});
+  },
+  startSolo() { this.reset(); this.solo = true; this.myPeer = 'solo'; },
+  reset() {
+    try { for (const c of Object.values(this.conns)) c.close(); } catch (e) {}
+    try { if (this.hostConn) this.hostConn.close(); } catch (e) {}
+    try { if (this.peer) this.peer.destroy(); } catch (e) {}
+    Object.assign(this, { peer: null, solo: false, code: '', myPeer: null, last: {}, isHostNet: false, conns: {}, pres: {}, seen: {}, hostSeen: 0, hostConn: null, hostClosed: false, full: false });
+  },
+  peers() {
+    if (this.solo || !this.myPeer) return [{ peer: this.myPeer || 'solo', isMe: true, sameTab: true, presence: this.last }];
+    const out = [{ peer: this.myPeer, isMe: true, sameTab: true, presence: this.last }];
+    for (const id in this.pres) if (id !== this.myPeer && this.pres[id]) out.push({ peer: id, isMe: false, sameTab: false, presence: this.pres[id] });
+    return out;
+  },
+  publish(obj) {
+    this.last = obj;
+    if (this.solo) return;
+    const now = Date.now();
+    if (this.isHostNet) {
+      // 6秒以上何も届かない参加者は切断扱い（タブを閉じた・回線が切れた）
+      for (const id of Object.keys(this.pres)) if (now - (this.seen[id] || 0) > 6000) { try { this.conns[id] && this.conns[id].close(); } catch (e) {} delete this.conns[id]; delete this.pres[id]; delete this.seen[id]; }
+      const all = Object.assign({}, this.pres); all[this.myPeer] = obj;
+      for (const c of Object.values(this.conns)) { try { if (c.open) c.send({ t: 'all', p: all }); } catch (e) {} }
+    } else if (this.hostConn && now - this.hostSeen > 8000) {
+      this.hostClosed = true;   // ホストから8秒届かない
+    } else if (this.hostConn && this.hostConn.open) {
+      try { this.hostConn.send({ t: 'p', p: obj }); } catch (e) {}
+    }
+  },
+  async leave() { this.reset(); },
+};
+Net.init();
+
+// ================= ゲーム状態 =================
+let mode = 'lobby';          // lobby | play
+let isHost = false;
+let myName = '';
+try { myName = localStorage.getItem('carhorror.name') || ''; } catch (e) {}
+if (!myName) myName = 'Player' + Math.floor(100 + Math.random() * 900);
+$('name').value = myName;
+
+function freshState() {
+  return { rid: 0, ph: 0, pt: 0, car: { x: 0, z: 0, y: 0, s: 0 }, fu: START_FUEL, hp: MAX_HP, se: [null, null, null, null],
+    mo: { x: 0, z: -200, y: 0, a: 0, st: 0 }, pk: 0, dn: {}, cn: {}, gf: {}, sv: 0, tp: 0, fr: 0, ak: 0, wt: 1, pz: [] };
+}
+let S = freshState();             // ホストのみが書く正の状態
+let hs = S;                       // 画面に使う状態（ホストなら S、参加者ならホストの presence から）
+const H = { car: { x: 0, z: 0, y: 0, s: 0, st: 0 }, fuel: START_FUEL, lastCar: null, last: {}, mon: { stun: 0, cd: 0 }, seenAt: 0, pt: 0 };
+
+const me = { x: -3.5, z: -3, yaw: 0, pitch: 0, sy: 0, stam: 1, fl: true, mag: MAG, res: START_RES, reload: 0, cd: 0,
+  hold: 0, holdLatch: false, rid: -1, giftsApplied: 0, seat: -1,
+  rq: { se: { n: 0, s: 0 }, ex: { n: 0 }, fire: 0, hit: 0, pk: { n: 0, i: 0 }, fu: { n: 0 }, rv: { n: 0, t: '' }, rs: { n: 0 } },
+  pg: { n: 0, x: 0, z: 0 } };
+let carSim = null;               // 自分が運転手のときの車
+const view = { car: { x: 0, z: 0, y: 0, s: 0, st: 0 }, mon: { x: 0, z: -200, y: 0 }, avatars: {}, lastFire: {}, lastPing: {}, lastAk: 0 };
+let hostMissing = 0;
+
+function spawnPoint(idx) { return { x: -3.5, z: -3 + 1.6 * (idx % 4) }; }
+function sortedPeers(list) { return list.filter(p => p.presence && p.presence.v === 1).slice().sort((a, b) => a.peer < b.peer ? -1 : 1); }
+function colorOf(peer, list) { const i = sortedPeers(list).findIndex(p => p.peer === peer); return COLORS[(i < 0 ? 0 : i) % 4]; }
+
+// ================= 入力 =================
+const keys = {}, pressed = {};
+let locked = false, rightDrag = false, mouseDown = false, lockFailed = false;
+let lookDX = 0, lookDY = 0;
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (mode === 'play' && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (!keys[e.code]) pressed[e.code] = true;
+  keys[e.code] = true;
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => {
+  if (mode !== 'play') return;
+  Snd.init();
+  if (e.button === 2) { rightDrag = true; return; }
+  if (e.button === 0) {
+    if (!locked && !lockFailed) { requestLock(); return; }   // 最初のクリックは操作開始
+    mouseDown = true; pressed.Fire = true;
+  }
+});
+addEventListener('mouseup', e => { if (e.button === 2) rightDrag = false; if (e.button === 0) mouseDown = false; });
+addEventListener('mousemove', e => { if (mode !== 'play') return; if (locked || rightDrag) { lookDX += e.movementX || 0; lookDY += e.movementY || 0; } });
+function requestLock() {
+  try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { lockFailed = true; }); } catch (err) { lockFailed = true; }
+}
+document.addEventListener('pointerlockerror', () => { lockFailed = true; });
+document.addEventListener('pointerlockchange', () => {
+  const was = locked; locked = document.pointerLockElement === canvas;
+  if (was && !locked && mode === 'play') showPause(true);
+});
+const K = c => !!keys[c];
+const P = c => !!pressed[c];
+const engaged = () => mode === 'play' && $('pause').hidden;
+
+// ================= ロビー UI =================
+function lobbyStatus(t) {
+  const st = $('status');
+  if (t) { st.textContent = t; return; }
+  const ok = Net.available();
+  $('btnCreate').disabled = !ok; $('btnJoin').disabled = !ok;
+  st.textContent = ok ? '部屋を作るか、コードで参加してください（アカウント不要）。' : '通信ライブラリを読み込めませんでした。ネットワークを確認して再読み込みしてください。ひとりで試すことはできます。';
+}
+function saveName() { myName = ($('name').value || '').trim().slice(0, 12) || myName; try { localStorage.setItem('carhorror.name', myName); } catch (e) {} }
+function genCode() { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+
+$('btnCreate').addEventListener('click', async () => {
+  Snd.init(); saveName();
+  lobbyStatus('部屋を作成中…'); $('btnCreate').disabled = true;
+  for (let i = 0; i < 3; i++) {
+    try { await Net.host(genCode()); isHost = true; startPlay(); $('btnCreate').disabled = false; return; }
+    catch (e) { if (!(e && e.type === 'unavailable-id')) break; }   // コードが重複したら作り直す
+  }
+  Net.reset(); $('btnCreate').disabled = false;
+  lobbyStatus('部屋を作れませんでした。ネットワークを確認して、もう一度試してください。');
+});
+$('btnJoin').addEventListener('click', async () => {
+  Snd.init(); saveName();
+  const code = ($('code').value || '').trim().toLowerCase();
+  if (!/^[a-z0-9]{3,8}$/.test(code)) { lobbyStatus('参加コードを入力してください（英数字5文字）'); return; }
+  lobbyStatus('参加中…'); $('btnJoin').disabled = true;
+  try { await Net.join(code); isHost = false; startPlay(); }
+  catch (e) { Net.reset(); lobbyStatus(e && e.type === 'peer-unavailable' || (e && e.message === 'notfound') ? 'その部屋が見つかりません。コードを確認してください。' : '参加できませんでした。ネットワークを確認してください。'); }
+  $('btnJoin').disabled = !Net.available();
+});
+$('btnSolo').addEventListener('click', () => { Snd.init(); saveName(); Net.startSolo(); isHost = true; startPlay(); });
+$('btnResume').addEventListener('click', () => { showPause(false); if (!lockFailed) requestLock(); });
+$('btnCopy').addEventListener('click', () => { if (navigator.clipboard && Net.code) navigator.clipboard.writeText(Net.code).then(() => { $('btnCopy').textContent = 'コピーしました'; }).catch(() => { $('btnCopy').textContent = Net.code; }); });
+$('btnStart').addEventListener('click', () => { startRound(); showPause(false); if (!lockFailed) requestLock(); });
+$('btnRestart').addEventListener('click', () => { if (isHost) hostRestart(); else me.rq.rs.n++; showPause(false); });
+$('btnLeave').addEventListener('click', () => backToLobby(''));
+
+function showPause(on) {
+  if (mode !== 'play') return;
+  $('lobby').classList.toggle('off', !on);
+  $('lobbyCard').hidden = true; $('pause').hidden = !on;
+  $('btnCopy').hidden = !Net.code;
+  $('pauseInfo').textContent = (Net.solo ? 'ひとりで練習中。' : `参加コード ${Net.code}（${isHost ? 'ホスト' : '参加者'}）。メニューを開いている間は全員一時停止します。`);
+  $('btnStart').hidden = !(isHost && hs.wt);
+  $('btnResume').classList.toggle('primary', $('btnStart').hidden);
+}
+function startPlay() {
+  mode = 'play'; S = freshState(); hs = S; H.last = {}; H.lastCar = null; H.fuel = START_FUEL; H.car = { x: 0, z: 0, y: 0, s: 0, st: 0 };
+  me.rid = -1; carSim = null; hostMissing = 0; H.seenAt = 0; H.pt = 0;
+  $('lobby').classList.add('off'); $('hud').classList.add('on');
+  $('roomcode').textContent = Net.solo ? 'ひとりで練習' : `参加コード ${Net.code}`;
+  if (isHost) hostRestart();
+  publishNow();
+}
+async function backToLobby(reason) {
+  if (document.pointerLockElement) document.exitPointerLock();
+  await Net.leave();
+  mode = 'lobby'; isHost = false; carSim = null;
+  for (const k in view.avatars) { scene.remove(view.avatars[k]); } view.avatars = {};
+  monster.visible = false;
+  $('hud').classList.remove('on'); $('lobby').classList.remove('off'); $('lobbyCard').hidden = false; $('pause').hidden = true;
+  $('vignette').style.opacity = 0; $('downed').style.display = 'none';
+  lobbyStatus(reason || undefined);
+}
+
+// ================= ホストの処理 =================
+function hostRestart() {
+  const rid = S.rid + 1;
+  S = freshState(); S.rid = rid; hs = S;
+  H.car = { x: 0, z: 0, y: 0, s: 0, st: 0 }; H.fuel = START_FUEL; H.lastCar = null; H.mon = { stun: 0, cd: 0 }; H.pt = 0;
+}
+function startRound() { if (!isHost || !S.wt) return; S.wt = 0; H.pt = 0; S.pt = 0; }
+function setPhase(p) { S.ph = p; H.pt = 0; S.pt = 0; }
+function peerPos(p, list) {
+  if (S.se.includes(p.peer)) return { x: S.car.x, z: S.car.z };
+  if (p.isMe && p.sameTab) return { x: me.x, z: me.z };
+  return { x: +p.presence.x || 0, z: +p.presence.z || 0 };
+}
+function hostUpdate(dt, list) {
+  const ps = sortedPeers(list);
+  const ids = ps.map(p => p.peer);
+  S.se = S.se.map(s => (s && ids.includes(s) && !S.dn[s]) ? s : null);
+  for (const m of ['dn', 'cn', 'gf']) for (const k of Object.keys(S[m])) if (!ids.includes(k)) delete S[m][k];
+
+  // --- 依頼の処理 ---
+  for (const p of ps) {
+    const rq = p.presence.rq || {}, pos = peerPos(p, list);
+    let L = H.last[p.peer];
+    if (!L) { L = H.last[p.peer] = { se: rq.se ? rq.se.n : 0, ex: rq.ex ? rq.ex.n : 0, hit: rq.hit || 0, pk: rq.pk ? rq.pk.n : 0, fu: rq.fu ? rq.fu.n : 0, rv: rq.rv ? rq.rv.n : 0, rs: rq.rs ? rq.rs.n : 0 }; continue; }
+    if (rq.se && rq.se.n > L.se) {
+      L.se = rq.se.n; const s = rq.se.s | 0, cur = S.se.indexOf(p.peer);
+      if (s >= 0 && s < 4 && !S.se[s] && !S.dn[p.peer]) {
+        const sw = localToWorld(S.car, SEATS[s][0], SEATS[s][1]);
+        if (cur >= 0 || Math.hypot(pos.x - sw.x, pos.z - sw.z) < 4) { if (cur >= 0) S.se[cur] = null; S.se[s] = p.peer; }
+      }
+    }
+    if (rq.ex && rq.ex.n > L.ex) { L.ex = rq.ex.n; const cur = S.se.indexOf(p.peer); if (cur >= 0) S.se[cur] = null; }
+    const hits = (rq.hit || 0) - L.hit;
+    if (hits > 0) { L.hit = rq.hit; if (S.mo.a) { H.mon.stun = Math.max(H.mon.stun, 0.9); const f = fwdOf(S.mo.y); S.mo.x -= f[0] * 0.6 * hits; S.mo.z -= f[1] * 0.6 * hits; } }
+    if (rq.pk && rq.pk.n > L.pk) {
+      L.pk = rq.pk.n; const i = rq.pk.i | 0, pk = PICKUPS[i];
+      if (pk && !(S.pk & (1 << i)) && !S.dn[p.peer] && Math.hypot(pos.x - pk[0], pos.z - pk[1]) < 3.5) {
+        if (pk[2] === 'f') { if (!S.cn[p.peer]) { S.cn[p.peer] = 1; S.pk |= 1 << i; } }
+        else { S.gf[p.peer] = (S.gf[p.peer] || 0) + 1; S.pk |= 1 << i; }
+      }
+    }
+    if (rq.fu && rq.fu.n > L.fu) {
+      L.fu = rq.fu.n; const cp = localToWorld(S.car, FUEL_CAP[0], FUEL_CAP[1]);
+      if (S.cn[p.peer] && Math.hypot(pos.x - cp.x, pos.z - cp.z) < 3.5) { delete S.cn[p.peer]; H.fuel = Math.min(MAX_FUEL, H.fuel + 35); }
+    }
+    if (rq.rv && rq.rv.n > L.rv) {
+      L.rv = rq.rv.n; const t = ps.find(q => q.peer === rq.rv.t);
+      if (t && S.dn[t.peer] && !S.dn[p.peer]) { const tp = peerPos(t, list); if (Math.hypot(pos.x - tp.x, pos.z - tp.z) < 3.5) delete S.dn[t.peer]; }
+    }
+    if (rq.rs && rq.rs.n > L.rs) { L.rs = rq.rs.n; if (S.ph >= 2) { hostRestart(); return; } }
+  }
+
+  // --- 一時停止: 誰かがメニューを開いていれば全員止める／スタート待ちも時間を進めない ---
+  S.pz = ps.filter(p => p.presence.ms).map(p => String(p.presence.nm || 'Player').slice(0, 12)).slice(0, 4);
+  const frozen = !!(S.wt || S.pz.length);
+
+  // --- 車: 運転手がいればその人の計算結果、いなければホストが惰性で止める ---
+  const drv = S.se[0];
+  let cnow;
+  if (drv) {
+    if (drv === Net.myPeer && carSim) cnow = carSim;
+    else { const dp = ps.find(p => p.peer === drv); cnow = dp && dp.presence.cr ? dp.presence.cr : H.car; }
+    H.car = { x: +cnow.x || 0, z: +cnow.z || 0, y: +cnow.y || 0, s: +cnow.s || 0, st: 0 };
+  } else if (!frozen) {
+    stepCar(H.car, { t: 0, s: 0, b: true }, dt, false);
+  }
+  if (drv && H.lastCar && !frozen) { const d = Math.hypot(H.car.x - H.lastCar.x, H.car.z - H.lastCar.z); if (d < 5) H.fuel -= d * 0.1; H.fuel -= 0.03 * dt; }
+  H.fuel = Math.max(0, H.fuel);
+  H.lastCar = { x: H.car.x, z: H.car.z };
+  S.car = { x: r2(H.car.x), z: r2(H.car.z), y: Math.round(H.car.y * 1000) / 1000, s: r2(H.car.s) };
+  S.fu = Math.round(H.fuel * 10) / 10;
+
+  // --- モンスター ---
+  if (!frozen) H.pt += dt;
+  if (S.mo.a && !frozen) {
+    const M = H.mon;
+    if (M.stun > 0) { M.stun -= dt; S.mo.st = 1; }
+    else {
+      S.mo.st = 0; M.cd -= dt;
+      let best = null, bd = 1e9;
+      for (const p of ps) { if (S.dn[p.peer]) continue; const q = peerPos(p, list), d = Math.hypot(q.x - S.mo.x, q.z - S.mo.z); if (d < bd) { bd = d; best = { p, q }; } }
+      if (best) {
+        const dx = best.q.x - S.mo.x, dz = best.q.z - S.mo.z, d = Math.hypot(dx, dz) || 1;
+        const sp = 7 * (d > 60 ? 2.3 : 1);
+        if (d > 1) { const step = Math.min(sp * dt, d - 1); S.mo.x += dx / d * step; S.mo.z += dz / d * step; }
+        S.mo.y = Math.atan2(dx, dz);
+        if (M.cd <= 0) {
+          const inCar = S.se.includes(best.p.peer);
+          if (inCar) { if (Math.hypot(S.car.x - S.mo.x, S.car.z - S.mo.z) < 3.6) { S.hp = Math.max(0, S.hp - 12); M.cd = 1.3; M.stun = 0.5; S.ak++; } }
+          else if (d < 1.6) { S.dn[best.p.peer] = 1; const si = S.se.indexOf(best.p.peer); if (si >= 0) S.se[si] = null; M.cd = 1; S.ak++; }
+        }
+      }
+    }
+    S.mo.x = r2(S.mo.x); S.mo.z = r2(S.mo.z); S.mo.y = Math.round(S.mo.y * 100) / 100;
+  }
+
+  // --- 進行 ---
+  if (frozen) { /* 止まっている間は判定しない */ }
+  else if (S.ph === 0) {
+    if (H.pt > PREP || S.car.z > 15) { setPhase(1); S.mo = { x: S.car.x, z: S.car.z - 55, y: 0, a: 1, st: 0 }; H.mon = { stun: 0, cd: 2 }; }
+  } else if (S.ph === 1) {
+    const alive = ps.filter(p => !S.dn[p.peer]).length, seated = S.se.filter(Boolean).length;
+    if (ps.length > 0 && alive === 0) { S.fr = 1; setPhase(3); }
+    else if (S.hp <= 0) { S.fr = 2; setPhase(3); }
+    else if (S.car.z >= GOAL_Z && seated > 0) { S.sv = seated; S.tp = ps.length; setPhase(2); S.mo.a = 0; S.mo.z = -200; }
+  }
+  S.pt = Math.round(H.pt * 10) / 10;
+}
+
+// ================= 自分の処理 =================
+function myEye(list) {
+  if (me.seat >= 0) { const w = localToWorld(view.car, SEATS[me.seat][0], SEATS[me.seat][1]); return { x: w.x, y: 1.55, z: w.z, yaw: view.car.y + me.sy }; }
+  return { x: me.x, y: hs.dn[Net.myPeer] ? 0.5 : 1.6, z: me.z, yaw: me.yaw };
+}
+function localUpdate(dt, list) {
+  const myPeer = Net.myPeer;
+  // ラウンドが変わったら初期化
+  if (hs.rid !== me.rid) {
+    me.rid = hs.rid; const idx = Math.max(0, sortedPeers(list).findIndex(p => p.peer === myPeer));
+    const sp = spawnPoint(idx); me.x = sp.x; me.z = sp.z; me.yaw = 0; me.pitch = 0; me.sy = 0; me.stam = 1;
+    me.mag = MAG; me.res = START_RES; me.reload = 0; me.giftsApplied = 0; me.seat = -1; carSim = null;
+  }
+  const gifts = hs.gf[myPeer] || 0;
+  if (gifts > me.giftsApplied) { me.res += 16 * (gifts - me.giftsApplied); me.giftsApplied = gifts; }
+
+  const paused = !!(hs.pz && hs.pz.length), frozen = paused || !!hs.wt;
+  const seat = hs.se.indexOf(myPeer), downed = !!hs.dn[myPeer], act = engaged() && !paused;
+  if (seat !== me.seat) {
+    if (seat < 0 && me.seat >= 0) { const s = SEATS[me.seat], side = s[0] >= 0 ? 1.7 : -1.7, w = localToWorld(view.car, s[0] + side, s[1]); me.x = w.x; me.z = w.z; me.yaw = view.car.y; pushOut(me, 0.35); }
+    if (seat >= 0) me.sy = 0;
+    if (seat === 0) carSim = { x: view.car.x, z: view.car.z, y: view.car.y, s: hs.car.s || 0, st: 0 };
+    else carSim = null;
+    me.seat = seat;
+  }
+
+  // 視点
+  const sens = 0.0022;
+  if (act) { if (seat >= 0) me.sy = clamp(me.sy - lookDX * sens, -2.8, 2.8); else me.yaw -= lookDX * sens; me.pitch = clamp(me.pitch - lookDY * sens, -1.35, 1.35); }
+  lookDX = lookDY = 0;
+
+  // 移動
+  const mv = [(K('KeyD') || K('ArrowRight') ? 1 : 0) - (K('KeyA') || K('ArrowLeft') ? 1 : 0), (K('KeyW') || K('ArrowUp') ? 1 : 0) - (K('KeyS') || K('ArrowDown') ? 1 : 0)];
+  if (seat < 0) {
+    const sprint = act && K('ShiftLeft') && mv[1] > 0 && me.stam > 0.05 && !downed;
+    me.stam = clamp(me.stam + (sprint ? -0.2 : 0.15) * dt, 0, 1);
+    if (act && !downed && (mv[0] || mv[1])) {
+      const sp = sprint ? 6.2 : 3.5, f = fwdOf(me.yaw), r = rightOf(me.yaw), l = Math.hypot(mv[0], mv[1]);
+      me.x += (f[0] * mv[1] + r[0] * mv[0]) / l * sp * dt; me.z += (f[1] * mv[1] + r[1] * mv[0]) / l * sp * dt;
+    }
+    pushOut(me, 0.35, carCircles(view.car));
+  } else {
+    const p = localToWorld(view.car, SEATS[seat][0], SEATS[seat][1]); me.x = p.x; me.z = p.z;
+  }
+  // 運転
+  if (seat === 0 && carSim && !frozen) {
+    stepCar(carSim, act ? { t: mv[1], s: mv[0], b: K('Space') } : { t: 0, s: 0, b: false }, dt, hs.fu > 0 && hs.hp > 0);
+  }
+
+  if (act && P('KeyF')) me.fl = !me.fl;
+  if (act && seat >= 0) { for (let i = 0; i < 4; i++) if (P('Digit' + (i + 1)) && i !== seat) { me.rq.se.n++; me.rq.se.s = i; } }
+  if (P('Enter') && hs.ph >= 2) { if (isHost) hostRestart(); else me.rq.rs.n++; }
+  else if (P('Enter') && hs.wt && isHost) startRound();
+
+  interact(dt, list, seat, downed, act);
+  weapons(dt, seat, downed, act);
+
+  if (act && P('KeyQ')) {
+    const eye = myEye(list), d = new THREE.Vector3(); camera.getWorldDirection(d);
+    if (d.y < -0.01) { const t = -eye.y / d.y; if (t < 200) { me.pg.n++; me.pg.x = r2(eye.x + d.x * t); me.pg.z = r2(eye.z + d.z * t); pingFx(me.pg.x, me.pg.z, colorOf(myPeer, list)); } }
+  }
+}
+
+let promptText = '', holdFrac = 0;
+function interact(dt, list, seat, downed, act) {
+  promptText = ''; holdFrac = 0;
+  if (downed) { promptText = 'ダウン中… 仲間に起こしてもらおう'; me.hold = 0; return; }
+  let kind = '', holdT = 0, arg = null;
+  if (seat >= 0) { kind = 'exit'; promptText = seat === 0 ? '[E] 降車　[1-4] 席移動　WASD 運転 / Space ブレーキ' : '[E] 降車　[1-4] 席移動　クリック 射撃'; }
+  else {
+    for (const p of sortedPeers(list)) {
+      if (p.peer === Net.myPeer || !hs.dn[p.peer] || hs.se.includes(p.peer)) continue;
+      const pp = view.avatars[p.peer]; if (!pp) continue;
+      if (Math.hypot(pp.position.x - me.x, pp.position.z - me.z) < 2.2) { kind = 'rev'; holdT = 3; arg = p.peer; promptText = `[E 長押し] ${String(p.presence.nm || '仲間').slice(0, 12)} を起こす`; break; }
+    }
+    if (!kind && hs.cn[Net.myPeer]) {
+      const cp = localToWorld(view.car, FUEL_CAP[0], FUEL_CAP[1]);
+      if (Math.hypot(cp.x - me.x, cp.z - me.z) < 2.2) { kind = 'fuel'; holdT = 4; promptText = '[E 長押し] 給油する'; }
+    }
+    if (!kind) {
+      let bi = -1, bd = 2.2;
+      PICKUPS.forEach((p, i) => { if (hs.pk & (1 << i)) return; const d = Math.hypot(p[0] - me.x, p[1] - me.z); if (d < bd) { bd = d; bi = i; } });
+      if (bi >= 0) {
+        if (PICKUPS[bi][2] === 'f' && hs.cn[Net.myPeer]) promptText = '携行缶は1つしか持てない';
+        else { kind = 'pick'; arg = bi; promptText = PICKUPS[bi][2] === 'f' ? '[E] 携行缶を拾う' : '[E] 弾薬を拾う'; }
+      }
+    }
+    if (!kind) {
+      let bs = -1, bd = 2.8;
+      SEATS.forEach((s, i) => { if (hs.se[i]) return; const w = localToWorld(view.car, s[0], s[1]), d = Math.hypot(w.x - me.x, w.z - me.z); if (d < bd) { bd = d; bs = i; } });
+      if (bs >= 0) { kind = 'enter'; arg = bs; promptText = bs === 0 ? '[E] 運転席に乗る' : '[E] 乗車する'; }
+    }
+    if (!kind && hs.cn[Net.myPeer]) promptText = '携行缶を所持中 — 車の左後ろの給油口へ';
+  }
+  if (!act) { me.hold = 0; return; }
+  if (holdT > 0) {
+    if (K('KeyE') && !me.holdLatch) {
+      me.hold += dt; holdFrac = me.hold / holdT;
+      if (me.hold >= holdT) { me.hold = 0; me.holdLatch = true; if (kind === 'rev') { me.rq.rv.n++; me.rq.rv.t = arg; } else me.rq.fu.n++; }
+    } else me.hold = 0;
+  } else {
+    me.hold = 0;
+    if (P('KeyE')) {
+      if (kind === 'exit') me.rq.ex.n++;
+      else if (kind === 'enter') { me.rq.se.n++; me.rq.se.s = arg; }
+      else if (kind === 'pick') { me.rq.pk.n++; me.rq.pk.i = arg; }
+    }
+  }
+  if (!K('KeyE')) me.holdLatch = false;
+}
+
+function weapons(dt, seat, downed, act) {
+  me.cd -= dt;
+  if (me.reload > 0) { me.reload -= dt; if (me.reload <= 0) { const t = Math.min(MAG - me.mag, me.res); me.mag += t; me.res -= t; } }
+  if (downed || seat === 0 || !act) return;
+  if (P('KeyR') && me.reload <= 0 && me.mag < MAG && me.res > 0) me.reload = 1.8;
+  if (P('Fire') && me.cd <= 0 && me.reload <= 0) {
+    me.cd = 0.3;
+    if (me.mag <= 0) { Snd.click(); if (me.res > 0) me.reload = 1.8; return; }
+    me.mag--;
+    const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3());
+    const res = rayMonster(o, d);
+    const end = o.clone().addScaledVector(d, res ? res : 60);
+    shotFx(o.clone().addScaledVector(d, 0.4), end, !!res);
+    me.rq.fire++; if (res) me.rq.hit++;
+  }
+}
+function rayMonster(o, d) {
+  if (!hs.mo.a) return 0;
+  const ox = o.x - view.mon.x, oz = o.z - view.mon.z, a = d.x * d.x + d.z * d.z;
+  if (a < 1e-6) return 0;
+  const b = 2 * (ox * d.x + oz * d.z), c = ox * ox + oz * oz - 0.7 * 0.7, disc = b * b - 4 * a * c;
+  if (disc < 0) return 0;
+  const sq = Math.sqrt(disc); let t = (-b - sq) / (2 * a); if (t < 0) t = (-b + sq) / (2 * a);
+  if (t < 0 || t > 120) return 0;
+  const y = o.y + d.y * t;
+  return y >= 0 && y <= 3.4 ? t : 0;
+}
+
+// ================= presence 送信 =================
+let pubT = 0;
+function publishNow() {
+  const seat = me.seat;
+  const obj = { v: 1, nm: myName, x: r2(me.x), z: r2(me.z), yw: r2(me.yaw), pt: r2(me.pitch), sy: r2(me.sy), fl: me.fl ? 1 : 0, rq: me.rq, pg: me.pg, h: isHost ? 1 : 0 };
+  if (seat === 0 && carSim) obj.cr = { x: r2(carSim.x), z: r2(carSim.z), y: Math.round(carSim.y * 1000) / 1000, s: r2(carSim.s), st: r2(carSim.st) };
+  else obj.cr = null;
+  obj.ms = $('pause').hidden ? 0 : 1;
+  obj.st = isHost ? S : null;
+  Net.publish(obj);
+}
+
+// ================= 描画 =================
+function renderWorld(dt, list) {
+  const k = 1 - Math.exp(-dt * 12);
+  // 車
+  const drv = hs.se[0];
+  let tgt = hs.car, steer = 0;
+  if (drv === Net.myPeer && carSim) tgt = carSim;
+  else if (drv) { const dp = list.find(p => p.peer === drv); if (dp && dp.presence && dp.presence.cr) { tgt = dp.presence.cr; steer = +dp.presence.cr.st || 0; } }
+  if (drv === Net.myPeer && carSim) { view.car = { x: carSim.x, z: carSim.z, y: carSim.y, s: carSim.s, st: carSim.st }; steer = carSim.st; }
+  else {
+    const jump = Math.hypot(tgt.x - view.car.x, tgt.z - view.car.z) > 15;
+    view.car.x = jump ? tgt.x : view.car.x + (tgt.x - view.car.x) * k; view.car.z = jump ? tgt.z : view.car.z + (tgt.z - view.car.z) * k;
+    view.car.y = jump ? tgt.y : lerpAng(view.car.y, tgt.y, k); view.car.s = tgt.s || 0;
+  }
+  car.position.set(view.car.x, 0, view.car.z); car.rotation.y = view.car.y;
+  const spin = (view.car.s || 0) * dt / 0.38;
+  car.userData.wheels.forEach((w, i) => { if (i < 2) w.rotation.y = -steer; w.children[0].rotation.x += spin; });
+  const hpLow = hs.hp < 35, lightOn = hs.hp > 0;
+  for (const sx of [-1, 1]) { const sp = car.userData['sp' + sx]; sp.intensity = !lightOn ? 0 : (hpLow && Math.random() < 0.08 ? 0.3 : 3.2); }
+
+  // モンスター
+  if (hs.mo.a) {
+    const jump = !monster.visible || Math.hypot(hs.mo.x - view.mon.x, hs.mo.z - view.mon.z) > 20;
+    view.mon.x = jump ? hs.mo.x : view.mon.x + (hs.mo.x - view.mon.x) * k; view.mon.z = jump ? hs.mo.z : view.mon.z + (hs.mo.z - view.mon.z) * k;
+    view.mon.y = lerpAng(view.mon.y, hs.mo.y, k);
+    monster.visible = true; monster.position.set(view.mon.x, 0, view.mon.z); monster.rotation.y = view.mon.y;
+    monster.userData.light.intensity = hs.mo.st ? 0.2 : 1.4 + Math.sin(performance.now() / 80) * 0.3;
+  } else monster.visible = false;
+  if (hs.ak !== view.lastAk) { if (hs.ak > view.lastAk && monster.visible) Snd.screech(camera.position.distanceTo(monster.position)); view.lastAk = hs.ak; }
+
+  // 拾得物
+  const t = performance.now() / 1000;
+  pickupMeshes.forEach((g, i) => { g.visible = !(hs.pk & (1 << i)); g.userData.gem.rotation.y = t * 2; g.userData.gem.position.y = 1.1 + Math.sin(t * 2 + i) * 0.08; });
+
+  // プレイヤー
+  const seen = {};
+  for (const p of sortedPeers(list)) {
+    seen[p.peer] = 1;
+    if (p.peer === Net.myPeer) continue;
+    let av = view.avatars[p.peer];
+    const col = colorOf(p.peer, list);
+    if (!av) { av = view.avatars[p.peer] = makeAvatar(col); av.position.set(+p.presence.x || 0, 0, +p.presence.z || 0); }
+    const nm = String(p.presence.nm || 'Player').slice(0, 12);
+    if (av.userData.name !== nm + col) { if (av.userData.label) av.remove(av.userData.label); const l = nameSprite(nm, col); l.position.y = 2.15; av.add(l); av.userData.label = l; av.userData.name = nm + col; }
+    const si = hs.se.indexOf(p.peer), down = !!hs.dn[p.peer];
+    let yaw;
+    if (si >= 0) { const w = localToWorld(view.car, SEATS[si][0], SEATS[si][1]); av.position.set(w.x, 0.15, w.z); yaw = view.car.y + (+p.presence.sy || 0); av.userData.body.visible = false; }
+    else { av.position.x += ((+p.presence.x || 0) - av.position.x) * k; av.position.z += ((+p.presence.z || 0) - av.position.z) * k; av.position.y = down ? -0.9 : 0; yaw = +p.presence.yw || 0; av.userData.body.visible = true; }
+    av.rotation.set(0, yaw, down && si < 0 ? 0.6 : 0);
+    av.userData.look.rotation.x = -(+p.presence.pt || 0);
+    av.userData.cone.visible = !!p.presence.fl;
+    // 他人の射撃とピン
+    const fire = p.presence.rq ? +p.presence.rq.fire || 0 : 0;
+    if (view.lastFire[p.peer] === undefined) view.lastFire[p.peer] = fire;
+    if (fire > view.lastFire[p.peer]) {
+      const o = new THREE.Vector3(av.position.x, (si >= 0 ? 1.55 : 1.6), av.position.z), pt = +p.presence.pt || 0;
+      const d = new THREE.Vector3(Math.sin(yaw) * Math.cos(pt), Math.sin(pt), Math.cos(yaw) * Math.cos(pt));
+      const hitT = rayMonster(o, d); shotFx(o.clone().addScaledVector(d, 0.4), o.clone().addScaledVector(d, hitT || 60), !!hitT);
+    }
+    view.lastFire[p.peer] = fire;
+    const pg = p.presence.pg;
+    if (pg) { if (view.lastPing[p.peer] === undefined) view.lastPing[p.peer] = pg.n; if (pg.n > view.lastPing[p.peer]) pingFx(+pg.x || 0, +pg.z || 0, col); view.lastPing[p.peer] = pg.n; }
+  }
+  for (const id in view.avatars) if (!seen[id]) { scene.remove(view.avatars[id]); delete view.avatars[id]; }
+
+  // カメラ
+  const eye = myEye(list);
+  camera.position.set(eye.x, eye.y, eye.z);
+  camera.rotation.set(me.pitch, eye.yaw + Math.PI, hs.dn[Net.myPeer] && me.seat < 0 ? 0.35 : 0);
+  flash.intensity = me.fl ? 1.8 : 0;
+
+  // 演出の寿命
+  for (let i = fxList.length - 1; i >= 0; i--) { const f = fxList[i]; f.life -= dt; if (f.life <= 0) { scene.remove(f.obj); if (f.obj.geometry) f.obj.geometry.dispose(); fxList.splice(i, 1); } }
+
+  // 音
+  const dCar = Math.hypot(eye.x - view.car.x, eye.z - view.car.z), running = drv && hs.fu > 0 && hs.hp > 0;
+  const dMon = monster.visible ? Math.hypot(eye.x - view.mon.x, eye.z - view.mon.z) : 999;
+  Snd.update(running ? 0.18 * clamp(1 - dCar / 60, 0, 1) : 0, 0.7 + clamp(Math.abs(view.car.s) / 28, 0, 1) * 1.6, monster.visible ? 0.5 * clamp(1 - dMon / 45, 0, 1) : 0);
+  return { dMon };
+}
+
+// ================= HUD =================
+function setBar(id, v) { $(id).style.width = (clamp(v, 0, 1) * 100).toFixed(1) + '%'; }
+function hud(list, dMon) {
+  const ph = hs.ph;
+  let msg = '', big = false;
+  const pz = hs.pz || [];
+  if (pz.length) { msg = `一時停止中\n${pz.join('、')} がメニューを開いています`; big = true; }
+  else if (hs.wt) msg = isHost ? `準備ができたら [Enter] でスタート${Net.code ? `\n参加コード ${Net.code}` : ''}` : 'ホストのスタートを待っています';
+  else if (ph === 0) msg = `やつが来るまで ${Math.max(0, Math.ceil(PREP - hs.pt))} 秒 — 車に乗って出発しろ`;
+  else if (ph === 1) msg = `逃げろ！　ゴールまで ${Math.max(0, Math.round(GOAL_Z - view.car.z))} m`;
+  else if (ph === 2) { msg = `脱出成功！　生存 ${hs.sv} / ${hs.tp}\n[Enter] でもう一度`; big = true; }
+  else { msg = (hs.fr === 2 ? '車が壊された…' : '全員やられた…') + '\n[Enter] でもう一度'; big = true; }
+  if (!isHost && hostMissing > 1.5) { msg = 'ホストとの接続を待っています…'; big = false; }
+  $('msg').textContent = msg; $('msg').classList.toggle('big', big);
+  setBar('gFuel', hs.fu / MAX_FUEL); $('gFuel').style.background = hs.fu < 20 ? 'var(--red)' : 'var(--amber)'; $('tFuel').textContent = Math.round(hs.fu);
+  setBar('gHp', hs.hp / MAX_HP); $('tHp').textContent = Math.round(hs.hp);
+  setBar('gSt', me.stam); $('tSpd').textContent = Math.round(Math.abs(view.car.s) * 3.6) + 'km/h';
+  $('ammo').textContent = `弾 ${me.mag} / ${me.res}` + (me.reload > 0 ? '　リロード中…' : '') + (hs.cn[Net.myPeer] ? '　｜　携行缶 所持' : '');
+  $('prompt').textContent = promptText;
+  $('hold').style.display = holdFrac > 0 ? 'block' : 'none'; $('hold').firstElementChild.style.width = (holdFrac * 100).toFixed(0) + '%';
+  $('vignette').style.opacity = dMon < 18 ? (clamp((18 - dMon) / 14, 0, 1) * (0.7 + 0.3 * Math.sin(performance.now() / 120))).toFixed(2) : 0;
+  $('downed').style.display = hs.dn[Net.myPeer] ? 'block' : 'none';
+  $('hint').style.display = engaged() && !locked ? 'block' : 'none';
+  $('hint').textContent = lockFailed ? '右ドラッグで視点を回せます（Esc でメニュー）' : 'クリックで操作開始';
+  $('cross').style.display = me.seat === 0 ? 'none' : 'block';
+  const ps = sortedPeers(list);
+  $('plist').innerHTML = ps.map(p => {
+    const st = hs.dn[p.peer] ? 'ダウン' : (hs.se.indexOf(p.peer) >= 0 ? ['運転', '助手', '右後', '左後'][hs.se.indexOf(p.peer)] : '徒歩');
+    const nm = String(p.presence.nm || 'Player').slice(0, 12).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return `<li><i style="background:${colorOf(p.peer, list)}"></i>${nm}${p.presence.h ? '（ホスト）' : ''}${p.peer === Net.myPeer ? '（あなた）' : ''} — ${st}</li>`;
+  }).join('');
+}
+
+// ================= メインループ =================
+let prev = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (mode === 'play') {
+    const list = Net.peers();
+    if (!Net.solo) { const mine = list.find(p => p.isMe && p.sameTab); if (mine) Net.myPeer = mine.peer; }
+    // ホストの状態
+    if (isHost) { hostUpdate(dt, list); hs = S; }
+    else {
+      const hosts = sortedPeers(list).filter(p => p.presence.h && p.presence.st);
+      if (hosts.length) { hs = hosts[0].presence.st; hostMissing = 0; H.seenAt = now; }
+      else {
+        if (Net.full) { backToLobby('部屋が満員です（最大4人）。'); requestAnimationFrame(frame); return; }
+        if (Net.hostClosed) { backToLobby('ホストが退出したため、ゲームが終了しました。'); requestAnimationFrame(frame); return; }
+        hostMissing += dt;
+        if (hostMissing > 12 && H.seenAt) { backToLobby('ホストが退出したため、ゲームが終了しました。'); requestAnimationFrame(frame); return; }
+        if (hostMissing > 15 && !H.seenAt) { backToLobby('部屋が見つかりませんでした。コードを確認してください。'); requestAnimationFrame(frame); return; }
+      }
+    }
+    if (engaged() && !locked && P('Escape')) showPause(true);
+    if (Net.myPeer) localUpdate(dt, list);
+    pubT -= dt; if (pubT <= 0) { pubT = 0.05; publishNow(); }
+    const r = renderWorld(dt, list);
+    hud(list, r.dMon);
+  } else {
+    // ロビー中: スタート地点をゆっくり眺める
+    const t = now / 1000;
+    camera.position.set(-6 + Math.sin(t * 0.15) * 1.5, 2.4, -10);
+    camera.rotation.set(-0.05, Math.PI + 0.45 + Math.sin(t * 0.1) * 0.08, 0);
+    car.position.set(0, 0, 0); car.rotation.y = 0; flash.intensity = 0;
+    for (const sx of [-1, 1]) car.userData['sp' + sx].intensity = 3.2;
+  }
+  for (const k in pressed) delete pressed[k];
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
