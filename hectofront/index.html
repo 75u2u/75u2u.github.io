@@ -102,7 +102,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   <div class="gauge" id="gHp"><span>指揮官機 装甲</span><div><i></i></div></div>
   <div class="gauge" id="gBo"><span>ブースト<span class="k">（Shift）</span></span><div><i></i></div></div>
   <div class="act" id="gGr"><b>榴弾</b><small id="grS">右クリック／Space</small></div>
-  <button class="act" id="aRet"><b>指揮に戻る</b><small><span class="k">X ／ </span>機体は失われます</small></button>
+  <button class="act" id="aMap"><b>作戦図へ</b><small><span class="k">M ／ </span>全体図にタッチでも切替</small></button>
+  <button class="act" id="aRet"><b>機体を放棄</b><small><span class="k">X ／ </span>機体は失われます</small></button>
 </div>
 <button id="tGr" type="button">榴弾</button>
 <p id="hint">地図をクリック：選んだ小隊に命令<br>ドラッグ／WASD：視点移動<br>ホイール：拡大縮小<br>1〜5：小隊、6：全隊</p>
@@ -111,6 +112,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 #mini{position:absolute;right:12px;bottom:12px;width:240px;height:144px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
 #toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--amber);padding:6px 14px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
 #toast.show{opacity:1}
+.pilot #mini{border-color:var(--amber)}
 #flash{position:absolute;inset:0;background:#fff3d6;opacity:0;pointer-events:none}
 #flash.go{animation:fl 1.4s ease-out}
 @keyframes fl{0%{opacity:.95}100%{opacity:0}}
@@ -253,6 +255,7 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
         <dt>T</dt><dd>戦術核（800 CP）。搬送機が指定地点まで運び、設置3秒・起動10秒で起爆。半径内の機体と拠点を敵味方問わず破壊。搬送機が設置前に撃破されると失われる</dd>
         <dt>R</dt><dd>指揮官機で出撃（300 CP）</dd>
         <dt>WASD</dt><dd>視点移動、出撃中は機体の移動</dd>
+        <dt>M</dt><dd>出撃中に作戦図へ切り替え（全体図にタッチでも可）。機体は残って自動応戦し、Rで操縦に戻る</dd>
         <dt>出撃中</dt><dd>3D視点に切り替わります。WASDで前後左右、マウスで旋回（クリックで視点を固定）、左クリックで射撃、右クリックで榴弾、Shiftでブースト</dd>
         <dt>スマホ</dt><dd>タップで命令、ドラッグで視点移動、ピンチで拡大縮小。出撃中は画面の左側で移動（大きく倒すとブースト）、右側に触れている間は射撃、左右に倒すと旋回</dd>
       </dl>
@@ -320,6 +323,7 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
   .act{min-width:0}.cp{min-width:64px}.gauge{min-width:104px;flex:1}
   #aAtk small,#aMov small,.k{display:none}
   #mini,#hint{display:none}
+  .pilot #mini{display:block;left:auto;right:8px;top:112px;bottom:auto;width:138px;height:83px}
   #toast{top:96px}
   h1{font-size:38px}
   .pip{width:16px}#top .side{padding:6px 7px;gap:6px}#clock{padding:6px 8px;font-size:15px}.cnt{font-size:16px}.you{display:none}
@@ -476,11 +480,15 @@ function moveCmdr(u,inp,bo,dt,bases){
   if(l>0){u.x+=mx/l*spd*dt;u.y+=my/l*spd*dt}
   pushOut(u,bases,0)}
 function pilotStep(S,u){
-  const cm=S.cm[u.team],inp=cm.inp,T=TY.C;if(!inp)return;
+  const cm=S.cm[u.team],inp=cm.inp,T=TY.C;if(!inp)return;const auto=!!(inp.auto||inp.au);
   if(S.remote[u.team]){if(isFinite(inp.x)&&isFinite(inp.y)){u.x=clamp(+inp.x,20,W-20);u.y=clamp(+inp.y,20,H-20)}}
-  else moveCmdr(u,inp,cm,DT,S.bases);
-  const tx=+inp.tx||0,ty=+inp.ty||0;u.a=Math.atan2(ty-u.y,tx-u.x);
+  else if(auto)pushOut(u,S.bases,0);else moveCmdr(u,inp,cm,DT,S.bases);
   if(!cm.gInit){cm.gSeen=inp.g|0;cm.gInit=true}
+  if(auto){cm.gSeen=inp.g|0;cm.boost=Math.min(100,cm.boost+22*DT);
+    if((S.tick+u.i)%10===0||(u.tg&&!u.tg.alive)||(u.tb&&!u.tb.alive))pickTarget(S,u,T);
+    const tg=u.tg||u.tb;if(tg){const d=hyp(tg.x-u.x,tg.y-u.y)-(u.tg?0:62);u.a=Math.atan2(tg.y-u.y,tg.x-u.x);if(d<=T.rng&&u.cd<=0){shoot(S,u,T,u.a+(Math.random()-.5)*.06,'C');u.cd=T.rof*1.6}}
+    return}
+  const tx=+inp.tx||0,ty=+inp.ty||0;u.a=Math.atan2(ty-u.y,tx-u.x);
   if(inp.f&&u.cd<=0){shoot(S,u,T,u.a+(Math.random()-.5)*.03,'C');u.cd=T.rof}
   if((inp.g|0)>cm.gSeen){cm.gSeen=inp.g|0;if(cm.gcd<=0){cm.gcd=4;const d=clamp(hyp(tx-u.x,ty-u.y),60,480),c=Math.cos(u.a),s=Math.sin(u.a);
     S.projs.push({x:u.x,y:u.y,px:u.x,py:u.y,vx:c*520,vy:s*520,life:d/520,team:u.team,dmg:75,sp:85,bm:1.2,k:'G'})}}
@@ -693,7 +701,7 @@ function onPeers(ch){
     hostSeen=true;clearTimeout(joinTimer);const d=h.presence;if(d===lastHost)return;lastHost=d;
     seat=d.g===myPeer;
     if(d.ph==='play'||d.ph==='end'){
-      if(!G||G.gid!==d.gid||mode!=='guest'){newGuest(d.gid,Array.isArray(d.ld)?[decLd(d.ld[0]),decLd(d.ld[1])]:null,d.sg);mode='guest';screen='brief';ME=1;sel.mask=1;sel.target=null;endShown=false;$('end').hidden=true;$('lobby').hidden=true;setBody();cam.x=W-900;cam.y=H/2;cam.z=Math.max(fitZ()*1.6,.26)}
+      if(!G||G.gid!==d.gid||mode!=='guest'){newGuest(d.gid,Array.isArray(d.ld)?[decLd(d.ld[0]),decLd(d.ld[1])]:null,d.sg);cmdView=false;mode='guest';screen='brief';ME=1;sel.mask=1;sel.target=null;endShown=false;$('end').hidden=true;$('lobby').hidden=true;setBody();cam.x=W-900;cam.y=H/2;cam.z=Math.max(fitZ()*1.6,.26)}
       onSnap(d);
     }else{if(mode==='guest'){mode='guestlobby';$('lobby').hidden=false;$('end').hidden=true;setBody()}roomUI(d)}
   }
@@ -713,7 +721,7 @@ let endShown=false;
 function setBody(){const play=mode==='solo'||mode==='host'||mode==='guest';document.body.classList.toggle('m-demo',!play);document.body.classList.toggle('spec',mode==='guest'&&!seat);
   const you='<span class="you">（あなた）</span>',m0=play&&ME===0,m1=play&&ME===1&&seat;$('tag0').innerHTML='青軍'+(m0?you:'');$('tag1').innerHTML='赤軍'+(m1?you:'');$('tag0').classList.toggle('me',m0);$('tag1').classList.toggle('me',m1)}
 function fitZ(){return Math.min(cw/W,ch/H)}
-function startPlay(m,ai,remote,lds){screen='brief';nkWas[0]=nkWas[1]=-1;S=newGame(ai,remote,lds,nextStage);toast('戦場：'+STAGES[STG].name);mode=m;ME=0;seat=true;sel.mask=1;sel.target=null;endShown=false;booms.length=0;$('lobby').hidden=true;$('end').hidden=true;setBody();cam.x=900;cam.y=H/2;cam.z=Math.max(fitZ()*1.6,.26)}
+function startPlay(m,ai,remote,lds){cmdView=false;screen='brief';nkWas[0]=nkWas[1]=-1;S=newGame(ai,remote,lds,nextStage);toast('戦場：'+STAGES[STG].name);mode=m;ME=0;seat=true;sel.mask=1;sel.target=null;endShown=false;booms.length=0;$('lobby').hidden=true;$('end').hidden=true;setBody();cam.x=900;cam.y=H/2;cam.z=Math.max(fitZ()*1.6,.26)}
 function toLobby(){closeChan();mode='demo';S=newGame([true,true]);ME=0;G=null;$('end').hidden=true;$('lobby').hidden=false;brief='solo';lastD=null;show('menu');setBody();cam.x=W/2;cam.y=H/2;cam.z=fitZ()}
 let screen='menu',brief='solo',backTo='menu',lastD=null,nextStage=0;const rollStage=()=>{nextStage=window.SC_STAGE>=0&&window.SC_STAGE<STAGES.length?window.SC_STAGE|0:Math.random()*STAGES.length|0};
 function show(sc){screen=sc;$('vHome').hidden=sc!=='menu';$('vEd').hidden=sc!=='hangar';$('vBrief').hidden=sc!=='brief';$('lobby').classList.toggle('menu',sc==='menu');$('lobby').scrollTop=0;edRender()}
@@ -846,7 +854,9 @@ const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winn
 const fogC=document.createElement('canvas');fogC.width=500;fogC.height=300;const fg=fogC.getContext('2d');
 const control=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0;
 const myCmdr=()=>V().units[ME*NPT+50];
-const piloting=()=>control()&&myCmdr().alive;
+let cmdView=false;
+const piloting=()=>control()&&myCmdr().alive&&!cmdView;
+function toMap(x,y){if(!piloting())return;cmdView=true;sel.target=null;inp.f=false;if(x!==undefined){cam.x=x;cam.y=y}cam.z=Math.max(fitZ()*1.6,.3);toast('作戦図に切り替えました。指揮官機はその場で自動応戦します。'+(isTouch?'「機体に戻る」':'R')+'で操縦に戻ります')}
 
 /* ---------- simulation clock ---------- */
 let lastSim=performance.now();
@@ -867,9 +877,10 @@ function order(x,y){
   if(sel.target==='rep'){if(v.cp[ME]<COST.rep)toast('CPが足りません');else cmd({k:'rep',x:x|0,y:y|0});sel.target=null;return}
   cmd({k:'o',s:sel.mask,x:x|0,y:y|0,m:sel.move});pings.push({x,y,t:0,c:AMBER});
 }
-function deploy(){const v=V(),c=v.cm[ME];if(myCmdr().alive)return;if(c.cd>0){toast('再出撃まで '+Math.ceil(c.cd)+' 秒');return}if(v.cp[ME]<COST.dep){toast('CPが足りません');return}aimA=ME?Math.PI:0;cmd({k:'dep',x:cam.x|0,y:cam.y|0})}
+function deploy(){const v=V(),c=v.cm[ME];if(myCmdr().alive){cmdView=false;return}cmdView=false;if(c.cd>0){toast('再出撃まで '+Math.ceil(c.cd)+' 秒');return}if(v.cp[ME]<COST.dep){toast('CPが足りません');return}aimA=ME?Math.PI:0;cmd({k:'dep',x:cam.x|0,y:cam.y|0})}
 const pts=new Map(),sticks={mv:null,aim:null};let pinch=null,isTouch=false,aimA=0,aimD=.6;
 const two=()=>{const v=[...pts.values()];return hyp(v[0].x-v[1].x,v[0].y-v[1].y)||1};
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!isTouch){isTouch=true;document.body.classList.add('touch')}},true);
 cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'&&!isTouch){isTouch=true;document.body.classList.add('touch')}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
@@ -900,7 +911,7 @@ $('tGr').addEventListener('pointerdown',e=>{e.preventDefault();if(piloting())inp
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();if(piloting()||document.body.classList.contains('m-demo'))return;const w=toWorld(e.clientX,e.clientY),z=clamp(cam.z*Math.exp(-e.deltaY*.0015),fitZ()*.9,1.6);cam.x=w[0]-(e.clientX-cw/2)/z;cam.y=w[1]-(e.clientY-ch/2)/z;cam.z=z},{passive:false});
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.repeat||!control())return;
-  if(piloting()){if(e.code==='Space'){inp.g++;e.preventDefault()}if(e.code==='KeyX')cmd({k:'ret'});return}
+  if(piloting()){if(e.code==='Space'){inp.g++;e.preventDefault()}if(e.code==='KeyX')cmd({k:'ret'});if(e.code==='KeyM'||e.code==='Tab'){e.preventDefault();toMap()}return}
   const d=e.code.match(/^Digit([1-6])$/);
   if(d){const n=+d[1];sel.mask=n===6?31:e.shiftKey?(sel.mask^(1<<n-1))||1<<n-1:1<<n-1}
   else if(e.code==='KeyQ')sel.move=0;else if(e.code==='KeyE')sel.move=1;
@@ -912,8 +923,9 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;inp.f=false});
 $('aAtk').onclick=()=>sel.move=0;$('aMov').onclick=()=>sel.move=1;
 $('aArt').onclick=()=>sel.target=sel.target==='art'?null:'art';$('aRep').onclick=()=>sel.target=sel.target==='rep'?null:'rep';
 $('aNuke').onclick=()=>sel.target=sel.target==='nuke'?null:'nuke';
+$('aMap').onclick=()=>toMap();
 $('aDep').onclick=deploy;$('aRet').onclick=()=>cmd({k:'ret'});
-mini.addEventListener('pointerdown',e=>{if(piloting()||document.body.classList.contains('m-demo'))return;const r=mini.getBoundingClientRect();cam.x=(e.clientX-r.left)/r.width*W;cam.y=(e.clientY-r.top)/r.height*H});
+mini.addEventListener('pointerdown',e=>{if(document.body.classList.contains('m-demo'))return;e.preventDefault();const r=mini.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(piloting()){toMap(x,y);return}cam.x=x;cam.y=y});
 
 /* ---------- HUD ---------- */
 const sqEl=[];
@@ -945,7 +957,7 @@ function hud(){
     {const nk=v.nk[ME],busy=!!nk||v.units[ME*NPT+51].alive;$('aNuke').classList.toggle('on',sel.target==='nuke');$('aNuke').classList.toggle('no',busy||v.cp[ME]<COST.nuke);
       $('nkS').textContent=nk?(nk.st===0?'搬送中':nk.st===1?'設置中':'起爆まで '+Math.ceil(nk.t)+' 秒'):busy?'搬送機が帰還中':(isTouch?'':'T ／ ')+'800 CP'}
     $('aArt').classList.toggle('no',v.cp[ME]<COST.art);$('aRep').classList.toggle('no',v.cp[ME]<COST.rep);
-    const c=v.cm[ME];$('aDep').classList.toggle('no',v.cp[ME]<COST.dep||c.cd>0);$('depS').textContent=c.cd>0?'再出撃まで '+Math.ceil(c.cd)+' 秒':(isTouch?'':'R ／ ')+'300 CP';
+    const c=v.cm[ME];$('aDep').classList.toggle('no',!myCmdr().alive&&(v.cp[ME]<COST.dep||c.cd>0));$('aDep').firstChild.textContent=myCmdr().alive?'機体に戻る':'指揮官機で出撃';$('depS').textContent=myCmdr().alive?(isTouch?'':'R ／ ')+'出撃中の機体に戻る':c.cd>0?'再出撃まで '+Math.ceil(c.cd)+' 秒':(isTouch?'':'R ／ ')+'300 CP';
     if(pl){const u=myCmdr();$('gHp').querySelector('i').style.transform='scaleX('+clamp(u.hp/u.max,0,1)+')';$('gBo').querySelector('i').style.transform='scaleX('+c.boost/100+')';
       $('grS').textContent=c.gcd>0?'装填中 '+Math.ceil(c.gcd)+' 秒':'右クリック／Space';$('gGr').classList.toggle('no',c.gcd>0);$('tGr').classList.toggle('no',c.gcd>0);$('tGr').textContent=c.gcd>0?Math.ceil(c.gcd)+' 秒':'榴弾'}
   }
@@ -1060,6 +1072,7 @@ function draw(){
   for(const u of v.units)if(u.alive&&!hid(u)){mctx.fillStyle=u.type==='C'?'#fff':COL[u.team];const s=u.type==='C'?4:2;mctx.fillRect(u.x*ms-s/2,u.y*ms-s/2,s,s)}
   for(const nk of v.nk)if(nk&&nk.st===2){mctx.fillStyle='rgba(242,179,61,.45)';mctx.beginPath();mctx.arc(nk.px*ms,nk.py*ms,NR*ms,0,TAU);mctx.fill()}
   mctx.strokeStyle=AMBER;for(const s of v.strikes){mctx.beginPath();mctx.arc(s.x*ms,s.y*ms,140*ms,0,TAU);mctx.stroke()}
+  if(pl){mctx.fillStyle='rgba(11,18,22,.75)';mctx.fillRect(0,mh-20,mw,20);mctx.fillStyle=AMBER;mctx.font='700 13px "Zen Kaku Gothic New",sans-serif';mctx.textAlign='center';mctx.textBaseline='middle';mctx.fillText('タッチで作戦図へ',mw/2,mh-10)}
   mctx.strokeStyle='rgba(255,255,255,.7)';mctx.lineWidth=1;mctx.strokeRect((cam.x-cw/2/z)*ms,(cam.y-ch/2/z)*ms,cw/z*ms,ch/z*ms);
 }
 /* ---------- 3D battlefield (shown while piloting) ---------- */
@@ -1309,7 +1322,9 @@ function overlay3(v){
 let lastF=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-lastF)/1000);lastF=now;const pl=piloting();
-  inp.mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);inp.my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);inp.b=!!(keys.ShiftLeft||keys.ShiftRight);
+  const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),ky=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+  if(cmdView&&!(control()&&myCmdr().alive))cmdView=false;
+  inp.auto=!pl;if(pl){inp.mx=kx;inp.my=ky;inp.b=!!(keys.ShiftLeft||keys.ShiftRight)}else{inp.mx=inp.my=0;inp.b=false;inp.f=false}
   const v3=pl&&init3();if(v3!==view3){view3=v3;gl.hidden=!v3;if(v3){resize();toast(isTouch?'左で移動、右に触れて射撃・左右で旋回':'クリックで視点を固定。マウスで旋回、WASDで移動')}}
   if(!pl&&document.pointerLockElement===cv){try{document.exitPointerLock()}catch(_){}}
   const tp=isTouch&&pl&&!view3;
@@ -1318,9 +1333,9 @@ function frame(now){
     if(m){const dx=m.x-m.ox,dy=m.y-m.oy,l=hyp(dx,dy);if(l>10){inp.mx=dx/l;inp.my=dy/l}inp.b=l>58}
     if(a){const dx=a.x-a.ox,dy=a.y-a.oy,l=hyp(dx,dy);if(l>10){aimA=Math.atan2(dy,dx);aimD=clamp(l/60,0,1)}inp.f=l>14}else inp.f=false}
   if(pl){const u=myCmdr(),pz=clamp(Math.min(cw,ch)/620,.55,1);cam.z+=(pz-cam.z)*Math.min(1,dt*4);cam.x+=(u.x-cam.x)*Math.min(1,dt*8);cam.y+=(u.y-cam.y)*Math.min(1,dt*8)}
-  else if(control()){const sp=700/cam.z*dt;cam.x+=inp.mx*sp;cam.y+=inp.my*sp}
+  else if(control()){const sp=700/cam.z*dt;cam.x+=kx*sp;cam.y+=ky*sp}
   cam.x=clamp(cam.x,0,W);cam.y=clamp(cam.y,0,H);
-  if(tp){const u=myCmdr(),d=120+360*aimD;inp.tx=u.x+Math.cos(aimA)*d;inp.ty=u.y+Math.sin(aimA)*d}else{const w=toWorld(mouse.x,mouse.y);inp.tx=w[0];inp.ty=w[1]}
+  if(tp){const u=myCmdr(),d=120+360*aimD;inp.tx=u.x+Math.cos(aimA)*d;inp.ty=u.y+Math.sin(aimA)*d}else if(pl){const w=toWorld(mouse.x,mouse.y);inp.tx=w[0];inp.ty=w[1]}
   if(view3){const u=myCmdr();let fw=0,st=0;
     if(isTouch){const m=sticks.mv,a=sticks.aim;
       if(m){const dx=m.x-m.ox,dy=m.y-m.oy,l=hyp(dx,dy);if(l>10){fw=-dy/l;st=dx/l}inp.b=l>58}else inp.b=false;
@@ -1332,7 +1347,7 @@ function frame(now){
     const c=Math.cos(aimA),sn=Math.sin(aimA),d=120+360*aimD;inp.mx=c*fw-sn*st;inp.my=sn*fw+c*st;inp.tx=u.x+c*d;inp.ty=u.y+sn*d}
   mouse.dx=mouse.dy=0;
   if(mode==='guest'&&G){guestFrame(dt);
-    if(pl&&now-lastP>66){lastP=now;const L=G.L;pres({p:{l:L.life,x:Math.round(L.x),y:Math.round(L.y),tx:Math.round(inp.tx),ty:Math.round(inp.ty),f:inp.f?1:0,g:inp.g,b:inp.b?1:0}})}}
+    if(seat&&G.units[NPT+50].alive&&now-lastP>(pl?66:300)){lastP=now;const L=G.L;pres({p:{l:L.life,x:Math.round(L.x),y:Math.round(L.y),tx:Math.round(inp.tx),ty:Math.round(inp.ty),f:inp.f?1:0,g:inp.g,b:inp.b?1:0,au:pl?0:1}})}}
   for(let i=booms.length-1;i>=0;i--){booms[i].t+=dt;if(booms[i].t>=booms[i].T)booms.splice(i,1)}
   for(let i=pings.length-1;i>=0;i--){pings[i].t+=dt;if(pings[i].t>=.6)pings.splice(i,1)}
   if(view3)render3(V(),dt);
