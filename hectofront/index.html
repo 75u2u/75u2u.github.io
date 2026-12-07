@@ -121,8 +121,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <div id="flash"></div>
 
 <style>
-#lobby{position:absolute;inset:0;display:flex;padding:16px;background:rgba(11,18,22,.86);overflow:auto}
-.lob{margin:auto;display:flex;flex-wrap:wrap;gap:28px 40px;align-items:flex-start;justify-content:center;width:100%;max-width:1120px}
+#lobby{position:absolute;inset:0;display:flex;padding:16px;background:rgba(11,18,22,.88);overflow:auto}
+#lobby.menu{background:linear-gradient(90deg,rgba(11,18,22,.94) 0,rgba(11,18,22,.8) 460px,rgba(11,18,22,.12) 100%)}
+#lobby.menu .lob{justify-content:flex-start;padding-left:max(0px,4vw)}
+.lob{margin:auto;display:flex;flex-wrap:wrap;gap:28px 40px;align-items:flex-start;justify-content:center;width:100%;max-width:1200px}
 #lobby[hidden],#end[hidden]{display:none}
 .card{width:min(440px,100%);margin:0;display:flex;flex-direction:column;gap:14px;user-select:text;-webkit-user-select:text}
 .eyebrow{margin:0;font-family:var(--disp);color:var(--amber);letter-spacing:.12em;font-size:13px}
@@ -142,7 +144,7 @@ details{border-top:1px solid var(--line);padding-top:10px;color:#c5d2d6}
 summary{cursor:pointer;font-weight:700}
 dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0 0;font-size:13px}
 dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
-#vEd{width:min(600px,100%);background:var(--panel);border:1px solid var(--line);padding:16px;gap:10px;user-select:none;-webkit-user-select:none}
+#vEd{width:min(640px,100%);background:var(--panel);border:1px solid var(--line);padding:16px;gap:10px;user-select:none;-webkit-user-select:none}
 .edh{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 .edh span{font-size:13px;color:var(--mute)} .edh b{font-family:var(--disp);font-size:18px;color:var(--amber);font-variant-numeric:tabular-nums} .edh .over b{color:var(--red)}
 .tabs{display:flex;gap:4px}
@@ -159,6 +161,36 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
 .ur{display:grid;grid-template-columns:3em 1fr 1fr;gap:6px;align-items:center;padding:3px 0}
 .ur button{padding:5px 6px;background:#18262d;border:1px solid var(--line);font-size:13px;text-align:left}
 .ur button.l1,.ur button.l2{border-color:var(--amber);color:var(--amber)}
+.hg{display:grid;grid-template-columns:132px minmax(0,1fr) minmax(0,1.05fr);gap:10px;align-items:stretch}
+.tl{display:flex;flex-direction:column;gap:4px}
+.tc{display:grid;grid-template-columns:30px 1fr;gap:6px;align-items:center;padding:5px 6px;background:#18262d;border:1px solid var(--line);border-left-width:3px;text-align:left;line-height:1.25}
+.tc canvas{width:30px;height:30px}
+.tc b{font-size:13px;display:block}.tc small{font-size:11px;color:var(--mute);font-family:var(--disp);font-variant-numeric:tabular-nums}
+.tc.on{border-color:var(--amber)}.tc.on b{color:var(--amber)}
+.pv{position:relative;min-height:250px;background:radial-gradient(ellipse at 50% 78%,#22363f 0,#0e171b 70%);border:1px solid var(--line)}
+.pv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.pvn{position:absolute;left:10px;top:8px;display:flex;flex-direction:column;pointer-events:none;line-height:1.3}
+.pvn b{font-size:17px}.pvn span{font-size:11px;color:var(--amber)}
+.pvh{position:absolute;right:8px;bottom:6px;color:var(--mute);font-size:10px;pointer-events:none}
+#pvNo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;padding:12px;color:var(--mute);font-size:12px;text-align:center}
+.st{display:flex;flex-direction:column;gap:5px;background:#0e171b;border:1px solid var(--line);padding:10px}
+.sr{display:grid;grid-template-columns:1fr auto 3.4em;gap:0 6px;align-items:baseline;font-size:12px}
+.sr span{color:#c5d2d6}.sr b{font-family:var(--disp);font-size:15px;font-variant-numeric:tabular-nums;text-align:right}
+.sr i{font-style:normal;font-family:var(--disp);font-size:11px;color:var(--amber);font-variant-numeric:tabular-nums}
+.sr .bar{grid-column:1/-1;height:5px;background:#22313a;display:flex}
+.sr .bar u{display:block;height:100%;background:var(--blue)}.sr .bar u.p{background:var(--amber)}
+.st p{margin:4px 0 0;font-size:11px;line-height:1.5;color:var(--mute)}
+#edDetail{display:flex;flex-direction:column;gap:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:5px 9px;background:#18262d;border:1px solid var(--line);font-size:12px;font-weight:700}
+.chip.on{border-color:var(--amber);color:var(--amber)}.chip.lock{color:var(--mute);border-style:dashed}
+#edDetail p{margin:0;font-size:12px;color:#c5d2d6}
+.er2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.er2 .nm{line-height:1.3}
+.er2 .nm b{display:block}.er2 .nm small{color:var(--mute);font-size:11px}
+.er2.on .nm b{color:var(--amber)}
+.er2 .own{font-size:11px;color:var(--mute);white-space:nowrap}
+@media (max-width:640px){.hg{grid-template-columns:1fr}.tl{display:grid;grid-template-columns:repeat(3,1fr)}.tc{grid-template-columns:1fr;border-left-width:1px;border-top-width:3px;text-align:center}.tc canvas{display:none}.pv{min-height:230px}}
 #edMsg,#edStore{font-size:12px;color:var(--mute);margin:0}
 .er .own{font-size:12px;color:var(--mute);white-space:nowrap}
 .buys{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
@@ -169,17 +201,32 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
 #endR dt{color:#c5d2d6;font-family:var(--body)} #endR dd{font-family:var(--disp);text-align:right;font-variant-numeric:tabular-nums}
 #endR .tot{color:var(--amber);font-weight:700;border-top:1px solid var(--line);padding-top:4px}
 #vEd .btn{padding:7px 12px;font-size:13px}
+#mStat{color:var(--amber);font-size:14px}
+#vBrief{width:min(980px,100%);background:var(--panel);border:1px solid var(--line);padding:16px;gap:12px}
+#vBrief .edh .eyebrow{align-self:center}
+.edh .btn{margin-left:auto;padding:5px 12px;font-size:13px}
+.bg{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:18px;align-items:start}
+.bl,.brr{display:flex;flex-direction:column;gap:10px;min-width:0}
+#bmap{width:100%;height:auto;display:block;border:1px solid var(--line);background:#0e171b}
+.brf{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:13px}
+.brf dt{color:var(--amber);font-family:var(--body);white-space:nowrap}.brf dd{margin:0;color:#c5d2d6}
+#roomBox{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+#roomBox .bigcode{font-size:44px}
+.er2 select{grid-column:1/-1;width:100%;padding:5px 6px;background:#0e171b;border:1px solid var(--line);font-size:12px}
+@media (max-width:760px){.bg{grid-template-columns:1fr}}
 #end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,18,22,.7);padding:16px}
 #end .card{margin:0;background:var(--panel);border:1px solid var(--line);padding:24px}
 </style>
-<section id="lobby"><div class="lob">
+<section id="lobby" class="menu"><div class="lob">
   <div class="card" id="vHome">
     <p class="eyebrow">HECTOFRONT ／ 50 VS 50 指揮官 2人対戦</p>
     <h1>百機采配</h1>
-    <p>100機の機動兵器はCPUが動かします。あなたは指揮官として5個小隊に命令を出し、CPを払えば自分も指揮官機に乗って戦えます。作戦時間は10分。敵の拠点3つをすべて破壊するか、時間切れのとき拠点の被害が少ない側の勝ちです。敵機は、味方機が目視するか、支援機と拠点のレーダー範囲に入るまで地図に映りません。対戦で得た資金で機体・武器・強化を買い、小隊ごとの機体の数・種類・武器を決めて出撃します。</p>
+    <p>100機の機動兵器はCPUが動かします。あなたは指揮官として5個小隊に命令を出し、CPを払えば自分も指揮官機に乗って戦えます。対戦で得た資金は格納庫で機体・武器・強化に使えます。</p>
+    <p id="mStat" class="num"></p>
     <div class="row">
-      <button class="btn pri" id="bHost" disabled>部屋を作る</button>
-      <button class="btn" id="bSolo">ひとりで練習する</button>
+      <button class="btn pri" id="bSolo">ひとりで出撃</button>
+      <button class="btn" id="bHost" disabled>部屋を作る</button>
+      <button class="btn" id="bHangar">格納庫</button>
     </div>
     <form class="join" id="joinF">
       <label for="code">友達の部屋コード<input id="code" name="code" maxlength="4" autocomplete="off" spellcheck="false"></label>
@@ -211,26 +258,39 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
       </dl>
     </details>
   </div>
-  <div class="card" id="vRoom" hidden>
-    <p class="eyebrow" id="roomEy">部屋コード</p>
-    <div class="bigcode" id="roomCode">----</div>
-    <h2 id="roomSt">相手を待っています</h2>
-    <p id="roomMsg"></p>
-    <div class="row">
-      <button class="btn pri" id="bStart" disabled>対戦を始める</button>
-      <button class="btn" id="bCopy">コードをコピー</button>
-      <button class="btn" id="bLeave">やめる</button>
+  <div class="card" id="vEd" hidden>
+    <div class="edh"><h2>格納庫</h2><span id="edC">資金 <b>1,000</b></span><button class="btn" id="bBack" type="button">戻る</button></div>
+    <div class="hg">
+      <div class="tl" id="edTypes"></div>
+      <div class="pv"><canvas id="pv" aria-label="選択中の機体の3Dモデル"></canvas><p id="pvNo" hidden>この表示では3Dモデルを出せません。</p><div class="pvn"><b id="pvName"></b><span id="pvSub"></span></div><small class="pvh">ドラッグで回転</small></div>
+      <div class="st" id="edStats"></div>
     </div>
-  </div>
-  <div class="card" id="vEd">
-    <div class="edh"><h2>格納庫と小隊編成</h2><span id="edC">資金 <b>1,000</b></span><span id="edN">配置 <b>30</b>/50</span></div>
-    <div class="tabs" id="edTabs"></div>
-    <div id="edRows"></div>
-    <div class="row"><button class="btn" id="edCopy" type="button">この小隊の構成を全小隊にそろえる</button></div>
-    <h2>強化（購入すると全小隊の同じタイプに常に適用）</h2>
-    <div id="edUp"></div>
-    <p id="edMsg">資金は対戦のあとに支給されます。勝利ボーナスのほか、勝敗に関係なく敵機の撃破、敵拠点の破壊と損害に応じて増えます。1小隊は最大15機、全体で最大50機。</p>
+    <div id="edDetail"></div>
+    <p id="edMsg">資金は対戦のあとに支給されます。勝利ボーナスのほか、勝敗に関係なく敵機の撃破、敵拠点の破壊と損害に応じて増えます。買った機体を小隊に配置するのは、出撃前のブリーフィングです。</p>
     <p id="edStore"></p>
+  </div>
+  <div class="card" id="vBrief" hidden>
+    <div class="edh"><p class="eyebrow">ブリーフィング</p><h2 id="roomSt">ひとりで出撃</h2></div>
+    <div class="bg">
+      <div class="bl">
+        <canvas id="bmap" width="800" height="480" aria-label="作戦図"></canvas>
+        <dl class="brf" id="brInfo"></dl>
+        <div id="roomBox"><p class="eyebrow" id="roomEy">部屋コード</p><div class="bigcode" id="roomCode">----</div></div>
+        <p id="roomMsg"></p>
+      </div>
+      <div class="brr">
+        <div class="edh"><h2>出撃編成</h2><span id="edN">配置 <b>30</b>/50</span></div>
+        <div class="tabs" id="edTabs"></div>
+        <div id="edRows"></div>
+        <div class="row"><button class="btn" id="edCopy" type="button">この小隊の構成を全小隊にそろえる</button></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn pri" id="bStart">出撃する</button>
+      <button class="btn" id="bCopy">コードをコピー</button>
+      <button class="btn" id="bHangar2">格納庫へ</button>
+      <button class="btn" id="bLeave">メニューへ戻る</button>
+    </div>
   </div>
 </div></section>
 <section id="end" hidden>
@@ -604,7 +664,7 @@ function onPeers(ch){
     hostSeen=true;clearTimeout(joinTimer);const d=h.presence;if(d===lastHost)return;lastHost=d;
     seat=d.g===myPeer;
     if(d.ph==='play'||d.ph==='end'){
-      if(!G||G.gid!==d.gid||mode!=='guest'){newGuest(d.gid,Array.isArray(d.ld)?[decLd(d.ld[0]),decLd(d.ld[1])]:null);mode='guest';ME=1;sel.mask=1;sel.target=null;endShown=false;$('end').hidden=true;$('lobby').hidden=true;setBody();cam.x=W-900;cam.y=H/2;cam.z=Math.max(fitZ()*1.6,.26)}
+      if(!G||G.gid!==d.gid||mode!=='guest'){newGuest(d.gid,Array.isArray(d.ld)?[decLd(d.ld[0]),decLd(d.ld[1])]:null);mode='guest';screen='brief';ME=1;sel.mask=1;sel.target=null;endShown=false;$('end').hidden=true;$('lobby').hidden=true;setBody();cam.x=W-900;cam.y=H/2;cam.z=Math.max(fitZ()*1.6,.26)}
       onSnap(d);
     }else{if(mode==='guest'){mode='guestlobby';$('lobby').hidden=false;$('end').hidden=true;setBody()}roomUI(d)}
   }
@@ -624,27 +684,34 @@ let endShown=false;
 function setBody(){const play=mode==='solo'||mode==='host'||mode==='guest';document.body.classList.toggle('m-demo',!play);document.body.classList.toggle('spec',mode==='guest'&&!seat);
   const you='<span class="you">（あなた）</span>',m0=play&&ME===0,m1=play&&ME===1&&seat;$('tag0').innerHTML='青軍'+(m0?you:'');$('tag1').innerHTML='赤軍'+(m1?you:'');$('tag0').classList.toggle('me',m0);$('tag1').classList.toggle('me',m1)}
 function fitZ(){return Math.min(cw/W,ch/H)}
-function startPlay(m,ai,remote,lds){nkWas[0]=nkWas[1]=-1;S=newGame(ai,remote,lds);mode=m;ME=0;seat=true;sel.mask=1;sel.target=null;endShown=false;booms.length=0;$('lobby').hidden=true;$('end').hidden=true;setBody();cam.x=900;cam.y=H/2;cam.z=Math.max(fitZ()*1.6,.26)}
-function toLobby(){closeChan();mode='demo';S=newGame([true,true]);ME=0;G=null;$('end').hidden=true;$('lobby').hidden=false;$('vHome').hidden=false;$('vRoom').hidden=true;setBody();cam.x=W/2;cam.y=H/2;cam.z=fitZ()}
+function startPlay(m,ai,remote,lds){screen='brief';nkWas[0]=nkWas[1]=-1;S=newGame(ai,remote,lds);mode=m;ME=0;seat=true;sel.mask=1;sel.target=null;endShown=false;booms.length=0;$('lobby').hidden=true;$('end').hidden=true;setBody();cam.x=900;cam.y=H/2;cam.z=Math.max(fitZ()*1.6,.26)}
+function toLobby(){closeChan();mode='demo';S=newGame([true,true]);ME=0;G=null;$('end').hidden=true;$('lobby').hidden=false;brief='solo';lastD=null;show('menu');setBody();cam.x=W/2;cam.y=H/2;cam.z=fitZ()}
+let screen='menu',brief='solo',backTo='menu',lastD=null;
+function show(sc){screen=sc;$('vHome').hidden=sc!=='menu';$('vEd').hidden=sc!=='hangar';$('vBrief').hidden=sc!=='brief';$('lobby').classList.toggle('menu',sc==='menu');$('lobby').scrollTop=0;edRender()}
 function roomUI(d){
-  $('vHome').hidden=true;$('vRoom').hidden=false;$('roomCode').textContent=code;
-  if(mode==='hostlobby'){$('bStart').hidden=false;$('bCopy').hidden=false;$('bStart').disabled=!guestPeer;
+  if(d!==undefined)lastD=d;d=lastD;if(screen!=='hangar')show('brief');const solo=brief==='solo';
+  $('roomBox').hidden=solo;$('roomCode').textContent=code;$('bCopy').hidden=solo||mode!=='hostlobby';$('bStart').hidden=!solo&&mode!=='hostlobby';
+  if(solo){$('bStart').disabled=false;$('bStart').textContent='出撃する';$('roomSt').textContent='ひとりで出撃';$('roomMsg').textContent='AI指揮官と対戦します。編成を確かめて出撃してください。'}
+  else if(mode==='hostlobby'){$('bStart').textContent='対戦を始める';$('bStart').disabled=!guestPeer;
     $('roomSt').textContent=guestPeer?'相手が参加しました':'相手を待っています';
-    $('roomMsg').textContent=guestPeer?'あなたは青軍（左側）、相手は赤軍（右側）です。開始を押した時点の編成で出撃します。':ext?'同じURLを相手に開いてもらい、コードを伝えてください。相手はコードを入力して「参加する」を押します。':'このページを相手に共有してから、コードを伝えてください。相手は同じページで「参加する」を押します。'}
-  else{$('bStart').hidden=true;$('bCopy').hidden=true;
+    $('roomMsg').textContent=guestPeer?'開始を押した時点の編成で出撃します。':ext?'同じURLを相手に開いてもらい、コードを伝えてください。相手はメニューでコードを入力して「参加する」を押します。':'このページを相手に共有してから、コードを伝えてください。相手はメニューで「参加する」を押します。'}
+  else{
     if(!d){$('roomSt').textContent='部屋を探しています';$('roomMsg').textContent=''}
-    else if(d.g===myPeer){$('roomSt').textContent='参加しました';$('roomMsg').textContent='あなたは赤軍（右側）です。開始までは編成を変えられます。ホストの開始を待っています。'}
+    else if(d.g===myPeer){$('roomSt').textContent='参加しました';$('roomMsg').textContent='開始までは編成を変えられます。ホストの開始を待っています。'}
     else if(d.g){$('roomSt').textContent='この部屋は満員です';$('roomMsg').textContent='対戦が始まると観戦できます。'}
     else{$('roomSt').textContent='接続しています';$('roomMsg').textContent=''}}
+  briefRender();
 }
 const ldBad=()=>{if(ldOk(myLd))return false;toast('小隊に機体を1機以上配置してください');return true};
-$('bSolo').onclick=()=>{if(!ldBad())startPlay('solo',[false,true],null,[myLd,aiLd(Math.max(20,ldCount(myLd)))])};
-$('bHost').onclick=async()=>{if(!room||ldBad())return;const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[Math.random()*A.length|0];
+$('bSolo').onclick=()=>{brief='solo';roomUI()};
+$('bHangar').onclick=()=>{backTo='menu';show('hangar')};$('bHangar2').onclick=()=>{backTo='brief';show('hangar')};
+$('bBack').onclick=()=>{if(backTo==='brief'){screen='brief';roomUI()}else show('menu')};
+$('bHost').onclick=async()=>{if(!room)return;brief='host';const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[Math.random()*A.length|0];
   mode='hostlobby';if(!await openChan(c))return;pres({role:'h',code,ph:'lobby',g:null});roomUI()};
 $('joinF').onsubmit=async e=>{e.preventDefault();if(!room)return;const c=$('code').value.trim().toUpperCase();if(!(ext?/^[1-9][A-Z0-9]{4}$/:/^[A-Z0-9]{4}$/).test(c)){toast(ext?'5文字のコードを入力してください':'4文字のコードを入力してください');return}
-  mode='guestlobby';ME=1;if(!await openChan(c))return;pres({role:'g',code:c,c:[],p:null,ld:ldOk(myLd)?encLd(myLd):null});roomUI(null);
+  brief='guest';mode='guestlobby';ME=1;if(!await openChan(c))return;pres({role:'g',code:c,c:[],p:null,ld:ldOk(myLd)?encLd(myLd):null});roomUI(null);
   joinTimer=setTimeout(()=>{if(!hostSeen&&mode==='guestlobby'){$('roomSt').textContent='部屋が見つかりません';$('roomMsg').textContent='コードが正しいか、ホストがこのページを開いたままかを確認してください。'}},6000)};
-$('bStart').onclick=()=>{if(!guestPeer||ldBad())return;const gp=chan&&chan.peers().find(q=>q.peer===guestPeer);gid=1+(Math.random()*1e9|0);lastPub=-1;startPlay('host',[false,false],[false,true],[myLd,gp&&gp.presence?decLd(gp.presence.ld):null]);pres(snapshot())};
+$('bStart').onclick=()=>{if(brief==='solo'&&mode!=='host'){if(!ldBad())startPlay('solo',[false,true],null,[myLd,aiLd(Math.max(20,ldCount(myLd)))]);return}if(!guestPeer||ldBad())return;const gp=chan&&chan.peers().find(q=>q.peer===guestPeer);gid=1+(Math.random()*1e9|0);lastPub=-1;startPlay('host',[false,false],[false,true],[myLd,gp&&gp.presence?decLd(gp.presence.ld):null]);pres(snapshot())};
 $('bCopy').onclick=()=>{try{navigator.clipboard.writeText(code).then(()=>toast('コードをコピーしました'),()=>toast('コピーできませんでした。コードは '+code))}catch(e){toast('コードは '+code)}};
 $('bLeave').onclick=toLobby;$('bLobby').onclick=toLobby;
 $('bAgain').onclick=()=>{if(mode==='solo')startPlay('solo',[false,true],null,[myLd,aiLd(Math.max(20,ldCount(myLd)))]);else if(mode==='host')$('bStart').onclick()};
@@ -673,36 +740,71 @@ try{const o=normSave(JSON.parse(localStorage.getItem('sc-save')));if(o)applySave
   const ref=db.doc('data/users/'+uid+'/save'),snap=await Promise.race([ref.get(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),10000))]);
   dbDoc=ref;store='db';const o=snap.exists?normSave(JSON.parse(JSON.stringify(snap.data()))):null;
   if(o&&o.rev>=save.rev){applySave(o);edRender()}else{dirty=true;flush()}storeMsg()}catch(e){}})();
-function edRender(){
-  const n=ldCount(myLd);
-  $('edC').innerHTML='資金 <b>'+fmt(save.funds)+'</b>';$('edN').innerHTML='配置 <b>'+n+'</b>/'+MAXU;$('edN').className=n>MAXU||n<1?'over':'';
+let edType='A',edW=null;
+const TRAIT={A:'正面からの被害を盾で35%軽減。密着すると格闘する。',H:'中距離からの援護射撃が得意。',P:'レーダーで岩越しに索敵し、範囲内の味方の射程を伸ばす。',M:'誰かが捉えた敵を岩越しに砲撃する。装甲は最も厚いが足は遅い。',S:'遠距離から高威力の一撃を撃つ。',L:'遠距離からビームを当て続ける。'};
+function statRows(t,w){const T0=Object.assign({},TY[t],WPN[t][w]),T=mkT(myLd,t,w),u=save.up[UPT[t]];
+  const sh=X=>(t==='M'?X.dmg/X.rof:X.dmg*(X.pel||1)/X.rof),dps=X=>sh(X)+(X.rk?2*TY.R.dmg*(X.um||1)/X.rk:0),bd=X=>sh(X)*X.bm+(X.rk?2*TY.R.dmg*(X.um||1)*TY.R.bm/X.rk:0),see=Math.max(T.radar||0,SIGHT[t]);
+  const rows=[['装甲',T0.hp,T.hp,400],['速度',T0.spd,T.spd,130],['射程',T0.rng,T.rng,1300],['火力／秒',dps(T0),dps(T),80],['対拠点火力／秒',bd(T0),bd(T),160],['索敵範囲',see,see,720]];
+  if(T.heal)rows.push(['修理／秒',T0.heal*2,T.heal*2,60]);
+  let h='';for(const q of rows){const b=Math.round(q[1]),v=Math.round(q[2]),bw=clamp(q[1]/q[3]*100,0,100),pw=clamp((q[2]-q[1])/q[3]*100,0,100-bw);
+    h+='<div class="sr"><span>'+q[0]+'</span><b>'+v+'</b><i>'+(v>b?'+'+(v-b):'')+'</i><div class="bar"><u style="width:'+bw+'%"></u><u class="p" style="width:'+pw+'%"></u></div></div>'}
+  return h+'<p>'+TRAIT[t]+'</p><p>装甲強化 Lv'+u[0]+'　'+(t==='P'?'修理':'火力')+'強化 Lv'+u[1]+'（青が基本値、橙が強化分）</p>'}
+function hangarRender(){
+  const t=edType,W=WPN[t],cw=edW!==null?edW:0,owned=i=>!!(save.wp[t]>>i&1);
+  $('edC').innerHTML='資金 <b>'+fmt(save.funds)+'</b>';
+  let h='';for(const y of TORD)h+='<button type="button" class="tc'+(y===t?' on':'')+'" data-ty="'+y+'"><canvas width="60" height="60" data-ic="'+y+'"></canvas><span><b>'+TLBL[y]+'</b><small>保有 '+save.own[y]+'</small></span></button>';
+  $('edTypes').innerHTML=h;
+  for(const c of $('edTypes').querySelectorAll('canvas')){const g=c.getContext('2d');g.translate(30,30);g.rotate(-Math.PI/2);g.scale(1.9,1.9);unitPath(g,c.dataset.ic);g.fillStyle=COL[0];g.fill();g.strokeStyle='#0b1216';g.lineWidth=1;g.stroke()}
+  $('pvName').textContent=TLBL[t];$('pvSub').textContent=W[cw].wn+(owned(cw)?'':'（未購入）');
+  $('edStats').innerHTML=statRows(t,cw);
+  h='<div class="chips">';for(let i=0;i<W.length;i++)h+='<button type="button" class="chip'+(i===cw?' on':'')+(owned(i)?'':' lock')+'" data-wv="'+i+'">'+W[i].wn+(owned(i)?'':'　'+fmt(W[i].p))+'</button>';
+  h+='</div><p>'+W[cw].wd+'。'+(owned(cw)?'':'未購入の武器です。上の数値は買った場合の性能です。')+'</p><div class="buys">';
+  if(!owned(cw))h+='<button type="button" class="buy'+(save.funds<W[cw].p?' no':'')+'" data-bw="'+t+'" data-i="'+cw+'">武器「'+W[cw].wn+'」を購入　'+fmt(W[cw].p)+'</button>';
+  h+='<button type="button" class="buy'+(save.funds<MP(t)||save.own[t]>=MAXU?' no':'')+'" data-buy="'+t+'">'+TLBL[t]+'を1機購入　'+fmt(MP(t))+'</button>';
+  const uk=UPT[t],u=save.up[uk];for(let i=0;i<2;i++){const nm=(i?(t==='P'?'修理':'火力'):'装甲')+'強化',lv=u[i];h+=lv>=3?'<button type="button" class="buy no" disabled>'+nm+' Lv3（最大）</button>':'<button type="button" class="buy'+(save.funds<UPP[lv]?' no':'')+'" data-u="'+uk+'" data-i="'+i+'">'+nm+' Lv'+lv+'→'+(lv+1)+'　'+fmt(UPP[lv])+'</button>'}
+  $('edDetail').innerHTML=h+'</div>';storeMsg();
+}
+function briefRender(){
+  const n=ldCount(myLd),sq=myLd.sq[edSq],team=mode==='guestlobby'||mode==='guest'?1:0;
+  $('edN').innerHTML='配置 <b>'+n+'</b>/'+MAXU;$('edN').className=n>MAXU||n<1?'over':'';
   let h='';for(let q=0;q<5;q++)h+='<button type="button" data-sq="'+q+'" class="'+(q===edSq?'on':'')+'">'+SQN[q]+'<small>'+sqCount(myLd.sq[q])+'機</small></button>';$('edTabs').innerHTML=h;
-  h='';const sq=myLd.sq[edSq];
-  for(const t of TORD){const e=sq[t],T=mkT(myLd,t,e[1]),W=WPN[t],own=save.own[t],free=own-usedOf(myLd,t),pr=MP(t);
-    h+='<div class="er"><div class="nm"><b>'+TLBL[t]+'</b><small>装甲 '+T.hp+'　速度 '+T.spd+'　射程 '+T.rng+'</small></div><div class="own">保有 '+own+'／未配置 '+free+'</div><div class="stp"><button type="button" data-t="'+t+'" data-d="-1" aria-label="'+TLBL[t]+'を減らす">−</button><span>'+e[0]+'</span><button type="button" data-t="'+t+'" data-d="1" aria-label="'+TLBL[t]+'を増やす">＋</button></div>';
-    const ow=[];for(let i=0;i<W.length;i++)if(save.wp[t]>>i&1)ow.push(i);
-    if(ow.length>1){h+='<select id="w'+t+'" data-w="'+t+'" aria-label="'+TLBL[t]+'の武器">';for(const i of ow)h+='<option value="'+i+'"'+(i===e[1]?' selected':'')+'>'+W[i].wn+'：'+W[i].wd+'</option>';h+='</select>'}
-    h+='<div class="buys"><button type="button" class="buy'+(save.funds<pr||own>=MAXU?' no':'')+'" data-buy="'+t+'">機体を1機購入　'+fmt(pr)+'</button>';
-    for(let i=1;i<W.length;i++)if(!(save.wp[t]>>i&1))h+='<button type="button" class="buy'+(save.funds<W[i].p?' no':'')+'" data-bw="'+t+'" data-i="'+i+'" title="'+W[i].wd+'">武器「'+W[i].wn+'」を購入　'+fmt(W[i].p)+'</button>';
-    h+='</div></div>'}
-  $('edRows').innerHTML=h;
-  h='';for(const t of 'AHPMS'){const u=save.up[t];h+='<div class="ur"><b>'+ULBL[t]+'</b>';
-    for(let i=0;i<2;i++){const nm=(i?(t==='P'?'修理':'火力'):'装甲')+'強化',lv=u[i];h+=lv>=3?'<button type="button" class="mx" disabled>'+nm+' Lv3（最大）</button>':'<button type="button" class="buy'+(save.funds<UPP[lv]?' no':'')+'" data-u="'+t+'" data-i="'+i+'">'+nm+' Lv'+lv+'→'+(lv+1)+'　'+fmt(UPP[lv])+'</button>'}
+  h='';for(const y of TORD){const e=sq[y],W=WPN[y],ow=[];for(let i=0;i<W.length;i++)if(save.wp[y]>>i&1)ow.push(i);
+    h+='<div class="er2"><div class="nm"><b>'+TLBL[y]+'</b></div><div class="own">未配置 '+(save.own[y]-usedOf(myLd,y))+'</div><div class="stp"><button type="button" data-t="'+y+'" data-d="-1" aria-label="'+TLBL[y]+'を減らす">−</button><span>'+e[0]+'</span><button type="button" data-t="'+y+'" data-d="1" aria-label="'+TLBL[y]+'を増やす">＋</button></div>';
+    if(ow.length>1){h+='<select id="w'+y+'" data-w="'+y+'" aria-label="'+TLBL[y]+'の武器">';for(const i of ow)h+='<option value="'+i+'"'+(i===e[1]?' selected':'')+'>'+W[i].wn+'</option>';h+='</select>'}
     h+='</div>'}
-  $('edUp').innerHTML=h;storeMsg();
+  $('edRows').innerHTML=h;
+  const en=brief==='solo'?'AI指揮官（'+Math.max(20,n)+'機、強化なし）':brief==='host'?(guestPeer?'対戦相手（接続済み）':'対戦相手（まだ来ていません）'):'部屋を作った相手';
+  $('brInfo').innerHTML='<dt>作戦時間</dt><dd>10分</dd><dt>勝利条件</dt><dd>敵拠点3つをすべて破壊。時間切れなら拠点の被害が少ない側</dd><dt>自軍</dt><dd>'+(team?'赤軍（地図の右側）':'青軍（地図の左側）')+'　'+n+'機</dd><dt>敵</dt><dd>'+en+'</dd><dt>支給</dt><dd>勝利 1,000。ほかに撃破、敵拠点の破壊と損害に応じて支給</dd>';
+  const c=$('bmap'),g=c.getContext('2d'),k=c.width/W;g.setTransform(1,0,0,1,0,0);g.fillStyle='#101b20';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle='rgba(79,179,255,.06)';g.fillRect(0,0,c.width/2,c.height);g.fillStyle='rgba(255,106,77,.06)';g.fillRect(c.width/2,0,c.width/2,c.height);
+  g.strokeStyle='rgba(255,255,255,.06)';g.lineWidth=1;g.beginPath();for(let x=0;x<=W;x+=400){g.moveTo(x*k,0);g.lineTo(x*k,c.height)}for(let y=0;y<=H;y+=400){g.moveTo(0,y*k);g.lineTo(c.width,y*k)}g.stroke();
+  g.fillStyle='#22323a';for(const q of ROCKS){g.beginPath();g.arc(q[0]*k,q[1]*k,q[2]*k,0,TAU);g.fill()}
+  g.textAlign='center';g.textBaseline='middle';
+  for(let t=0;t<2;t++)for(const b of BASEDEF){const x=(t?W-b[0]:b[0])*k,y=b[1]*k;g.fillStyle=COLD[t];g.strokeStyle=COL[t];g.lineWidth=2.5;g.beginPath();for(let i=0;i<6;i++)g.lineTo(x+Math.cos(i/6*TAU+TAU/12)*17,y+Math.sin(i/6*TAU+TAU/12)*17);g.closePath();g.fill();g.stroke();
+    g.fillStyle='#e4edef';g.font='700 15px "Zen Kaku Gothic New",sans-serif';g.fillText(b[3],x,y+31);if(t!==team){g.fillStyle=AMBER;g.font='700 12px "Zen Kaku Gothic New",sans-serif';g.fillText('目標',x,y-28)}}
+  const home=[1,1,0,2,2],oy=[-90,90,0,-90,90],dir=team?-1:1;
+  for(let q=0;q<5;q++){const b=BASEDEF[home[q]],x=((team?W-b[0]:b[0])+dir*230)*k,y=(b[1]+oy[q])*k,on=q===edSq;g.fillStyle='#0b1216';g.strokeStyle=on?AMBER:'rgba(228,237,239,.6)';g.lineWidth=2;g.beginPath();g.arc(x,y,12,0,TAU);g.fill();g.stroke();
+    g.fillStyle=on?AMBER:'#e4edef';g.font='700 14px "Chakra Petch",sans-serif';g.fillText(SQN[q],x,y+1);g.font='500 12px "Chakra Petch",sans-serif';g.textAlign=team?'right':'left';g.fillText(sqCount(myLd.sq[q])+'機',x+dir*17,y+1);g.textAlign='center'}
+}
+function edRender(){
+  $('mStat').textContent='資金 '+fmt(save.funds)+'　保有 '+TORD.split('').reduce((a,t)=>a+save.own[t],0)+'機　戦績 '+save.games+'戦 '+save.wins+'勝';
+  hangarRender();briefRender();
   if(mode==='guestlobby')pres({ld:ldOk(myLd)?encLd(myLd):null});
 }
 function pay(p){if(save.funds<p){toast('資金が足りません（あと '+fmt(p-save.funds)+'）');return false}save.funds-=p;return true}
-$('vEd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.sq!==undefined){edSq=+d.sq;edRender();return}
+const edClick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.sq!==undefined){edSq=+d.sq;edW=null;edRender();return}
+  if(d.ty){edType=d.ty;edW=null;edRender();return}
+  if(d.wv!==undefined){edW=+d.wv;edRender();return}
   if(d.t){const q=myLd.sq[edSq][d.t],nv=q[0]+(+d.d);if(nv<0)return;
     if(+d.d>0){if(usedOf(myLd,d.t)>=save.own[d.t]){toast('未配置の'+TLBL[d.t]+'がありません。購入するか他の小隊から外してください');return}if(sqCount(myLd.sq[edSq])>=MAXSQ){toast('1小隊は最大'+MAXSQ+'機です');return}if(ldCount(myLd)>=MAXU){toast('全体で最大'+MAXU+'機です');return}}q[0]=nv}
   else if(d.buy){if(save.own[d.buy]>=MAXU){toast('このタイプはこれ以上保有できません');return}if(!pay(MP(d.buy)))return;save.own[d.buy]++;toast(TLBL[d.buy]+'を1機購入しました')}
   else if(d.bw){const w=WPN[d.bw][+d.i];if(!pay(w.p))return;save.wp[d.bw]|=1<<+d.i;toast('武器「'+w.wn+'」を購入しました')}
   else if(d.u){const u=save.up[d.u],lv=u[+d.i];if(lv>=3||!pay(UPP[lv]))return;u[+d.i]=lv+1;toast(ULBL[d.u]+'を強化しました')}
   else if(b.id==='edCopy'){for(let q=0;q<5;q++)if(q!==edSq)myLd.sq[q]=JSON.parse(JSON.stringify(myLd.sq[edSq]));if(clampLd(myLd))toast('保有数が足りない分は配置していません')}
-  else return;persist();edRender()});
-$('vEd').addEventListener('change',e=>{const d=e.target.dataset;if(d&&d.w){myLd.sq[edSq][d.w][1]=+e.target.value;persist();edRender()}});
+  else return;persist();edRender()};
+$('vEd').addEventListener('click',edClick);$('vBrief').addEventListener('click',edClick);
+$('vBrief').addEventListener('change',e=>{const d=e.target.dataset;if(d&&d.w){myLd.sq[edSq][d.w][1]=+e.target.value;persist();edRender()}});
 function payout(v){const e=1-ME,k=v.kills[ME],bd=v.bases.filter(b=>b.team===e&&!b.alive).length,dm=Math.round(baseDmg(v,e)*100),w=v.winner===ME?1000:v.winner===2?400:0;
   const it=[[v.winner===2?'引き分けボーナス':'勝利ボーナス',w],['敵機撃破　'+k+'機 × 3',k*3],['敵拠点破壊　'+bd+' × 400',bd*400],['敵拠点への損害　'+dm+'% × 6',dm*6]];let tot=0;for(const q of it)tot+=q[1];
   save.funds+=tot;save.games++;if(v.winner===ME)save.wins++;persist();edRender();
@@ -920,6 +1022,40 @@ function draw(){
   mctx.strokeStyle='rgba(255,255,255,.7)';mctx.lineWidth=1;mctx.strokeRect((cam.x-cw/2/z)*ms,(cam.y-ch/2/z)*ms,cw/z*ms,ch/z*ms);
 }
 /* ---------- 3D battlefield (shown while piloting) ---------- */
+let GEOS=null;
+function mkGeos(){if(GEOS)return GEOS;
+    const merge=(parts,k)=>{const pos=[],nor=[];for(const q of parts){const b=new THREE.BoxGeometry(q[0]*k,q[1]*k,q[2]*k).toNonIndexed();if(q[6])b.rotateZ(q[6]);b.translate(q[3]*k,q[4]*k,q[5]*k);for(const x of b.attributes.position.array)pos.push(x);for(const x of b.attributes.normal.array)nor.push(x)}
+      const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return ge};
+    const body=[[5,14,5,0,7,-4.5],[5,14,5,0,7,4.5],[8,4,12,0,15.5,0],[9,11,14,0,23,0],[5,5,5,1,31,0],[4,11,4,0,22.5,-9.5],[4,11,4,0,22.5,9.5],[4,8,8,-6,24,0]];
+    const slim=[[4,14,4,0,7,-4],[4,14,4,0,7,4],[7,4,10,0,15.5,0],[7,11,11,0,23,0],[4.5,5,4.5,1,31,0],[3.5,11,3.5,0,22.5,-7.5],[3.5,11,3.5,0,22.5,7.5]];
+    const geo={
+      A:merge(body.concat([[13,2.5,2.5,8,21,9.5],[2,19,13,7,20,-11],[3,3,9,-7,31,0]]),1.15),
+      H:merge([[7,13,7,0,6.5,-5.5],[7,13,7,0,6.5,5.5],[10,5,15,0,15,0],[11,12,17,0,24,0],[5,5,5,1,32.5,0],[5,12,5,0,23,-11.5],[5,12,5,0,23,11.5],[12,7,7,2,34,-8],[12,7,7,2,34,8],[20,4,4,10,21,12],[6,10,10,-8,25,0]],1.4),
+      P:merge(slim.concat([[7,13,12,-7,24,0],[1.5,10,1.5,-6,36,0],[1.5,12,12,-6,44,0,.35],[7,2,2,6,21,7.5]]),1.1),
+      M:merge([[24,7,6,0,3.5,-9],[24,7,6,0,3.5,9],[20,9,20,0,11.5,0],[11,7,11,-2,19.5,0],[20,6,6,5,28,0,.85],[5,4,13,-9,18,0]],1.45),
+      N:merge([[7,13,7,0,6.5,-6],[7,13,7,0,6.5,6],[12,5,17,0,15,0],[12,12,18,0,24,0],[5,4,6,3,32,0],[4,12,4,3,22,-12],[4,12,4,3,22,12],[14,3,22,6,14,0]],1.4),
+      S:merge(slim.concat([[32,2,2,17,22,7.5],[4,3,3,7,24.5,7.5],[1,9,9,-4,24,0]]),1.1),
+      L:merge(slim.concat([[24,4.5,4.5,13,22,8],[3,8,8,26,22,8],[7,13,10,-7,24,0],[1,8,1,-7,34,-3],[1,8,1,-7,34,3]]),1.1),
+      C:merge(body.concat([[18,3,3,10,21,9.5],[1,11,1,3,38,-2],[1,11,1,3,38,2],[2,16,11,3,22,-12.5],[6,10,4,-9,28,-5],[6,10,4,-9,28,5]]),1.6)};
+    const col=[{A:0x4fb3ff,H:0x2f7fc0,P:0x9fe3d0,M:0x2a5f8f,S:0x8fd0ff,L:0xb7c8ff,C:0xa6d8ff,N:0x6f8fa8},{A:0xff6a4d,H:0xc9452d,P:0xffd08a,M:0x963622,S:0xff9a84,L:0xffa6c4,C:0xffb09c,N:0xa87868}];
+    return GEOS={geo,col}}
+/* ---------- hangar preview: one mech on a turntable ---------- */
+let PV=null;
+function pvInit(){if(PV!==null)return !!PV;PV=false;if(!window.THREE)return false;
+  try{const c=$('pv'),R=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+    const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,1,1000);
+    sc.add(new THREE.HemisphereLight(0xd6ecf5,0x10181c,.4));const d1=new THREE.DirectionalLight(0xffffff,1.15);d1.position.set(-.9,.9,.5);sc.add(d1);const d2=new THREE.DirectionalLight(0xf2b33d,.35);d2.position.set(.8,.3,-.6);sc.add(d2);
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(50,54,4,48),new THREE.MeshLambertMaterial({color:0x1c2b32}));disc.position.y=-2;sc.add(disc);
+    const rg=new THREE.Mesh(new THREE.RingGeometry(44,47,64),new THREE.MeshBasicMaterial({color:0xf2b33d,transparent:true,opacity:.7,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.position.y=.3;sc.add(rg);
+    const grp=new THREE.Group();sc.add(grp);const{geo,col}=mkGeos(),mesh={};
+    for(const t of TORD){mesh[t]=new THREE.Mesh(geo[t],new THREE.MeshLambertMaterial({color:col[0][t],flatShading:true}));mesh[t].add(new THREE.LineSegments(new THREE.EdgesGeometry(geo[t]),new THREE.LineBasicMaterial({color:0x08131a})));mesh[t].visible=false;grp.add(mesh[t])}
+    let drag=null;c.addEventListener('pointerdown',e=>{drag={x:e.clientX,r:PV.rot};try{c.setPointerCapture(e.pointerId)}catch(_){}});
+    c.addEventListener('pointermove',e=>{if(drag)PV.rot=drag.r+(e.clientX-drag.x)*.012});const up=()=>{drag=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+    PV={R,sc,cam,grp,mesh,rot:-.9,w:0,h:0,held:()=>!!drag};return true}catch(e){PV=false;return false}}
+function pvFrame(dt){const c=$('pv');if(!c.clientWidth)return;if(!pvInit()){$('pvNo').hidden=false;return}
+  const w=c.clientWidth,h=c.clientHeight;if(w!==PV.w||h!==PV.h){PV.w=w;PV.h=h;PV.R.setSize(w,h,false);PV.cam.aspect=w/h;PV.cam.updateProjectionMatrix()}
+  for(const t of TORD)PV.mesh[t].visible=t===edType;if(!PV.held())PV.rot+=dt*.45;PV.grp.rotation.y=PV.rot;
+  const tall=edType==='H'||edType==='M'?1.12:1;PV.cam.position.set(0,52*tall,(w<h*.85?170:128)*tall);PV.cam.lookAt(0,29*tall,0);PV.R.render(PV.sc,PV.cam)}
 function init3(){
   if(T3!==null)return !!T3;T3=false;if(!window.THREE)return false;
   try{
@@ -942,20 +1078,7 @@ function init3(){
       const body=new THREE.Mesh(new THREE.CylinderGeometry(52,62,70,6),new THREE.MeshLambertMaterial({color:t?0x7a2f20:0x1f5a85,flatShading:true}));body.position.y=35;
       const tw=new THREE.Mesh(new THREE.CylinderGeometry(14,22,130,6),new THREE.MeshLambertMaterial({color:t?0xff6a4d:0x4fb3ff,flatShading:true}));tw.position.y=65;
       grp.add(body,tw);grp.position.set(b.x,0,b.y);sc.add(grp);bases.push({grp,tw})}
-    const merge=(parts,k)=>{const pos=[],nor=[];for(const q of parts){const b=new THREE.BoxGeometry(q[0]*k,q[1]*k,q[2]*k).toNonIndexed();if(q[6])b.rotateZ(q[6]);b.translate(q[3]*k,q[4]*k,q[5]*k);for(const x of b.attributes.position.array)pos.push(x);for(const x of b.attributes.normal.array)nor.push(x)}
-      const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return ge};
-    const body=[[5,14,5,0,7,-4.5],[5,14,5,0,7,4.5],[8,4,12,0,15.5,0],[9,11,14,0,23,0],[5,5,5,1,31,0],[4,11,4,0,22.5,-9.5],[4,11,4,0,22.5,9.5],[4,8,8,-6,24,0]];
-    const slim=[[4,14,4,0,7,-4],[4,14,4,0,7,4],[7,4,10,0,15.5,0],[7,11,11,0,23,0],[4.5,5,4.5,1,31,0],[3.5,11,3.5,0,22.5,-7.5],[3.5,11,3.5,0,22.5,7.5]];
-    const geo={
-      A:merge(body.concat([[13,2.5,2.5,8,21,9.5],[2,19,13,7,20,-11],[3,3,9,-7,31,0]]),1.15),
-      H:merge([[7,13,7,0,6.5,-5.5],[7,13,7,0,6.5,5.5],[10,5,15,0,15,0],[11,12,17,0,24,0],[5,5,5,1,32.5,0],[5,12,5,0,23,-11.5],[5,12,5,0,23,11.5],[12,7,7,2,34,-8],[12,7,7,2,34,8],[20,4,4,10,21,12],[6,10,10,-8,25,0]],1.4),
-      P:merge(slim.concat([[7,13,12,-7,24,0],[1.5,10,1.5,-6,36,0],[1.5,12,12,-6,44,0,.35],[7,2,2,6,21,7.5]]),1.1),
-      M:merge([[24,7,6,0,3.5,-9],[24,7,6,0,3.5,9],[20,9,20,0,11.5,0],[11,7,11,-2,19.5,0],[20,6,6,5,28,0,.85],[5,4,13,-9,18,0]],1.45),
-      N:merge([[7,13,7,0,6.5,-6],[7,13,7,0,6.5,6],[12,5,17,0,15,0],[12,12,18,0,24,0],[5,4,6,3,32,0],[4,12,4,3,22,-12],[4,12,4,3,22,12],[14,3,22,6,14,0]],1.4),
-      S:merge(slim.concat([[32,2,2,17,22,7.5],[4,3,3,7,24.5,7.5],[1,9,9,-4,24,0]]),1.1),
-      L:merge(slim.concat([[24,4.5,4.5,13,22,8],[3,8,8,26,22,8],[7,13,10,-7,24,0],[1,8,1,-7,34,-3],[1,8,1,-7,34,3]]),1.1),
-      C:merge(body.concat([[18,3,3,10,21,9.5],[1,11,1,3,38,-2],[1,11,1,3,38,2],[2,16,11,3,22,-12.5],[6,10,4,-9,28,-5],[6,10,4,-9,28,5]]),1.6)};
-    const col=[{A:0x4fb3ff,H:0x2f7fc0,P:0x9fe3d0,M:0x2a5f8f,S:0x8fd0ff,L:0xb7c8ff,C:0xa6d8ff,N:0x6f8fa8},{A:0xff6a4d,H:0xc9452d,P:0xffd08a,M:0x963622,S:0xff9a84,L:0xffa6c4,C:0xffb09c,N:0xa87868}];
+    const{geo,col}=mkGeos();
     const cap={A:50,H:50,P:50,M:50,S:50,L:50,C:1,N:1};
     const im=[{},{}];for(let t=0;t<2;t++)for(const k in cap){const m=new THREE.InstancedMesh(geo[k],new THREE.MeshLambertMaterial({color:col[t][k],flatShading:true}),cap[k]);m.frustumCulled=false;m.count=0;sc.add(m);im[t][k]=m}
     const lm=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff,fog:false}),40);lm.frustumCulled=false;for(let i=0;i<40;i++)lm.setColorAt(i,new THREE.Color(1,1,1));lm.count=0;sc.add(lm);
@@ -1045,6 +1168,7 @@ function frame(now){
   for(let i=booms.length-1;i>=0;i--){booms[i].t+=dt;if(booms[i].t>=booms[i].T)booms.splice(i,1)}
   for(let i=pings.length-1;i>=0;i--){pings[i].t+=dt;if(pings[i].t>=.6)pings.splice(i,1)}
   if(view3)render3(V());
+  if(!$('lobby').hidden)pvFrame(dt);
   draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
