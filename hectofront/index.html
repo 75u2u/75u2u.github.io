@@ -98,20 +98,28 @@ body.v3 #cv,body.v3 #gl{cursor:none}
   <button class="act" id="aPath"><b>経路指定</b><small id="pathS">Ctrl＋クリックで経由地点</small></button>
   <button class="act" id="aArt"><b>砲撃支援</b><small><span class="k">F ／ </span>150 CP</small></button>
   <button class="act" id="aRep"><b>補給艦 要請</b><small id="shipS"><span class="k">G ／ </span>250 CP</small></button>
-  <button class="act" id="aAce"><b>エース機 要請</b><small id="aceS"><span class="k">C ／ </span>400 CP</small></button>
+  <button class="act" id="aAce"><b>エース機 要請</b><small id="aceS"><span class="k">C ／ </span>250 CP</small></button>
   <button class="act" id="aNuke"><b>戦術核</b><small id="nkS"><span class="k">T ／ </span>800 CP</small></button>
   <button class="act" id="aMor" hidden><b>迫撃砲（指揮官機）</b><small id="morS"><span class="k">V ／ </span>地点を指定</small></button>
-  <button class="act go" id="aDep"><b>指揮官機で出撃</b><small id="depS">300 CP</small></button>
+  <button class="act go" id="aDep"><b>指揮官機で出撃</b><small id="depS">CP不要</small></button>
   <button class="act" id="aKind"><b id="kindB">汎用型</b><small>出撃機体の型を変更</small></button>
 </div>
 <div id="pilot">
-  <div class="gauge" id="gHp"><span>指揮官機 装甲</span><div><i></i></div></div>
-  <div class="gauge" id="gAm"><span id="amS">弾薬</span><div><i></i></div></div>
-  <div class="gauge" id="gBo"><span>ブースト<span class="k">（Shift：加速／Space：上昇）</span></span><div><i></i></div></div>
-  <div class="act" id="gGr"><b>榴弾</b><small id="grS">右クリック／Space</small></div>
   <button class="act" id="aMap"><b>作戦図へ</b><small><span class="k">M ／ </span>全体図にタッチでも切替</small></button>
   <button class="act" id="aRet"><b>機体を放棄</b><small><span class="k">X ／ </span>機体は失われます</small></button>
 </div>
+<div id="vit" aria-live="off">
+  <div class="vrow"><span>装甲</span><strong id="hpN">0</strong><small id="hpM">/0</small></div><div class="vbar" id="hpBar"><i></i></div>
+  <div id="shRow"><div class="vrow"><span>盾</span><small id="shN"></small></div><div class="vbar s" id="shBar"><i></i></div></div>
+  <div class="vrow"><span><span id="boL">ブースト</span><span class="k">　Shift 加速／Space 上昇</span></span></div><div class="vbar b" id="boBar"><i></i></div>
+</div>
+<div id="wpn">
+  <div class="wp" id="wp0"><kbd>1</kbd><b></b><em></em><strong></strong><small></small><div class="vbar"><i></i></div></div>
+  <div class="wp" id="wp1"><kbd>2</kbd><b></b><em></em><strong></strong><small></small><div class="vbar"><i></i></div></div>
+  <p id="wpH"></p>
+</div>
+<div id="alert" role="alert"><b></b><span></span></div>
+<div id="dmg"></div><div id="hitT">被弾</div>
 <button id="tGr" type="button">榴弾</button>
 <button id="tUp" type="button">上昇</button>
 <button id="tWp" type="button">武装</button>
@@ -119,6 +127,39 @@ body.v3 #cv,body.v3 #gl{cursor:none}
 <p id="hint">地図をクリック：選んだ小隊に命令<br>Ctrl＋クリック：経由地点を追加（離してクリックで確定、Escで取消）<br>ドラッグ／WASD：視点移動<br>ホイール：拡大縮小<br>1〜5：小隊、6：全隊</p>
 
 <style>
+/* pilot HUD: vitals bottom-left, weapons bottom-right, alerts in the middle */
+#vit,#wpn{position:absolute;bottom:12px;display:none;flex-direction:column;gap:4px;background:var(--panel);border:1px solid var(--line);padding:9px 12px;z-index:3}
+.pilot #vit,.pilot #wpn{display:flex}
+#vit{left:12px;width:250px}#wpn{right:12px;width:290px;padding:8px}
+.vrow{display:flex;align-items:baseline;gap:6px;font-size:11px;color:var(--mute)}.vrow strong{font-family:'Chakra Petch',sans-serif;font-size:26px;line-height:1;color:var(--ink);margin-left:auto}.vrow small{font-size:12px;color:var(--mute)}
+.vbar{height:9px;background:#22313a}.vbar i{display:block;height:100%;background:var(--good);transform-origin:left}.vbar.s i{background:#7fb6e6}.vbar.b i{background:var(--amber)}
+#vit.oh #boL{color:#ff5a4d;font-weight:700}#vit.oh #boBar i{background:#ff5a4d;animation:alB .5s steps(2,jump-none) infinite}
+#vit.low .vrow strong{color:#ff5a4d}#vit.low #hpBar i{background:#ff5a4d}#vit.low{border-color:#ff5a4d}
+.wp{display:grid;grid-template-columns:22px 1fr auto;grid-template-rows:auto auto auto;column-gap:8px;row-gap:2px;align-items:center;padding:6px 8px;border:1px solid transparent;border-left:4px solid var(--line);opacity:.62}
+.wp kbd{grid-row:1/3;font-family:'Chakra Petch',sans-serif;font-size:13px;color:var(--mute);border:1px solid var(--line);text-align:center;padding:2px 0}
+.wp b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wp strong{grid-row:1/3;grid-column:3;font-family:'Chakra Petch',sans-serif;font-size:24px;line-height:1;text-align:right}
+.wp strong+small{display:none}.wp em{grid-column:2;font-style:normal;font-size:11px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.wp em::before{content:'';display:inline-block;width:22px;height:4px;background:currentColor;border-radius:2px}
+.wp em.t-b::before{height:2px;width:26px;box-shadow:0 0 5px currentColor}.wp em.t-p::before{width:5px;height:5px;box-shadow:8px 0 0 currentColor,16px 0 0 currentColor;margin-right:16px}.wp em.t-x::before{width:11px;height:9px;border-radius:50%}.wp em.t-s::before{width:30px;height:3px}.wp em.t-m::before{width:16px;height:3px;transform:rotate(-35deg)}.wp em.t-h::before{width:9px;height:9px;border-radius:50%;background:none;border:2px solid currentColor}
+.wp .vbar{grid-column:1/-1;height:5px}.wp .vbar i{background:#58a6e0}
+.wp.on{opacity:1;border-color:var(--amber);border-left-color:var(--amber);background:rgba(242,179,61,.09)}.wp.on kbd{color:#0b1216;background:var(--amber);border-color:var(--amber)}.wp.on em{color:var(--amber)}
+.wp.out strong{color:#ff5a4d}.wp.out .vbar i{background:#ff5a4d}.wp.cool strong{font-size:14px;color:var(--amber)}
+#wpH{margin:2px 2px 0;font-size:11px;color:var(--mute);line-height:1.4}
+#alert{position:absolute;left:50%;top:60%;transform:translateX(-50%);display:none;text-align:center;pointer-events:none;z-index:6;padding:8px 22px;background:rgba(40,8,6,.72);border:2px solid #ff5a4d;color:#ff7a6a}
+#alert.on{display:block;animation:alB .7s steps(2,jump-none) infinite}#alert b{display:block;font-size:26px;letter-spacing:.2em}#alert span{display:block;font-size:12px;color:#ffd0c8;margin-top:2px}
+#alert.warn{border-color:var(--amber);color:var(--amber);background:rgba(40,28,6,.72);animation:none}
+@keyframes alB{0%{opacity:1}100%{opacity:.45}}
+#dmg{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(255,40,30,0) 52%,rgba(255,40,30,.6) 100%);transition:opacity .45s}
+#dmg.hit{opacity:1;transition:none}#dmg.low{opacity:.4;animation:dmL 1.1s ease-in-out infinite}@keyframes dmL{50%{opacity:.15}}
+#hitT{position:absolute;left:50%;top:30%;transform:translateX(-50%);pointer-events:none;z-index:6;opacity:0;font-size:22px;font-weight:700;letter-spacing:.3em;color:#ff6a5a;text-shadow:0 0 10px rgba(255,60,40,.8),0 2px 0 #000;transition:opacity .5s}
+#hitT.on{opacity:1;transition:none}
+body:not(.pilot) #alert,body:not(.pilot) #dmg,body:not(.pilot) #hitT{display:none}
+@media(prefers-reduced-motion:reduce){#alert.on,#dmg.low{animation:none}}
+.pilot #pilot{left:280px;right:320px}
+.pilot #mini{bottom:auto;top:64px;width:200px;height:120px}
+.touch.pilot #vit{bottom:auto;top:92px;left:8px;width:170px;padding:6px 8px}.touch.pilot #vit .vrow strong{font-size:20px}
+.touch.pilot #wpn{bottom:auto;top:92px;right:8px;width:190px;padding:5px}.touch.pilot #wpn .wp{padding:3px 6px}.touch.pilot .wp strong{font-size:18px}.touch.pilot #wpH{display:none}
+.touch.pilot #mini{display:none}.touch.pilot #alert{top:46%}
 #mini{position:absolute;right:12px;bottom:12px;width:240px;height:144px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
 p.cmp{margin:0 0 6px;font-size:12px;color:var(--amber)}
 .sr em{font-style:normal;font-size:11px;font-weight:700;min-width:52px;text-align:right;font-family:'Chakra Petch',sans-serif}.sr em.up{color:#6fdc8c}.sr em.dn{color:#ff6a4d}.sr em.eq{color:#6f8088}
@@ -140,7 +181,7 @@ p.lbl{margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--amber);letter
 #toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--amber);padding:6px 14px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
 #toast.show{opacity:1}
 #depPick{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--amber);padding:10px;display:flex;flex-direction:column;gap:8px;max-width:calc(100% - 16px)}
-#depPick p{margin:0;font-weight:700;font-size:13px}
+#depPick p{margin:0;font-weight:700;font-size:13px}#depPick p.dpl{flex-basis:100%;font-size:11px;color:var(--amber);margin-top:4px}body.train #depPick{bottom:128px;background:#101b21;z-index:5;max-width:min(760px,calc(100% - 16px));max-height:calc(100% - 200px);overflow:auto}
 #depPick>div{display:flex;gap:6px;flex-wrap:wrap}
 #depPick .act{background:#18262d;border:1px solid var(--line);padding:6px 10px;min-width:118px}
 #depPick .act.on{border-color:var(--amber);color:var(--amber)}
@@ -291,9 +332,9 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
         <dt>1〜5 ／ 6</dt><dd>小隊を選ぶ ／ 全隊を選ぶ</dd>
         <dt>クリック</dt><dd>選んだ小隊をその地点へ向かわせる</dd>
         <dt>Q ／ E</dt><dd>攻撃前進 ／ 強行移動の切り替え</dd>
-        <dt>N ／ B</dt><dd>効果音 ／ BGM のオン・オフ</dd><dt>C</dt><dd>エース機の要請（400 CP）。強力なCPU機が指定地点へ進撃する。出撃中にもう一度指定すると目標を変えられる</dd><dt>F ／ G</dt><dd>砲撃支援 ／ 補給艦の要請（押してから地点をクリック）。補給艦の近くでは弾薬が回復し、撃破された小隊機は補給艦からも再出撃する。拠点は対空砲を備え、砲撃支援を受けつけない。拠点は修理できない</dd>
+        <dt>N ／ B</dt><dd>効果音 ／ BGM のオン・オフ</dd><dt>C</dt><dd>エース機の要請（250 CP）。強力なCPU機が指定地点へ進撃する。出撃中にもう一度指定すると目標を変えられる</dd><dt>F ／ G</dt><dd>砲撃支援 ／ 補給艦の要請（押してから地点をクリック）。補給艦の近くでは弾薬が回復し、撃破された小隊機は補給艦からも再出撃する。拠点は対空砲を備え、砲撃支援を受けつけない。拠点は修理できない</dd>
         <dt>T</dt><dd>戦術核（800 CP）。搬送機が指定地点まで運び、設置3秒・起動10秒で起爆。半径内の機体と拠点を敵味方問わず破壊。搬送機が設置前に撃破されると失われる</dd>
-        <dt>R</dt><dd>指揮官機で出撃（300 CP）。型と強化は格納庫の「指揮官機」で決め、型は対戦中も「出撃機体の型を変更」で変えられる</dd>
+        <dt>R</dt><dd>指揮官機で出撃（CP不要。撃破されると45秒は再出撃できない）。型と強化は格納庫の「指揮官機」で決め、型は対戦中も「出撃機体の型を変更」で変えられる</dd>
         <dt>WASD</dt><dd>視点移動、出撃中は機体の移動</dd>
         <dt>M</dt><dd>出撃中に作戦図へ切り替え（全体図にタッチでも可）。機体は残って自動応戦し、Rで操縦に戻る</dd>
         <dt>出撃中</dt><dd>3D視点に切り替わります。WASDで前後左右、マウスで旋回（クリックで視点を固定）、左クリックで選んでいる武装を使用、マウスホイールで武装切替、Shiftでブースト、Spaceを押している間はブーストを使って上昇（低い岩や建物を飛び越せる）。右クリックは型ごとに格闘・ロケット弾・パルス・スコープ・地図からの砲撃</dd>
@@ -365,7 +406,7 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
 #tUp{display:none;position:absolute;right:104px;bottom:200px;width:76px;height:76px;border-radius:50%;background:var(--panel);border:2px solid var(--line);color:var(--ink);font-weight:700;font-size:13px;touch-action:none}
 #tWp{display:none;position:absolute;right:18px;bottom:290px;width:76px;height:76px;border-radius:50%;background:var(--panel);border:2px solid var(--line);color:var(--ink);font-weight:700;font-size:12px;line-height:1.2}
 .touch .k,.touch #hint,.touch #gGr{display:none}
-.touch.pilot #pilot{top:48px;bottom:auto;left:8px;right:8px}
+.touch.pilot #pilot{top:48px;bottom:auto;left:8px;right:8px;justify-content:center}
 @media (max-width:760px),(max-height:520px){
   #squads{left:8px;right:8px;top:44px;width:auto;flex-direction:row;gap:4px}
   .sq{flex:1;grid-template-columns:1fr;gap:0;padding:3px 2px;text-align:center;border-left-width:1px;border-top:3px solid var(--line)}
@@ -395,7 +436,7 @@ const TY={
   L:{n:'狙撃',hp:70,spd:80,rng:560,keep:500,rof:.15,dmg:4.5,ps:0,bm:.5,r:10,sp:0,ammo:300},
   C:{n:'指揮官機',hp:650,spd:150,rng:520,keep:380,rof:.15,dmg:13,ps:950,bm:1.5,r:15,sp:0,spr:.03,ammo:240,ammo2:4},
   N:{n:'搬送機',hp:400,spd:85,rng:0,keep:0,r:14,sp:0},
-  E:{n:'エース機',hp:2800,spd:150,rng:480,keep:300,rof:.11,dmg:16,ps:950,bm:1.4,r:15,sp:0,spr:.04,ammo:99999,rk:4,ammo2:9999,sight:650},
+  E:{n:'エース機',hp:2800,spd:150,rng:480,keep:300,rof:.11,dmg:16,ps:950,bm:.4,r:15,sp:0,spr:.04,ammo:99999,rk:4,ammo2:9999,sight:650},
   R:{ps:480,rng:420,r:13,sp:45,dmg:32,bm:3},
   B:{ps:800,rng:460,r:0,sp:0}
 };
@@ -432,7 +473,7 @@ const FR={
 FR.L=FR.S;
 function applyFrame(T,t,v){const f=(FR[t]&&FR[t][v|0])||null;if(!f)return T;T.fv=v|0;T.mdl=f.mdl|0;T.fn=f.fn;T.sc=f.sc;T.hp=Math.round(T.hp*f.hp);T.spd*=f.spd;if(T.bspd)T.bspd*=f.spd;T.rng*=f.rng;if(T.keep)T.keep*=f.rng;if(T.min)T.min*=1;if(T.sight)T.sight*=f.si;if(T.radar)T.radar*=f.si;T.fsi=f.si;T.fum=f.um;return T}
 function mkT(ld,t,w,v){const T=applyFrame(Object.assign({},TY[t],WPN[t][w]),t,v),u=ld.up[UPT[t]];T.um=(1+.15*u[1])*(T.fum||1);T.hp=Math.round(T.hp*(1+.2*u[0]));T.dmg=T.dmg*T.um;if(T.heal)T.heal*=T.um;return T}
-const COST={dep:300,art:150,ship:250,nuke:800,ace:400};const ACE_CD=45;/* seconds before another ace can be called after one is lost */
+const COST={dep:0,art:150,ship:250,nuke:800,ace:250};const CMD_CD=45;/* the commander mech is free to field; losing it starts this many seconds of cooldown */const ACE_CD=45;/* seconds before another ace can be called after one is lost */
 /* supply ship: called in for CP; squads respawn from it and ammo refills near it until it is destroyed */
 const SHIP={hp:2500,r:55,sup:210,arr:6,cd:40,aa:230};
 function shipOk(v,team,x,y){if(x<80||y<80||x>W-80||y>H-80)return'戦場の端には降ろせません';for(const o of OBS){const dd=o.t?Math.max(Math.abs(x-o.x)-o.hw,Math.abs(y-o.y)-o.hh):hyp(x-o.x,y-o.y)-o.r;if(dd<60)return'障害物や水面には降ろせません'}
@@ -471,7 +512,7 @@ function segBox(ax,ay,bx,by,o){let t0=0,t1=1;const dx=bx-ax,dy=by-ay,P=[-dx,dx,-
   for(let i=0;i<4;i++){if(P[i]===0){if(Q[i]<0)return false}else{const t=Q[i]/P[i];if(P[i]<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}}}return true}
 const ZMAX=170,ZAI=130;/* highest a piloted mech / a CPU mech can climb with thrusters */
 function segHitsObs(ax,ay,bx,by,z){for(const o of OBS){if(o.low||(z>0&&z>=o.ht))continue;if(o.t===0){if(segD2(ax,ay,bx,by,o.x,o.y)<o.r*o.r)return true}else if(segBox(ax,ay,bx,by,o))return true}return false}
-const BASEDEF=[[300*SCL,1200*SCL,9000,'本部'],[1050*SCL,450*SCL,6000,'北拠点'],[1050*SCL,1950*SCL,6000,'南拠点']];
+const BASEDEF=[[300*SCL,1200*SCL,14000,'本部'],[1050*SCL,450*SCL,9500,'北拠点'],[1050*SCL,1950*SCL,9500,'南拠点']];
 const FXH={boom(){}};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const hyp=Math.hypot;
@@ -536,10 +577,10 @@ function newGame(ai,remote,lds,stage,train){setStage(stage>=0&&stage<STAGES.leng
 function dummyStep(S,u){u.tg=u.tb=null;if(u.dm===2){const ny=u.hy+Math.sin(S.tick*DT*.55+u.ph)*230;u.a=ny>u.y?Math.PI/2:-Math.PI/2;u.y=ny}else u.a=Math.PI}
 function addFx(S,x,y,k){S.fx.push({id:++S.fxId,x,y,k});if(S.fx.length>16)S.fx.shift()}
 function shoot(S,u,T,ang,k,ox,oy){const c=Math.cos(ang),s=Math.sin(ang),x=(ox===undefined?u.x:ox)+c*T.r,y=(oy===undefined?u.y:oy)+s*T.r;
-  S.projs.push({x,y,px:x,py:y,vx:c*T.ps,vy:s*T.ps,life:T.rng*1.1/T.ps,team:u.team,dmg:T.dmg,sp:T.sp,bm:T.bm,k,z:u.z||0,pc:u.i%NPT===50?1:0});u.shot=(u.shot+1)&3}
+  S.projs.push({x,y,px:x,py:y,vx:c*T.ps,vy:s*T.ps,life:T.rng*1.1/T.ps,team:u.team,dmg:T.dmg,sp:T.sp,bm:T.bm,k,w:T.sp>0?'x':T.pel?'p':T.rng>=900?'s':'',z:u.z||0,pc:u.i%NPT===50?1:0});u.shot=(u.shot+1)&3}
 let PK=0;/* 1 while damage dealt by a commander mech is being resolved */
 const STREAK_T=8*30;/* kills within 8 s of the previous one continue the streak */
-function kill(S,e,team){if(PK&&e.team!==team){const k=S.cm[team];k.pk=S.tick-(k.pkT===undefined?-1e9:k.pkT)<=STREAK_T?(k.pk|0)+1:1;k.pkT=S.tick;k.pkn=(k.pkn|0)+1}if(e.type==='C'){S.cm[e.team].pk=0;S.cm[e.team].pkT=-1e9}e.alive=false;e.resp=13;e.tg=e.tb=null;S.kills[team]++;S.cp[team]=Math.min(999,S.cp[team]+(e.type==='C'?40:e.type==='E'?30:1));if(e.type==='C')S.cm[e.team].cd=20;if(e.type==='E')S.aceCd[e.team]=ACE_CD;if(e.type==='N'){const nk=S.nk[e.team];if(nk&&nk.st<2)S.nk[e.team]=null}FXH.boom(e.x,e.y,e.type==='C'||e.type==='E'?46:24)}
+function kill(S,e,team){if(PK&&e.team!==team){const k=S.cm[team];k.pk=S.tick-(k.pkT===undefined?-1e9:k.pkT)<=STREAK_T?(k.pk|0)+1:1;k.pkT=S.tick;k.pkn=(k.pkn|0)+1}if(e.type==='C'){S.cm[e.team].pk=0;S.cm[e.team].pkT=-1e9}e.alive=false;e.resp=13;e.tg=e.tb=null;S.kills[team]++;S.cp[team]=Math.min(999,S.cp[team]+(e.type==='C'?40:e.type==='E'?30:1));if(e.type==='C')S.cm[e.team].cd=CMD_CD;if(e.type==='E')S.aceCd[e.team]=ACE_CD;if(e.type==='N'){const nk=S.nk[e.team];if(nk&&nk.st<2)S.nk[e.team]=null}FXH.boom(e.x,e.y,e.type==='C'||e.type==='E'?46:24)}
 function baseDmg(v,t){let d=0,m=0;for(const b of v.bases)if(b.team===t){m+=b.max;d+=b.max-(b.alive?b.hp:0)}return d/m}
 function calcVis(S){const U=S.units;
   for(const e of U){e.seen=false;if(!e.alive)continue;const t=1-e.team;
@@ -606,10 +647,12 @@ function detonate(S,team,x,y){
   for(const b of S.bases)if(b.alive&&hyp(b.x-x,b.y-y)<NR+62)hitBase(S,b,1e9,team);
   for(const sh of S.ships)if(sh&&sh.alive&&hyp(sh.x-x,sh.y-y)<NR+SHIP.r)hitBase(S,sh,1e9,team);
   FXH.boom(x,y,NR);addFx(S,x,y,5)}
+const OHT=3.5;/* seconds of overheat */
 function moveCmdr(u,inp,bo,dt,bases){
-  const mx=+inp.mx||0,my=+inp.my||0,l=hyp(mx,my),boosting=!!inp.b&&bo.boost>0&&l>0,T=u.T||TY.C,spd=(boosting?(T.bspd||270):T.spd)*(inp.sc?.4:1)*slowAt(u.x,u.y);
-  const up=!!inp.j&&bo.boost>0&&!inp.sc;
+  if(bo.oh>0)bo.oh-=dt;const cool=!(bo.oh>0),mx=+inp.mx||0,my=+inp.my||0,l=hyp(mx,my),boosting=cool&&!!inp.b&&bo.boost>0&&l>0,T=u.T||TY.C,spd=(boosting?(T.bspd||270):T.spd)*(inp.sc?.4:1)*slowAt(u.x,u.y);
+  const up=cool&&!!inp.j&&bo.boost>0&&!inp.sc;
   bo.boost=boosting||up?Math.max(0,bo.boost-((boosting?40:0)+(up?34:0))*dt):Math.min(100,bo.boost+22*dt);
+  if((boosting||up)&&bo.boost<=0)bo.oh=OHT;/* ran the thrusters dry: overheated, no boost or ascent until they cool */
   u.vz=up?Math.min(125,(u.vz||0)+700*dt):(u.vz||0)-360*dt;u.z=(u.z||0)+u.vz*dt;if(u.z<=0){u.z=0;if(u.vz<0)u.vz=0}else if(u.z>=ZMAX){u.z=ZMAX;if(u.vz>0)u.vz=0}
   if(l>0){u.x+=mx/l*spd*dt;u.y+=my/l*spd*dt}
   pushOut(u,bases,0)}
@@ -628,7 +671,7 @@ function pilotStep(S,u){
   const trig=(inp.g|0)>cm.gSeen,w=inp.w|0,fire2=!auto&&!!inp.f&&w===1;if(trig)cm.gSeen=inp.g|0;
   if((trig||fire2)&&kd==='M'&&cm.gcd<=0&&u.am2>0&&isFinite(+inp.gx)&&isFinite(+inp.gy)){u.am2--;cm.gcd=T.mcd||6;const dx=inp.gx-u.x,dy=inp.gy-u.y,d=hyp(dx,dy)||1,dd=clamp(d,T.mmin||250,T.mmax||1400),px=u.x+dx/d*dd,py=u.y+dy/d*dd,ft=1.3+dd/900,sc2=(T.msp||85)*.53;
     for(let j=0;j<(T.mn||3);j++){const an=Math.random()*TAU,rr=Math.sqrt(Math.random())*sc2;S.morts.push({x0:u.x,y0:u.y,tx:clamp(px+Math.cos(an)*rr,0,W),ty:clamp(py+Math.sin(an)*rr,0,H),t:ft+j*.3,T:ft+j*.3,team:u.team,sp:T.msp||85,dmg:(T.mdmg||70)*(T.um||1),bm:T.mbm||2.2,pc:1})}}
-  if(auto){cm.boost=Math.min(100,cm.boost+22*DT);
+  if(auto){if(cm.oh>0)cm.oh-=DT;cm.boost=Math.min(100,cm.boost+22*DT);
     if((S.tick+u.i)%10===0||(u.tg&&!u.tg.alive)||(u.tb&&!u.tb.alive))pickTarget(S,u,T);
     const tg=u.tg||u.tb;if(tg){const d=hyp(tg.x-u.x,tg.y-u.y)-(u.tg?0:62);u.a=Math.atan2(tg.y-u.y,tg.x-u.x);if(d<=T.rng&&u.cd<=0&&u.am>0){u.am--;shoot(S,u,T,u.a+(Math.random()-.5)*.06,kd==='S'?'S':'C');u.cd=T.rof*1.6}}
     return}
@@ -660,8 +703,8 @@ function applyCmd(S,team,c){
     case'ace':{const a=S.units[team*NPT+52];if(a.alive){S.aceOrd[team]={x,y,m:0,wp:[]};break}/* already out: a new point just redirects it */
       const b=near();if(!b||S.aceCd[team]>0||S.cp[team]<COST.ace)break;S.cp[team]-=COST.ace;S.aceOrd[team]={x,y,m:0,wp:[]};const dir=team?-1:1;a.alive=true;a.hp=a.max;a.z=0;a.x=b.x+dir*150;a.y=b.y+70;a.a=team?Math.PI:0;a.tg=a.tb=null;a.cd=1;rearmFull(a);pushOut(a,S.bases,0);addFx(S,a.x,a.y,9);break}
     case'ship':if(!S.ships[team]&&S.shipCd[team]<=0&&S.cp[team]>=COST.ship&&!shipOk(S,team,x,y)){S.cp[team]-=COST.ship;S.ships[team]={x,y,hp:SHIP.hp,max:SHIP.hp,team,alive:false,t:SHIP.arr,ship:true,seen:false,name:'補給艦'}}break;
-    case'dep':{const b=near();if(b&&!u.alive&&cm.cd<=0&&S.cp[team]>=COST.dep){S.cp[team]-=COST.dep;const dir=team?-1:1;setCmdrKind(S,team,c.t,c.w,c.v);u.alive=true;u.z=0;u.vz=0;cm.ml=0;u.hp=u.max;u.x=b.x+dir*240;u.y=b.y;u.cd=.3;u.tg=u.tb=null;cm.life++;cm.pk=0;cm.pkT=-1e9;cm.boost=100;cm.gcd=0;cm.gInit=false;cm.inp=null}break}
-    case'ret':if(u.alive){u.alive=false;cm.cd=5}break;
+    case'dep':{const b=near();if(b&&!u.alive&&cm.cd<=0&&S.cp[team]>=COST.dep){S.cp[team]-=COST.dep;const dir=team?-1:1;setCmdrKind(S,team,c.t,c.w,c.v);u.alive=true;u.z=0;u.vz=0;cm.ml=0;u.hp=u.max;u.x=b.x+dir*240;u.y=b.y;u.cd=.3;u.tg=u.tb=null;cm.life++;cm.pk=0;cm.pkT=-1e9;cm.boost=100;cm.oh=0;cm.gcd=0;cm.gInit=false;cm.inp=null}break}
+    case'ret':if(u.alive){u.alive=false;cm.cd=S.train?0:5}break;
     case'nuke':{const b=near(),cu=S.units[team*NPT+51];if(b&&!S.nk[team]&&!cu.alive&&S.cp[team]>=COST.nuke){S.cp[team]-=COST.nuke;S.nkUsed[team]++;let tx=x,ty=y,arr=18;
       {const tmp={x:tx,y:ty,type:'N',i:0};for(let k=0;k<3;k++)pushOut(tmp,[],0);tx=tmp.x;ty=tmp.y}
       for(const q of S.bases)if(q.alive&&hyp(q.x-tx,q.y-ty)<95)arr=105;
@@ -682,13 +725,13 @@ function aiCommander(S,t){
   O[1]=wc>=10?def:atk(prim);O[2]=atk(prim);O[3]=atk(prim);O[4]=atk(sec);
   const cm=S.cm[t],cu=cmdrOf(S,t);
   /* the AI takes turns between fielding its commander mech and calling an ace */
-  if(!S.aiTurn)S.aiTurn=[0,1];const wantAce=!S.units[t*NPT+52].alive&&S.aceCd[t]<=0&&S.tick>1800&&(S.tick<4200||S.nkUsed[t]>=(S.tick>11000?2:1))&&(S.aiTurn[t]%2===1||cmdrOf(S,t).alive);
+  if(!S.aiTurn)S.aiTurn=[0,1];const wantAce=!S.units[t*NPT+52].alive&&S.aceCd[t]<=0&&S.tick>1800&&(S.tick<4200||S.nkUsed[t]>=(S.tick>11000?2:1));
   {const a=S.units[t*NPT+52];if(a.alive)S.aceOrd[t]={x:prim.x,y:prim.y,m:0,wp:[]};else if(wantAce&&S.cp[t]>=COST.ace){applyCmd(S,t,{k:'ace',x:prim.x,y:prim.y});S.aiTurn[t]++}}
   if(!S.ships[t]&&S.shipCd[t]<=0&&S.tick>1200&&S.cp[t]>=COST.ship+120){const f=.42+Math.random()*.12;applyCmd(S,t,{k:'ship',x:fw.x+(prim.x-fw.x)*f,y:fw.y+(prim.y-fw.y)*f+(Math.random()-.5)*300})}
   if(!S.nk[t]&&!S.units[t*NPT+51].alive&&S.tick>4500&&S.nkUsed[t]<(S.tick>11000?2:1)){if(S.cp[t]>=COST.nuke)applyCmd(S,t,{k:'nuke',x:prim.x,y:prim.y});return}
-  if(S.cp[t]>=COST.dep&&!cu.alive&&cm.cd<=0&&!wantAce){applyCmd(S,t,{k:'dep',x:prim.x,y:prim.y});S.aiTurn[t]++}
+  if(S.cp[t]>=COST.dep&&!cu.alive&&cm.cd<=0)applyCmd(S,t,{k:'dep',x:prim.x,y:prim.y});
   const saveAce=wantAce;/* hold CP for the ace instead of spending it all on shelling */
-  if(S.cp[t]>=(saveAce?COST.ace+COST.art:cu.alive?COST.art:COST.art+230)){let best=null,bn=4;
+  if(S.cp[t]>=(saveAce?COST.ace+COST.art:COST.art)){let best=null,bn=4;
     for(const u of S.units)if(u.alive&&u.seen&&u.team===e){let n=0;for(const v of S.units)if(v.alive&&v.seen&&v.team===e&&hyp(u.x-v.x,u.y-v.y)<130)n++;if(n>bn){bn=n;best=u}}
     if(best)applyCmd(S,t,{k:'art',x:best.x,y:best.y})}
 }
@@ -799,7 +842,7 @@ function onSnap(d){
   if(Array.isArray(d.nk))for(let t=0;t<2;t++){const q=d.nk[t];G.nk[t]=Array.isArray(q)&&q[0]>0?{st:q[0]-1,x:+q[1]||0,y:+q[2]||0,px:+q[3]||0,py:+q[4]||0,t:(+q[5]||0)/10}:null}
   G.winner=typeof d.w==='number'?d.w:-1;G.tick=d.k|0;if(Array.isArray(d.kl))G.kills=[d.kl[0]|0,d.kl[1]|0];
   const L=G.L,mi=NPT+50;
-  if(c.al[mi]&&G.cm[1].life!==L.life){L.life=G.cm[1].life;L.x=c.x[mi];L.y=c.y[mi];L.boost=100}
+  if(c.al[mi]&&G.cm[1].life!==L.life){L.life=G.cm[1].life;L.x=c.x[mi];L.y=c.y[mi];L.boost=100;L.oh=0}
 }
 function guestFrame(dt){
   const c=G.cur,p=G.prev;if(!c)return;
@@ -924,7 +967,7 @@ function roomUI(d){
 const ldBad=()=>{if(ldOk(myLd))return false;toast('小隊に機体を1機以上配置してください');return true};
 $('bSolo').onclick=()=>{brief='solo';rollStage();roomUI()};
 /* training: a private range with targets that do not shoot back; nothing is won or lost */
-$('bTrain').onclick=()=>{closeChan();startPlay('solo',[false,false],null,[myLd,defLd()],true);cam.x=1500;cam.y=1900;const hq=S.bases[0];deployAs(curKind,{x:hq.x,y:hq.y});toast('訓練場：標的は反撃せず、数秒で復活します。Xで機体を降りると型を変えて出撃し直せます')};
+$('bTrain').onclick=()=>{closeChan();startPlay('solo',[false,false],null,[myLd,defLd()],true);cam.x=1500;cam.y=1900;const hq=S.bases[0];deployAs(curKind,{x:hq.x,y:hq.y});toast('訓練場：全機体・全武装を使えます。Xで機体を降りると、機体と武装を選び直せます')};
 $('bExit').onclick=()=>{try{document.exitPointerLock()}catch(e){}toLobby()};
 $('bHangar').onclick=()=>{backTo='menu';show('hangar')};$('bHangar2').onclick=()=>{backTo='brief';show('hangar')};
 let shopBack='menu';const openShop=from=>{shopBack=from;show('shop')};
@@ -968,7 +1011,9 @@ try{const o=normSave(JSON.parse(localStorage.getItem('sc-save')));if(o)applySave
   dbDoc=ref;store='db';const o=snap.exists?normSave(JSON.parse(JSON.stringify(snap.data()))):null;
   if(o&&o.rev>=save.rev){applySave(o);edRender()}else{dirty=true;flush()}storeMsg()}catch(e){}})();
 let edType='A',edW=null;
-const cmdW=k=>save.cmd.w[k]|0,cmdF=k=>{const f=save.cmd.f[k]|0;return save.own[k][f]>0?f:0};
+/* in training every frame and weapon can be picked, owned or not */
+const trSel={w:{},f:{}},inTrain=()=>mode==='solo'&&S&&!!S.train;
+const cmdW=k=>inTrain()&&trSel.w[k]!==undefined?trSel.w[k]:save.cmd.w[k]|0,cmdF=k=>{if(inTrain()&&trSel.f[k]!==undefined)return trSel.f[k];const f=save.cmd.f[k]|0;return save.own[k][f]>0?f:0};
 const TRAIT={A:'正面からの被害の6割を盾が受け止める。盾は耐久が尽きると壊れる。弾が切れても格闘で戦う。',H:'中距離からの援護射撃が得意。',P:'レーダーで岩越しに索敵し、範囲内の味方の射程を伸ばす。',M:'誰かが捉えた敵を岩越しに砲撃する。装甲は最も厚いが足は遅い。',S:'遠距離から狙い撃つ。武装で単発型と照射型を選べる。',L:''};
 function rowsHtml(rows,eq){let h='';for(let i=0;i<rows.length;i++){const q=rows[i],b=Math.round(q[1]),v=Math.round(q[2]),bw=clamp(q[1]/q[3]*100,0,100),pw=clamp((q[2]-q[1])/q[3]*100,0,100-bw);let df='<em></em>';
     if(eq){const e=eq.find(x=>x[0]===q[0]),ev=e?Math.round(e[2]):0,dl=v-ev;df=dl?'<em class="'+(dl>0?'up':'dn')+'">'+(dl>0?'▲+':'▼')+dl+'</em>':'<em class="eq">±0</em>'}
@@ -994,7 +1039,7 @@ function cmdrPanel(){const k=save.cmd.kind,u=save.cmd.up,W=CW[k],cf=cmdF(k),cw=e
   h='<p class="lbl">機体（そのタイプで保有している機体から選ぶ）</p><div class="chips">';for(let i=0;i<FR[k].length;i++)h+='<button type="button" class="chip'+(i===cf?' on':'')+(save.own[k][i]?'':' lock')+'" data-cf="'+i+'">'+FR[k][i].fn+(save.own[k][i]?'':'（未保有）')+'</button>';h+='</div><p>'+FR[k][cf].fd+'。</p>';
   h+='<p class="lbl">機体タイプ</p><div class="chips">';for(const q of CKS)h+='<button type="button" class="chip'+(q===k?' on':'')+'" data-ck="'+q+'">'+CK[q].kn+'</button>';
   h+='</div><p class="lbl">武装</p><div class="chips">';for(let i=0;i<W.length;i++){const X=cmdT(k,null,i);h+='<button type="button" class="chip'+(i===cw?' on':'')+(own(i)?'':' lock')+'" data-cwv="'+i+'">'+X.wn+'＋'+X.w2+(own(i)?(i===cmdW(k)?'（装備中）':''):'　'+fmt(W[i].p))+'</button>'}
-  h+='</div><p>'+W[cw].wd+'。'+(own(cw)?'':'未購入の武装です。上の数値は買った場合の性能です。')+'出撃にはCPが300かかります。型は対戦中にも変えられます。</p><div class="buys">';
+  h+='</div><p>'+W[cw].wd+'。'+(own(cw)?'':'未購入の武装です。上の数値は買った場合の性能です。')+'出撃にCPはかかりませんが、撃破されると45秒は再出撃できません。型は対戦中にも変えられます。</p><div class="buys">';
   if(own(cw)&&cw!==cmdW(k))h+='<button type="button" class="buy" data-ceq="'+cw+'">この武装を装備する</button>';
   if(!own(cw))h+='<button type="button" class="buy" data-shop="C">この武装はショップで購入</button>';
   for(let i=0;i<2;i++){const nm=(i?'火力':'装甲')+'強化',lv=u[i];h+=lv>=3?'<button type="button" class="buy no" disabled>'+nm+' Lv3（最大）</button>':'<button type="button" class="buy'+(save.funds<UPP[lv]?' no':'')+'" data-cu="'+i+'">指揮官機の'+nm+' Lv'+lv+'→'+(lv+1)+'　'+fmt(UPP[lv])+'</button>'}
@@ -1159,21 +1204,23 @@ const SND=(()=>{let ac=null,out=null,nb=null,on=true,mus=true,mg=null;const last
     MENU=[[45,57,60,64,71],[41,53,57,60,64],[38,50,53,57,60],[40,52,56,59,62]];
   function mStep(){const st=M.step,t=M.t;
     if(M.name==='menu'){const bar=(st>>4)%4,i=st&15,c=MENU[bar];if(i===0)mPad(c.slice(1),t,60/84*4*1.05,.028);if(i%2===0)mNote(c[1+((i>>1)*3)%4]+12,t,.5,'triangle',.05,1800,.5);if(i===0)mNote(c[0],t,1.6,'sine',.12,400);return}
-    const bar=(st>>4)%16,i=st&15,c=CH[bar%4],hot=M.it>0,solo=bar>=8,sp=60/M.bpm/4;
-    if(i%4===0||(hot&&bar%4===3&&i===14))mKick(t,.5);if(i===4||i===12)mNoise(t,.16,.2,1900,'bandpass');
-    if(i%2===0||hot)mNoise(t,.035,i%4===2?.07:.035,8000,'highpass');
-    if(i%2===0)mNote(c[0]-(i%8===6?0:12)+(i%8===6?0:0),t,sp*1.8,'sawtooth',.16,hot?700:480,.5);
-    if(i===0)mPad(c.slice(1),t,sp*16,.02);
-    if(!solo||hot){const ar=[1,2,3,2,1,3,2,3];if(i%2===1||hot)mNote(c[ar[(i+bar)%8]]+12,t,sp*.9,'square',.035,2200,.5)}
-    if(solo){const n=MEL[bar-8][i];if(n)mNote(n,t,sp*2.6,'sawtooth',hot?.085:.06,2600,.45)}
-    if(bar%8===7&&i>=12)mNoise(t,.09,.13,1400+i*300,'bandpass')}
+    /* battle levels: 0 calm (planning, nothing nearby), 1 tension (skirmishes, cruising in the mech), 2 combat, 3 critical (final minute, mech nearly lost, last base) */
+    const bar=(st>>4)%16,i=st&15,c=CH[bar%4],solo=bar>=8,sp=60/M.bpm/4;if(i===0)M.lv=M.it;const L=M.lv|0;
+    if(L>=1&&(i%4===0||(L>=2&&bar%4===3&&i===14)||(L===3&&i===10)))mKick(t,L===1?.36:.5);
+    if(L>=1&&(i===4||i===12))mNoise(t,.16,L===1?.1:.2,1900,'bandpass');if(L===3&&bar%2===1&&i>=12)mNoise(t,.07,.12,2400,'bandpass');
+    if(L===0?i%4===2:L===1?i%2===0:true)mNoise(t,.035,L===0?.03:i%4===2?.07:.035,8000,'highpass');
+    if(L===0){if(i===0||i===8)mNote(c[0]-12,t,sp*7,'triangle',.2,380)}else if(L===3)mNote(c[0]-(i%2?0:12),t,sp*.9,'sawtooth',.15,820,.5);else if(i%2===0)mNote(c[0]-(i%8===6?0:12),t,sp*1.8,'sawtooth',.16,L>=2?700:480,.5);
+    if(i===0)mPad(c.slice(1),t,sp*16,L===0?.034:.02);
+    if(L===0){if(i%4===0)mNote(c[1+(i>>2)%3]+12,t,sp*3,'triangle',.05,1500,.5)}else{const ar=[1,2,3,2,1,3,2,3];if(i%2===1||L>=2)mNote(c[ar[(i+bar)%8]]+12,t,sp*.9,'square',.035,2200,.5)}
+    if(L>=2||(L===1&&solo)){const n=MEL[bar%8][i];if(n)mNote(n,t,sp*2.6,'sawtooth',L>=2?.085:.055,2600,.45)}
+    if(L>=1&&bar%8===7&&i>=12)mNoise(t,.09,.13,1400+i*300,'bandpass')}
   function mTick(){if(!mus||!M.want){if(mg&&ac)mg.gain.setTargetAtTime(0,ac.currentTime,.25);M.name='';return}const a=CX();if(!a)return;
     if(M.name!==M.want){M.name=M.want;M.step=0;M.t=a.currentTime+.08}mg.gain.setTargetAtTime(M.vol*(M.name==='menu'?.9:1),a.currentTime,.4);
-    M.bpm=M.name==='menu'?84:M.it>1?146:132;const sp=60/M.bpm/4;if(M.t<a.currentTime-.3)M.t=a.currentTime+.05;let n=0;
+    M.bpm=M.name==='menu'?84:(M.lv|0)===3?146:(M.lv|0)===0?120:132;const sp=60/M.bpm/4;if(M.t<a.currentTime-.3)M.t=a.currentTime+.05;let n=0;
     while(M.t<a.currentTime+.22&&n++<24){try{mStep()}catch(e){}M.t+=sp;M.step++}}
   setInterval(mTick,60);
   return{play(n,a,b){try{if(P[n])P[n](a,b)}catch(e){}},unlock(){CX()},get on(){return on},get musOn(){return mus},
-    /* music('menu'|'battle'|'', intensity): intensity 0 command view, 1 piloting, 2 final minute */
+    /* music('menu'|'battle'|'', level 0..3) */
     music(n,it){M.want=n||'';M.it=it|0},
     toggle(){on=!on;try{localStorage.setItem('sc-snd',on?'1':'0')}catch(e){}if(on){A();P.ui()}return on},
     toggleMusic(){mus=!mus;try{localStorage.setItem('sc-bgm',mus?'1':'0')}catch(e){}if(mus)CX();return mus}}})();
@@ -1306,9 +1353,17 @@ $('aAtk').onclick=()=>sel.move=0;$('aMov').onclick=()=>sel.move=1;
 $('aArt').onclick=()=>sel.target=sel.target==='art'?null:'art';$('aRep').onclick=()=>sel.target=sel.target==='ship'?null:'ship';
 $('aNuke').onclick=()=>sel.target=sel.target==='nuke'?null:'nuke';$('aAce').onclick=()=>sel.target=sel.target==='ace'?null:'ace';
 $('aMap').onclick=()=>toMap();$('aMor').onclick=()=>sel.target=sel.target==='mor'?null:'mor';
-{let h='';for(const k of CKS)h+='<button class="act" data-k="'+k+'"><b>'+CK[k].kn+'</b><small>'+CK[k].kd+'</small></button>';$('depPick').querySelector('div').innerHTML=h}
-for(const b of $('depPick').querySelectorAll('button'))b.onclick=()=>{curKind=b.dataset.k;$('depPick').hidden=true;const X=cmdT(curKind,null,cmdW(curKind));toast('出撃する機体を'+CK[curKind].kn+'（'+X.wn+'＋'+X.w2+'）にしました')};
-$('aKind').onclick=()=>{$('depPick').hidden=!$('depPick').hidden};
+function depPickRender(){const tr=inTrain(),k=curKind;let h='';for(const q of CKS)h+='<button class="act'+(q===k?' on':'')+'" data-k="'+q+'"><b>'+CK[q].kn+'</b><small>'+CK[q].kd+'</small></button>';
+  if(tr){h+='<p class="dpl">機体（訓練ではすべて使用可）</p>';for(let i=0;i<FR[k].length;i++)h+='<button class="act'+(i===cmdF(k)?' on':'')+'" data-tf="'+i+'"><b>'+FR[k][i].fn+'</b><small>'+FR[k][i].fd.split('。')[0]+'</small></button>';
+    h+='<p class="dpl">武装（訓練ではすべて使用可）</p>';for(let i=0;i<CW[k].length;i++){const X=cmdT(k,null,i);h+='<button class="act'+(i===cmdW(k)?' on':'')+'" data-tw="'+i+'"><b>'+X.wn+'＋'+X.w2+'</b><small>'+CW[k][i].wd.slice(0,26)+'</small></button>'}
+    h+='<button class="act go" data-go="1"><b>この機体で出撃</b><small>本部から出撃</small></button>'}
+  $('depPick').querySelector('p').textContent=tr?'訓練：機体・武装を選んで出撃':'出撃する指揮官機の型';$('depPick').querySelector('div').innerHTML=h}
+depPickRender();
+$('depPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,tr=inTrain();
+  if(d.k){curKind=d.k;if(tr){depPickRender();return}$('depPick').hidden=true;const X=cmdT(curKind,null,cmdW(curKind));toast('出撃する機体を'+CK[curKind].kn+'（'+X.wn+'＋'+X.w2+'）にしました')}
+  else if(d.tf!==undefined){trSel.f[curKind]=+d.tf;depPickRender()}else if(d.tw!==undefined){trSel.w[curKind]=+d.tw;depPickRender()}
+  else if(d.go){const hq=S.bases[0];$('depPick').hidden=true;deployAs(curKind,{x:hq.x,y:hq.y})}});
+$('aKind').onclick=()=>{depPickRender();$('depPick').hidden=!$('depPick').hidden};
 $('aDep').onclick=deploy;$('aRet').onclick=()=>cmd({k:'ret'});
 mini.addEventListener('pointerdown',e=>{if(document.body.classList.contains('m-demo'))return;e.preventDefault();const r=mini.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(piloting()){toMap(x,y);return}cam.x=x;cam.y=y});
 
@@ -1318,14 +1373,22 @@ const sqEl=[];
   b.innerHTML=s<5?'<b>'+SQN[s]+'</b><span><span class="n">10/10</span> <kbd>'+(s+1)+'</kbd><small></small></span>':'<b>全</b><span>全隊 <kbd>6</kbd></span>';
   b.onclick=e=>{sel.mask=s===5?31:e.shiftKey?(sel.mask^(1<<s))||1<<s:1<<s};n.appendChild(b);sqEl.push(b)}
   for(let t=0;t<2;t++){const p=$('pips'+t);for(let i=0;i<3;i++){const d=document.createElement('span');d.className='pip';d.title=BASEDEF[i][3];d.appendChild(document.createElement('i'));p.appendChild(d)}}})();
-const baseWas=[],alertAt=[0,0,0,0,0,0],nkWas=[-1,-1];let eAceWas=false,aceWas=false,secWas=-1,stepAcc=0,zWas=0,shWas=0,eShWas=false,amWas=-1,pkWas=0,shotWas=-1,am2Was=-1,gcdWas=0,hpWas=-1,aliveWas=false,emptyAt=0;
+const baseWas=[],alertAt=[-1e9,-1e9,-1e9,-1e9,-1e9,-1e9],nkWas=[-1,-1];let fightAt=-1e9,hurtAt=-1e9,ohWas=false,ohNow=0,hitTm=0,eAceWas=false,aceWas=false,secWas=-1,stepAcc=0,zWas=0,shWas=0,eShWas=false,amWas=-1,pkWas=0,shotWas=-1,am2Was=-1,gcdWas=0,hpWas=-1,aliveWas=false,emptyAt=0;
 function streakFx(n){SND.play(n>1?'streak':'kill',n);const el=$('streak');$('stkN').textContent=n>1?n:'';$('stkL').textContent=n>1?'連続撃破':'敵機撃破';el.classList.toggle('hi',n>=5&&n<10);el.classList.toggle('max',n>=10);el.classList.remove('go');void el.offsetWidth;el.classList.add('go')}
 function hud(){
   const v=V(),n=[0,0],sq=[0,0,0,0,0],sz=[0,0,0,0,0];
   for(const u of v.units)if(u.sq>=0){if(u.team===ME)sz[u.sq]++;if(u.alive){n[u.team]++;if(u.team===ME)sq[u.sq]++}}
   $('n0').textContent=n[0];$('n1').textContent=n[1];
   const sec=Math.max(0,Math.ceil((LIMIT-v.tick)/30));
-  {const pl2=mode==='solo'||mode==='host'||mode==='guest',lob=!$('lobby').hidden;SND.music(lob?'menu':pl2&&v.winner<0?'battle':'',v.train?(piloting()?1:0):sec<=60?2:piloting()?1:0);
+  {const pl2=mode==='solo'||mode==='host'||mode==='guest',lob=!$('lobby').hidden;{let lv=0;const now=performance.now(),me2=myCmdr(),plt=piloting(),fg=fogOn();
+      if(pl2&&!lob&&v.winner<0){
+        if(plt){let near=0;for(const e of v.units)if(e.alive&&e.team!==ME&&(!fg||e.seen)&&hyp(e.x-me2.x,e.y-me2.y)<800){near++;if(near>1)break}
+          if(near||inp.f||now-hurtAt<4000)fightAt=now;lv=now-fightAt<6000?2:1;if(me2.hp<me2.max*.3)lv=3}
+        else{let own=0,thr=0,al=0;for(let i=0;i<3;i++){const b=v.bases[ME*3+i];if(b.alive)own++;if(now-alertAt[ME*3+i]<12000)al=1}
+          for(const e of v.units)if(e.alive&&e.team!==ME&&(!fg||e.seen)){thr++;if(thr>=8)break}
+          lv=al?2:thr>=8?1:0;if(own<=1&&!v.train)lv=3}
+        if(!v.train&&sec<=60)lv=3}
+      SND.music(lob?'menu':pl2&&v.winner<0?'battle':'',lv)}
     if(pl2&&!lob&&!v.train&&v.winner<0&&sec!==secWas){if(sec===60){SND.play('warn');toast('作戦時間 残り1分')}else if(sec<=10&&sec>0)SND.play('beep');secWas=sec}}$('clock').classList.toggle('low',sec<=60);$('clock').textContent=v.train?'訓練':String(sec/60|0).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(v.train)$('clock').classList.remove('low');
   for(let t=0;t<2;t++){const ps=$('pips'+t).children;for(let i=0;i<3;i++){const b=v.bases[t*3+i];ps[i].classList.toggle('dead',!b.alive);ps[i].firstChild.style.transform='scaleX('+(b.alive?b.hp/b.max:0)+')'}}
   const play=!document.body.classList.contains('m-demo');
@@ -1348,21 +1411,35 @@ function hud(){
     {const a=v.units[ME*NPT+52];$('aAce').classList.toggle('on',sel.target==='ace');$('aAce').classList.toggle('no',!a.alive&&(v.aceCd[ME]>0||v.cp[ME]<COST.ace));$('aceS').textContent=a.alive?'出撃中　装甲 '+Math.ceil(a.hp/a.max*100)+'%　クリックで目標変更':v.aceCd[ME]>0?'再要請まで '+Math.ceil(v.aceCd[ME])+' 秒':'C ／ '+COST.ace+' CP'}
     {const nk=v.nk[ME],busy=!!nk||v.units[ME*NPT+51].alive;$('aNuke').classList.toggle('on',sel.target==='nuke');$('aNuke').classList.toggle('no',busy||v.cp[ME]<COST.nuke);
       $('nkS').textContent=nk?(nk.st===0?'搬送中':nk.st===1?'設置中':'起爆まで '+Math.ceil(nk.t)+' 秒'):busy?'搬送機が帰還中':(isTouch?'':'T ／ ')+'800 CP'}
-    {const mor=myCmdr().alive&&myKind()==='M';$('aMor').hidden=!mor;if(mor){$('aMor').classList.toggle('on',sel.target==='mor');$('aMor').classList.toggle('no',v.cm[ME].gcd>0);$('morS').textContent=v.cm[ME].gcd>0?'装填中 '+Math.ceil(v.cm[ME].gcd)+' 秒':(isTouch?'':'V ／ ')+'地点を指定'}else if(sel.target==='mor')sel.target=null;if(myCmdr().alive)$('depPick').hidden=true;$('kindB').textContent=CK[myCmdr().alive?myKind():curKind].kn;$('aKind').classList.toggle('no',myCmdr().alive);for(const b of $('depPick').querySelectorAll('button'))b.classList.toggle('on',b.dataset.k===curKind)}
+    {const mor=myCmdr().alive&&myKind()==='M';$('aMor').hidden=!mor;if(mor){$('aMor').classList.toggle('on',sel.target==='mor');$('aMor').classList.toggle('no',v.cm[ME].gcd>0);$('morS').textContent=v.cm[ME].gcd>0?'装填中 '+Math.ceil(v.cm[ME].gcd)+' 秒':(isTouch?'':'V ／ ')+'地点を指定'}else if(sel.target==='mor')sel.target=null;if(myCmdr().alive)$('depPick').hidden=true;$('kindB').textContent=CK[myCmdr().alive?myKind():curKind].kn;$('aKind').classList.toggle('no',myCmdr().alive);for(const b of $('depPick').querySelectorAll('button'))if(b.dataset.k)b.classList.toggle('on',b.dataset.k===curKind)}
     $('aArt').classList.toggle('no',v.cp[ME]<COST.art);$('aRep').classList.toggle('no',!!v.ships[ME]||v.shipCd[ME]>0||v.cp[ME]<COST.ship);
-    $('aDep').classList.toggle('on',sel.target==='dep');const c=v.cm[ME];$('aDep').classList.toggle('no',!myCmdr().alive&&(v.cp[ME]<COST.dep||c.cd>0));$('aDep').firstChild.textContent=myCmdr().alive?'機体に戻る':'指揮官機で出撃';$('depS').textContent=myCmdr().alive?(isTouch?'':'R ／ ')+'出撃中の機体に戻る':c.cd>0?'再出撃まで '+Math.ceil(c.cd)+' 秒':(isTouch?'':'R ／ ')+'300 CP';
+    $('aDep').classList.toggle('on',sel.target==='dep');const c=v.cm[ME];$('aDep').classList.toggle('no',!myCmdr().alive&&(v.cp[ME]<COST.dep||c.cd>0));$('aDep').firstChild.textContent=myCmdr().alive?'機体に戻る':'指揮官機で出撃';$('depS').textContent=myCmdr().alive?(isTouch?'':'R ／ ')+'出撃中の機体に戻る':c.cd>0?'再出撃まで '+Math.ceil(c.cd)+' 秒':(isTouch?'':'R ／ ')+'CP不要';
     {const u=myCmdr(),pn=c.pkn|0;if(pn<pkWas)pkWas=pn;if(pn>pkWas){if(pl&&u.alive&&c.pk>0)streakFx(c.pk);pkWas=pn}
-     if(u.alive&&!aliveWas){SND.play('deploy');shotWas=u.shot;am2Was=u.am2;hpWas=u.hp;gcdWas=c.gcd}else if(!u.alive&&aliveWas){SND.play('down');shotWas=am2Was=hpWas=-1}aliveWas=u.alive;if(!pl&&u.alive){shotWas=u.shot;am2Was=u.am2;hpWas=u.hp;gcdWas=c.gcd}}
-    if(pl){const u=myCmdr();{const T=u.T,nm=myKind()==='S'?'ピストル':(T.w2||'').replace(/（.*$/,'');$('amS').textContent='弾薬 '+Math.floor(u.am)+'/'+T.ammo+(T.ammo2?'　'+nm+' '+Math.floor(u.am2):'')+(u.am<=0?'　弾切れ':'');$('gAm').classList.toggle('out',u.am<=0);$('gAm').querySelector('i').style.transform='scaleX('+clamp(u.am/T.ammo,0,1)+')';
-      $('gHp').querySelector('span').textContent=T.shieldHp?'装甲　／　盾 '+(u.shd>0?Math.ceil(u.shd/T.shieldHp*100)+'%':'破損'):'指揮官機 装甲';
+     if(u.alive&&!aliveWas){SND.play('deploy');shotWas=u.shot;am2Was=u.am2;hpWas=u.hp;gcdWas=c.gcd}else if(!u.alive&&aliveWas){if(inTrain()){depPickRender();$('depPick').hidden=false}SND.play('down');shotWas=am2Was=hpWas=-1}aliveWas=u.alive;if(!pl&&u.alive){shotWas=u.shot;am2Was=u.am2;hpWas=u.hp;gcdWas=c.gcd}}
+    if(pl){const u=myCmdr();{const T=u.T,kk0=myKind();
+      $('hpN').textContent=Math.ceil(u.hp);$('hpM').textContent='/'+Math.round(u.max);$('hpBar').firstChild.style.transform='scaleX('+clamp(u.hp/u.max,0,1)+')';const low=u.hp<u.max*.3;$('vit').classList.toggle('low',low);
+      $('shRow').style.display=T.shieldHp?'':'none';if(T.shieldHp){$('shN').textContent=u.shd>0?Math.ceil(u.shd)+'/'+T.shieldHp:'破損';$('shBar').firstChild.style.transform='scaleX('+clamp(u.shd/T.shieldHp,0,1)+')'}
+      {const oh=(mode==='guest'&&G?G.L.oh:c.oh)||0,vb=$('vit');vb.classList.toggle('oh',oh>0);$('boBar').firstChild.style.transform='scaleX('+c.boost/100+')';$('boL').textContent=oh>0?'オーバーヒート　あと '+Math.ceil(oh)+' 秒':'ブースト';if(oh>0&&!ohWas){SND.play('deny');toast('オーバーヒート。'+OHT+'秒間ブーストを使えません')}ohWas=oh>0;ohNow=oh}
+      /* weapon rows: name, what it fires, rounds left */
+      const kind1=T.beam?['ビーム（照射）','t-b']:T.pel?['散弾','t-p']:T.sp>0?['炸裂弾（爆発）','t-x']:kk0==='S'?['徹甲弾（単発）','t-s']:['実弾（連射）',''],
+        kind2={A:['近接（ビームサーベル）','t-m'],H:['ロケット弾（爆発）','t-x'],P:[T.supply?'補給パルス':'修理パルス','t-h'],M:['迫撃弾（曲射・爆発）','t-x'],S:['実弾（連射）','']}[kk0],
+        row=(el,on,nm,kd,n,max,cool)=>{el.classList.toggle('on',on);el.children[1].textContent=nm;el.children[2].textContent=kd[0];el.children[2].className=kd[1];const out=max>0&&n<=0;el.classList.toggle('out',out);el.classList.toggle('cool',!out&&cool>0);
+          el.children[3].textContent=out?'0':cool>0?'装填 '+Math.ceil(cool)+'秒':max>0?Math.floor(n):'∞';el.children[5].firstChild.style.transform='scaleX('+(max>0?clamp(n/max,0,1):cool>0?0:1)+')'};
+      row($('wp0'),curW===0,T.wn||'主武装',kind1,u.am,T.ammo,0);row($('wp1'),curW===1,(T.w2||'副武装').replace(/（.*$/,''),kind2,u.am2,kk0==='A'?0:(T.ammo2||0),kk0==='S'?0:c.gcd);
+      $('wpH').textContent='ホイール：武装切替　'+(kk0==='S'&&scoped?'スコープ使用中':RMB[kk0]);
+      /* centre alerts */
+      {const emp=curW===0?u.am<=0:(kk0!=='A'&&u.am2<=0),al=$('alert');al.classList.toggle('on',emp);al.classList.remove('warn');
+        if(emp){const other=curW===0?(kk0==='A'||u.am2>0):u.am>0;al.firstChild.textContent='弾切れ';al.lastChild.textContent=(other?'ホイールで武装を切り替え　':'')+'拠点・補給艦・支援機の近くで補給'}
+        else if(ohNow>0){al.classList.add('on','warn');al.firstChild.textContent='オーバーヒート';al.lastChild.textContent='あと '+Math.ceil(ohNow)+' 秒　ブースト・上昇不可'}
+        else if(low){al.classList.add('on','warn');al.firstChild.textContent='装甲低下';al.lastChild.textContent='後退して支援機の修理を受けてください'}
+        $('dmg').classList.toggle('low',low)}
       {const kk=myKind();if(shotWas>=0&&u.shot!==shotWas)SND.play(kk==='S'&&curW?'pistol':(u.T.snd||'rifle'));shotWas=u.shot;
        if(am2Was>=0&&u.am2<am2Was&&kk!=='S')SND.play(kk==='P'?'heal':'lob');am2Was=u.am2;if(kk==='A'&&c.gcd>gcdWas+.5)SND.play('melee');gcdWas=c.gcd;
-       if(hpWas>=0&&u.hp<hpWas-.5)SND.play('hit');hpWas=u.hp;
+       if(hpWas>=0&&u.hp<hpWas-.5){hurtAt=performance.now();SND.play('hit');const dg=$('dmg'),ht=$('hitT');dg.classList.add('hit');ht.classList.add('on');clearTimeout(hitTm);hitTm=setTimeout(()=>{dg.classList.remove('hit');ht.classList.remove('on')},140)}hpWas=u.hp;
        {const z=u.z||0;if(zWas>12&&z<=0)SND.play('land');zWas=z;if(z<=0&&kk!=='M'&&(inp.mx||inp.my)){stepAcc+=(inp.b?2:1.25);if(stepAcc>=3.4){stepAcc=0;SND.play('step',inp.b?1:.7)}}}
        if(inp.f&&(curW===0?u.am<=0:(kk!=='A'&&u.am2<=0))){const n=performance.now();if(n-emptyAt>300){emptyAt=n;SND.play('empty')}}}
       if(amWas>=0&&u.am>amWas+T.ammo*.3&&!supplyAt(v,ME,u.x,u.y,190))toast('支援機から弾薬パックを受け取りました');if(u.am<=0&&amWas>0)toast('弾切れ。補給艦か自軍拠点に戻るか、支援機の近くで補給してください');amWas=u.am}
-      $('gHp').querySelector('i').style.transform='scaleX('+clamp(u.hp/u.max,0,1)+')';$('gBo').querySelector('i').style.transform='scaleX('+c.boost/100+')';
-      {const kk=myKind(),sec=curW===1,cool=(kk!=='S'&&(sec||kk==='A'||kk==='H'||kk==='P')&&c.gcd>0)?'準備中 '+Math.ceil(c.gcd)+' 秒　':'';$('gGr').firstChild.textContent='武装：'+WN[kk][curW];$('grS').textContent=cool+'ホイールで'+WN[kk][1-curW]+'　'+(kk==='S'&&scoped?'スコープ使用中':RMB[kk]);$('gGr').classList.toggle('no',sec&&kk!=='S'&&c.gcd>0);$('tGr').classList.toggle('no',kk!=='S'&&kk!=='M'&&c.gcd>0);$('tGr').textContent=kk==='S'?(scoped?'スコープ解除':'スコープ'):TG[kk];$('tWp').textContent='武装\n'+WN[kk][curW]}}
+      {const kk=myKind();$('tGr').classList.toggle('no',kk!=='S'&&kk!=='M'&&c.gcd>0);$('tGr').textContent=kk==='S'?(scoped?'スコープ解除':'スコープ'):TG[kk];$('tWp').textContent='武装\n'+WN[kk][curW]}}
   }
   if(play&&v.winner>=0&&!endShown){endShown=true;const win=v.winner===ME,spec=mode==='guest'&&!seat;SND.play(win||spec?'win':'lose');
     $('endT').textContent=v.winner===2?'引き分け':spec?(v.winner?'赤軍の勝利':'青軍の勝利'):win?'勝利':'敗北';
@@ -1813,7 +1890,8 @@ function render3(v,dt){
   for(let k=0;k<2;k++)for(const q in t.cap)for(const m of t.im[k][q])if(m&&m.count)m.instanceMatrix.needsUpdate=true;
   t.pm[0].count=t.pm[1].count=0;
   for(const p of v.projs){const m=t.pm[p.team];if(m.count>=400||(fog&&p.team!==ME&&!pointVis(v,ME,p.x,p.y)))continue;const big=p.k==='R'||p.k==='G';d.position.set(p.x,p.k==='G'?30:p.k==='B'?50:26,p.y);d.rotation.set(0,-Math.atan2(p.vy,p.vx),0);
-    if(big)d.scale.set(7,7,7);else d.scale.set(p.k==='S'?60:34,1.2,1.2);d.updateMatrix();m.setMatrixAt(m.count++,d.matrix)}
+    /* each kind of round has its own look: long thin tracers, short fat pellets, a long bright sniper bolt, chunky explosive shells */
+    if(big)d.scale.set(7,7,7);else if(p.w==='x')d.scale.set(16,5.5,5.5);else if(p.w==='p')d.scale.set(9,2.4,2.4);else if(p.w==='s'||p.k==='S')d.scale.set(90,2.2,2.2);else d.scale.set(34,1.2,1.2);d.updateMatrix();m.setMatrixAt(m.count++,d.matrix)}
   let ri=0;for(const q of v.morts){if(q.t<=0)continue;const m=t.pm[q.team],f=1-q.t/q.T,hm=140+hyp(q.tx-q.x0,q.ty-q.y0)*.18;
     if(m.count<400){d.position.set(q.x0+(q.tx-q.x0)*f,26+4*hm*f*(1-f),q.y0+(q.ty-q.y0)*f);d.rotation.set(0,0,0);d.scale.set(9,9,9);d.updateMatrix();m.setMatrixAt(m.count++,d.matrix)}
     if(ri<16){const g=t.mr[ri++];g.visible=true;g.position.x=q.tx;g.position.z=q.ty;g.material.color.set(COL[q.team])}}
@@ -1883,7 +1961,7 @@ function frame(now){
   if(cmdView&&!(control()&&myCmdr().alive))cmdView=false;
   if(scoped&&(!pl||myKind()!=='S'))scoped=false;inp.sc=scoped;inp.w=pl?curW:0;if(pin){pin.t+=dt;if(pin.t>4)pin=null}
   if(morReturn&&!(control()&&myCmdr().alive&&cmdView)){morReturn=false}
-  inp.auto=!pl;if(pl){inp.mx=kx;inp.my=ky;inp.b=!!(keys.ShiftLeft||keys.ShiftRight);inp.j=!!keys.Space||tUp;if(inp.j&&V().cm[ME].boost>0&&now-jetAt>170){jetAt=now;SND.play('jet')}}else{inp.mx=inp.my=0;inp.b=false;inp.f=false;inp.j=false}
+  inp.auto=!pl;if(pl){inp.mx=kx;inp.my=ky;inp.b=!!(keys.ShiftLeft||keys.ShiftRight);inp.j=!!keys.Space||tUp;if(inp.j&&V().cm[ME].boost>0&&!(ohNow>0)&&now-jetAt>170){jetAt=now;SND.play('jet')}}else{inp.mx=inp.my=0;inp.b=false;inp.f=false;inp.j=false}
   const v3=pl&&init3();if(v3!==view3){view3=v3;gl.hidden=!v3;document.body.classList.toggle('v3',!!v3);if(v3){resize();toast(isTouch?'左スティック：上下で前進・後退、左右で旋回（視点も追従）。右側に触れると射撃。照準は前方の敵に自動で寄ります':'クリックで視点を固定。マウスで旋回、WASDで移動')}}
   if(!pl&&document.pointerLockElement===cv){try{document.exitPointerLock()}catch(_){}}
   const tp=isTouch&&pl&&!view3;
