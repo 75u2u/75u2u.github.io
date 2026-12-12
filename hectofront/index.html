@@ -434,6 +434,52 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
   .pilot #pilot{top:48px;bottom:auto}
 }
 </style>
+<style id="theme">
+/* Theme: the operations room and cockpit of a late-70s/80s "real robot" war story — phosphor-green CRT consoles, amber call-outs, hazard striping.
+   Everything here is a re-skin layered over the base rules above. */
+:root{--bg:#050b09;--panel:rgba(5,19,15,.9);--line:#2a6a52;--ink:#e2f8ec;--mute:#86b8a2;--amber:#ffb52e;--good:#62f59a;--ph:#62f59a;--blue:#58b8ff;--red:#ff6a4d}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:90;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.5))}
+.card,#bar>*,#pilot>*,.sq,#vit,#wpn,#toast,#clock,#top .side,#depPick>div,#bExit,.btn{background-image:linear-gradient(180deg,rgba(98,245,154,.07),rgba(98,245,154,0) 42%);box-shadow:inset 0 0 0 1px rgba(98,245,154,.07),0 0 16px rgba(30,220,140,.07)}
+.btn,.act,.sq,.tabs button,.chip,#bExit,.stp button,.ur button,.buy{clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
+button:focus-visible{outline-offset:-3px}
+.btn,.act b,.sq b,h1,h2,.eyebrow,.tabs button{letter-spacing:.06em}
+h1,h2,.num,.cp b,#clock,.cnt,.sq b,.wp strong,.vrow strong{text-shadow:0 0 8px rgba(98,245,154,.35)}
+.cp b,.act.on b,.sq.on b,.eyebrow{text-shadow:0 0 8px rgba(255,181,46,.45)}
+.eyebrow{color:var(--amber);text-transform:uppercase}
+.eyebrow::before{content:'▌';margin-right:6px;color:var(--amber)}
+.card{border-color:var(--line);border-top:2px solid var(--ph);position:relative}
+.card::before{content:'';position:absolute;right:10px;top:8px;width:74px;height:8px;background:repeating-linear-gradient(-45deg,var(--amber) 0 5px,transparent 5px 10px);opacity:.75;pointer-events:none}
+.btn.pri{background-color:rgba(255,181,46,.14);border-color:var(--amber);color:#ffe2a6}
+.btn:hover:not(:disabled),.act:hover{border-color:var(--ph)}
+.tabs button.on,.chip.on,.tc.on{box-shadow:inset 0 -2px 0 var(--amber)}
+/* command console */
+#top .side,#clock{border-bottom:1px solid var(--ph)}
+#clock{flex-direction:column;justify-content:center;line-height:1.1;min-width:112px}
+#clock::before{content:'MISSION TIME';font-size:9px;letter-spacing:.2em;color:var(--mute);font-weight:500;text-shadow:none}
+#clock.low::before{content:'TIME CRITICAL';color:var(--red)}
+.pip{height:10px;background:#0f2a21;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+#squads::before{content:'SQD CONTROL ／ 小隊管制';font-family:var(--disp);font-size:10px;letter-spacing:.14em;color:var(--ph);border-bottom:1px solid var(--line);padding-bottom:3px;white-space:nowrap}
+.sq{border-left-width:4px}
+.sq.on{background-color:rgba(255,181,46,.1)}
+.cp{position:relative}.cp span{letter-spacing:.2em}
+.act small{color:var(--mute)}
+.act.on{background-color:rgba(255,181,46,.12)}
+#mini{border:1px solid var(--ph)!important;box-shadow:0 0 14px rgba(30,220,140,.18)}
+#hint{color:var(--mute);border-left:2px solid var(--line);padding-left:8px}
+#toast{border:1px solid var(--amber);border-left:6px solid var(--amber);font-weight:700}
+#toast::before{content:'CIC ▶ ';font-family:var(--disp);color:var(--amber);letter-spacing:.1em}
+#ver{color:var(--mute);font-family:var(--disp);letter-spacing:.1em}
+/* cockpit */
+#vit::before,#wpn::before{display:block;font-family:var(--disp);font-size:10px;letter-spacing:.2em;color:var(--ph);border-bottom:1px solid var(--line);margin-bottom:5px;padding-bottom:2px}
+#vit::before{content:'UNIT STATUS ／ 機体状況'}#wpn::before{content:'ARMAMENT ／ 武装'}
+#vit,#wpn{border:1px solid var(--line);border-top:2px solid var(--ph)}
+.vbar{background:#0f2a21!important;-webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px);mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px)}
+.wp.on{background-color:rgba(255,181,46,.1)}
+#alert{border-width:0!important;border-top:10px solid transparent!important;border-bottom:10px solid transparent!important;border-image:repeating-linear-gradient(-45deg,#ffb52e 0 10px,#111 10px 20px) 10!important;letter-spacing:.2em}
+#alert.on::after{content:'— WARNING —';display:block;font-family:var(--disp);font-size:11px;letter-spacing:.4em;opacity:.8}
+#streak b,#streak span{font-family:var(--disp)}
+@media (max-width:760px),(max-height:520px){#squads::before,#vit::before,#wpn::before,#clock::before{display:none}body::after{background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.45))}}
+</style>
 <script id="sim">
 'use strict';
 const SCL=1.5,W=4000*SCL,H=2400*SCL,DT=1/30,NPT=53,NU=NPT*2,TAU=Math.PI*2,LIMIT=18000,NR=420;
@@ -1184,15 +1230,15 @@ const SND=(()=>{let ac=null,out=null,nb=null,on=true,mus=true,mg=null;const last
   const P={
     rifle(){nz(.09,.32,2600,700,'bandpass');tone(520,150,.08,.2,'square')},
     mg(){nz(.06,.24,3200,900,'bandpass');tone(680,220,.05,.14,'square')},
-    beam(){if(!ok('beam',85))return;tone(1500,1250,.11,.13,'sawtooth');nz(.1,.07,6000,3000,'bandpass')},
+    beam(){if(!ok('beam',85))return;/* particle rifle: a falling whine over a soft crack */tone(2300,420,.24,.13,'sawtooth');tone(1150,210,.26,.12,'sine');nz(.07,.12,7000,2500,'bandpass')},
     heal(){tone(520,1040,.35,.26,'sine');tone(780,1560,.35,.16,'triangle',.08)},
     pistol(){nz(.05,.2,3800,1400,'bandpass');tone(900,320,.04,.1,'square')},
     cannon(){nz(.1,.3,1700,400,'bandpass');tone(300,90,.1,.24,'sawtooth')},
-    sniper(){nz(.5,.55,5200,220);tone(210,42,.4,.5,'sawtooth');tone(1500,300,.12,.16,'square')},
+    sniper(){/* heavy beam: charge chirp, then a long falling discharge */tone(600,3200,.07,.12,'square');tone(2600,160,.7,.3,'sawtooth',.06);tone(1300,80,.75,.3,'sine',.06);nz(.6,.4,6000,300,'lowpass',.06)},
     lob(){tone(170,48,.3,.5);nz(.2,.3,900,150)},
-    melee(){tone(180,900,.3,.3,'sawtooth');tone(360,1800,.3,.14,'square');nz(.32,.3,700,4200,'bandpass')},
-    jet(){nz(.22,.16,500,1400,'bandpass')},
-    boom(v,big){if(!ok('boom',70))return;const d=big?.9:.45;nz(d,.75*v,big?1100:1500,70);tone(big?95:140,32,d*.8,.6*v)},
+    melee(){/* beam blade: low hum that sweeps as it swings */tone(120,95,.34,.3,'sawtooth');tone(900,2600,.16,.16,'sawtooth');tone(2600,700,.2,.14,'sawtooth',.14);nz(.34,.26,1200,5200,'bandpass')},
+    jet(){nz(.26,.2,260,900,'bandpass');nz(.2,.07,3000,5000,'bandpass')},
+    boom(v,big){if(!ok('boom',70))return;const d=big?1.1:.6;nz(d,.75*v,big?1100:1500,60);tone(big?95:140,30,d*.8,.6*v);nz(.12,.3*v,5000,1800,'bandpass');nz(d*1.6,.2*v,220,40,'lowpass',.08)},
     tick(v){if(!ok('tick',50))return;nz(.05,.16*v,3000,800,'bandpass')},
     nuke(){nz(3.2,.95,700,40);tone(70,24,3,.9);tone(46,20,3.4,.7,'triangle',.15)},
     hit(){if(!ok('hit',110))return;tone(150,55,.11,.38,'square');nz(.07,.26,1800,300)},
@@ -1200,23 +1246,23 @@ const SND=(()=>{let ac=null,out=null,nb=null,on=true,mus=true,mg=null;const last
     streak(n){const b=660*Math.pow(2,Math.min(n-2,10)/12),m=[1,1.26,1.5,2];nz(.3,.36,2400,160);for(let i=0;i<(n>=10?4:n>=5?3:2);i++)tone(b*m[i],b*m[i],.14,.3,n>=5?'square':'triangle',.07*i);if(n>=5)tone(b*m[n>=10?3:2]*2,b*m[n>=10?3:2]*2,.3,.12,'sine',.28)},
     swap(){tone(1250,900,.035,.16,'square');tone(1700,1700,.03,.12,'square',.05)},
     empty(){if(!ok('empty',260))return;tone(2100,1500,.025,.14,'square')},
-    deploy(){tone(110,440,.5,.3,'sawtooth');nz(.5,.2,300,3000,'bandpass')},
+    deploy(){/* catapult launch */tone(90,90,.5,.16,'sawtooth');tone(180,1400,.7,.2,'sawtooth');nz(.9,.34,400,3600,'bandpass',.25);tone(1400,700,.5,.1,'sine',.7)},
     down(){nz(.9,.6,900,60);tone(220,40,.9,.45,'sawtooth')},
-    ui(){if(!ok('ui',40))return;tone(980,980,.04,.12,'triangle')},
-    click(){if(!ok('click',40))return;tone(1500,1100,.025,.09,'square')},
-    ack(){tone(700,700,.05,.16,'triangle');tone(1050,1050,.07,.16,'triangle',.06)},
+    ui(){if(!ok('ui',40))return;tone(1760,1760,.03,.1,'square')},
+    click(){if(!ok('click',40))return;tone(2200,2200,.02,.08,'square');tone(1650,1650,.03,.07,'square',.03)},
+    ack(){/* order sent: radio squelch and a two-tone confirm */nz(.05,.08,3000,2600,'bandpass');tone(1320,1320,.05,.14,'square',.05);tone(1760,1760,.08,.14,'square',.12)},
     deny(){tone(240,180,.14,.2,'square')},
     buy(){tone(1320,1320,.06,.2,'triangle');tone(1760,1760,.06,.2,'triangle',.07);tone(2640,2640,.16,.16,'triangle',.14)},
     sell(){tone(1760,1760,.06,.18,'triangle');tone(1175,1175,.12,.18,'triangle',.07)},
-    alarm(){for(let i=0;i<3;i++){tone(880,880,.11,.22,'square',i*.24);tone(660,660,.11,.22,'square',i*.24+.12)}},
-    warn(){tone(520,520,.18,.24,'sawtooth');tone(520,520,.18,.24,'sawtooth',.26)},
-    beep(){tone(1320,1320,.07,.2,'square')},
-    step(v){if(!ok('step',120))return;nz(.07,.2*v,420,90);tone(95,48,.08,.22*v)},
-    land(){nz(.16,.4,600,70);tone(110,40,.16,.4)},
-    lock(){tone(1900,1900,.03,.1,'square');tone(1900,1900,.03,.1,'square',.07)},
-    radio(){nz(.09,.1,2600,2200,'bandpass');tone(1250,1250,.05,.08,'square',.09)},
-    win(){[523,659,784,1047].forEach((f,i)=>tone(f,f,.28,.28,'triangle',i*.13))},
-    lose(){[392,330,262,196].forEach((f,i)=>tone(f,f,.34,.26,'triangle',i*.18))}};
+    alarm(){/* cockpit klaxon */for(let i=0;i<3;i++){tone(620,980,.26,.2,'sawtooth',i*.34);tone(310,490,.26,.12,'square',i*.34)}},
+    warn(){for(let i=0;i<4;i++)tone(1480,1480,.07,.2,'square',i*.13)},
+    beep(){tone(1976,1976,.05,.16,'square')},
+    step(v){if(!ok('step',120))return;/* eighteen metres of machine: thud, plate rattle, servo */nz(.11,.26*v,300,60);tone(70,36,.13,.3*v);nz(.05,.07*v,2600,1800,'bandpass',.03);tone(240,330,.09,.03*v,'sawtooth',.05)},
+    land(){nz(.24,.5,500,50);tone(90,30,.26,.5);nz(.1,.12,2400,1200,'bandpass',.05)},
+    lock(){if(!ok('lock',350))return;tone(2637,2637,.045,.1,'square');tone(2637,2637,.045,.1,'square',.08);tone(3520,3520,.09,.1,'square',.16)},
+    radio(){nz(.12,.1,2600,2200,'bandpass');tone(1568,1568,.04,.08,'square',.1);nz(.04,.08,2800,2400,'bandpass',.2)},
+    win(){/* brass fanfare */[[60,0,.2],[60,.2,.1],[60,.3,.2],[64,.5,.2],[67,.7,.3],[72,1,.9]].forEach(([n,t,d])=>{for(const k of [0,-12])for(const dt of [-7,7]){const a=A();if(!a)return;const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter(),t0=a.currentTime+t;o.type='sawtooth';o.frequency.value=440*Math.pow(2,(n+k-69)/12);o.detune.value=dt;f.type='lowpass';f.frequency.value=1700;g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(.09,t0+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.25);o.connect(f);f.connect(g);g.connect(out);o.start(t0);o.stop(t0+d+.3)}});nz(.5,.2,200,60,'lowpass',1)},
+    lose(){[[55,0],[51,.5],[48,1],[43,1.5]].forEach(([n,t])=>{tone(440*Math.pow(2,(n-69)/12),440*Math.pow(2,(n-69)/12),.7,.2,'sawtooth',t);tone(440*Math.pow(2,(n-81)/12),440*Math.pow(2,(n-81)/12),.7,.24,'triangle',t)});nz(.6,.25,160,50,'lowpass',1.5)}};
   const M={name:'',want:'',it:0,step:0,t:0,vol:.5};
   const mf=n=>440*Math.pow(2,(n-69)/12);
   function mNote(n,t,d,type,v,cut,q){const a=ac,o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(mf(n),t);f.type='lowpass';f.frequency.setValueAtTime(cut,t);if(q)f.frequency.exponentialRampToValueAtTime(Math.max(120,cut*q),t+d);
@@ -1247,8 +1293,17 @@ const SND=(()=>{let ac=null,out=null,nb=null,on=true,mus=true,mg=null;const last
     CHL=[[38,62,65,69],[34,62,65,70],[36,60,64,67],[38,62,65,69],[43,62,67,70],[34,62,65,70],[36,60,64,67],[45,61,64,69]],
     MLL=[[69,0,0,0,0,0,69,0,74,0,0,0,0,0,0,0],[77,0,0,0,0,0,74,0,70,0,0,0,0,0,0,0],[76,0,0,0,0,0,72,0,79,0,0,0,0,0,76,0],[77,0,0,0,0,0,0,0,74,0,0,0,0,0,0,0],
          [79,0,0,0,0,0,77,0,74,0,0,0,70,0,0,0],[77,0,0,0,0,0,74,0,70,0,0,0,74,0,0,0],[76,0,0,0,0,0,79,0,84,0,0,0,0,0,79,0],[81,0,0,0,0,0,0,0,76,0,0,0,73,0,0,0]];
-  function mStep(){const st=M.step,t=M.t,menu=M.name==='menu',bar=(st>>4)%8,i=st&15,rep=(st>>7)&1,c=(menu?CHL:CHB)[bar],mel=(menu?MLL:MLB)[bar],sp=60/M.bpm/4;
-    if(i===0)M.lv=menu?2:M.it;const L=M.lv|0;
+  /* second section: the key lifts to the relative major and the strings take the tune over the same march (battle: Ab Bb Cm Cm | Ab Bb G G; lobby: Bb C Dm Dm | Bb C A A) */
+  const CHB2=[[32,60,63,68],[34,58,62,65],[36,60,63,67],[36,60,63,67],[32,60,63,68],[34,58,62,65],[43,59,62,67],[43,59,62,67]],
+    MLB2=[[75,0,0,0,72,0,75,0,80,0,0,0,0,0,79,0],[77,0,0,0,74,0,77,0,82,0,0,0,0,0,0,0],[84,0,0,0,0,0,82,0,79,0,0,0,75,0,0,0],[79,0,0,0,0,0,0,0,0,0,0,0,72,0,74,0],
+          [75,0,0,0,72,0,75,0,80,0,0,0,0,0,84,0],[82,0,0,0,77,0,82,0,86,0,0,0,0,0,0,0],[86,0,0,0,0,0,83,0,79,0,0,0,83,0,0,0],[86,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],
+    CHL2=[[34,62,65,70],[36,60,64,67],[38,62,65,69],[38,62,65,69],[34,62,65,70],[36,60,64,67],[45,61,64,69],[45,61,64,69]],
+    MLL2=MLB2.map(b=>b.map(n=>n?n+2:0));
+  function mStr(n,t,d,v){for(const dt of [-11,0,11]){const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter(),lf=ac.createOscillator(),lg=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(mf(n),t);o.detune.value=dt;lf.frequency.value=5.5;lg.gain.value=mf(n)*.006;lf.connect(lg);lg.connect(o.frequency);f.type='lowpass';f.frequency.value=2600;
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.09);g.gain.setValueAtTime(v,t+d*.75);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(f);f.connect(g);g.connect(mg);o.start(t);lf.start(t);o.stop(t+d+.03);lf.stop(t+d+.03)}}
+  function mStep(){const st=M.step,t=M.t,menu=M.name==='menu',bar=(st>>4)%8,i=st&15,rep=(st>>7)&1,sp=60/M.bpm/4;
+    if(i===0){M.lv=menu?2:M.it;M.sec=rep&&(menu||(M.lv|0)>=2)?1:0}const L=M.lv|0,B=M.sec===1,c=(menu?(B?CHL2:CHL):(B?CHB2:CHB))[bar],mel=(menu?(B?MLL2:MLL):(B?MLB2:MLB))[bar];
+    if(B){const n=mel[i];if(n){let d=1;while(i+d<16&&!mel[i+d])d++;mStr(n,t,sp*d*.98,.05);mStr(n-12,t,sp*d*.98,.035)}}
     /* timpani and low brass carry the weight at every level */
     if(i===0)mTimp(c[0],t,L===0?.3:.5);if(L>=1&&i===10)mTimp(c[0]+7,t,.32);if(L===3&&(i===12||i===14))mTimp(c[0],t,.3);if(bar===7&&i>=12&&L>=1)mTimp(c[0],t,.2+.05*(i-12));
     if(i===0||(L>=1&&(i===6||i===8))||(L>=2&&i===14))mBrass(c[0],t,sp*(i===0?5:1.8),L===0?.1:.085);
@@ -1259,7 +1314,8 @@ const SND=(()=>{let ac=null,out=null,nb=null,on=true,mus=true,mg=null;const last
     if(L>=1&&(i%2===0||L>=2)){const n=c[1+((i>>1)+(i&1))%3]+(L>=2&&i%4===3?12:0);mNote(n,t,sp*.85,'sawtooth',L===1?.028:.034,1700,.6)}
     if(L===0&&i%4===0)mNote(c[1+(i>>2)%3],t,sp*3.4,'triangle',.05,1200,.6);
     /* the theme: horns at combat level, an octave higher and doubled on the repeat and when things are critical; in tension only every other pass */
-    if(L>=2||(L===1&&rep)){const n=mel[i];if(n){mBrass(n-12,t,sp*2.9,L>=2?.075:.05);if(L===3||(L>=2&&rep))mBrass(n,t,sp*2.6,.04)}}
+    if(!B&&(L>=2||(L===1&&rep))){const n=mel[i];if(n){mBrass(n-12,t,sp*2.9,L>=2?.075:.05);if(L===3)mBrass(n,t,sp*2.6,.04)}}
+    if(B&&(i===0||i===8))mBrass(c[2]-12,t,sp*7,.04);
     if(L===0&&bar%2===0&&i===8)mBrass(c[2]-12,t,sp*7,.045)}
   function mTick(){if(!mus||!M.want){if(mg&&ac)mg.gain.setTargetAtTime(0,ac.currentTime,.25);M.name='';return}const a=CX();if(!a)return;
     if(M.name!==M.want){M.name=M.want;M.step=0;M.t=a.currentTime+.08}mg.gain.setTargetAtTime(M.vol*1.15,a.currentTime,.4);
@@ -1276,7 +1332,7 @@ function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'�
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
 /* shown small in the corner of every screen; raise it with every published change */
-const VERSION='v0.47　2026-12-12';$('ver').textContent=VERSION;
+const VERSION='v0.48　2026-12-12';$('ver').textContent=VERSION;
 let aceV=null,aceUp=false;let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
@@ -1537,12 +1593,12 @@ function draw(){
   ctx.translate(cw/2,ch/2);ctx.scale(z,z);ctx.translate(-cam.x,-cam.y);
   ctx.fillStyle=STAGES[STG].bg;ctx.fillRect(0,0,W,H);
   ctx.fillStyle='rgba(79,179,255,.035)';ctx.fillRect(0,0,W/2,H);ctx.fillStyle='rgba(255,106,77,.035)';ctx.fillRect(W/2,0,W/2,H);
-  ctx.lineWidth=1/z;ctx.strokeStyle='rgba(255,255,255,.045)';ctx.beginPath();
+  ctx.lineWidth=1/z;ctx.strokeStyle='rgba(98,245,154,.03)';ctx.beginPath();for(let x=0;x<=W;x+=50){ctx.moveTo(x,0);ctx.lineTo(x,H)}for(let y=0;y<=H;y+=50){ctx.moveTo(0,y);ctx.lineTo(W,y)}if(z>.45)ctx.stroke();ctx.strokeStyle='rgba(98,245,154,.11)';ctx.beginPath();
   for(let x=0;x<=W;x+=200){ctx.moveTo(x,0);ctx.lineTo(x,H)}for(let y=0;y<=H;y+=200){ctx.moveTo(0,y);ctx.lineTo(W,y)}ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.1)';ctx.font='500 '+Math.max(20,13/z)+'px "Chakra Petch",sans-serif';ctx.textBaseline='top';
+  ctx.fillStyle='rgba(98,245,154,.28)';ctx.font='500 '+Math.max(20,13/z)+'px "Chakra Petch",sans-serif';ctx.textBaseline='top';
   for(let x=0;x<W;x+=400)for(let y=0;y<H;y+=400)ctx.fillText(String.fromCharCode(65+x/400)+(y/400+1),x+8,y+6);
   ctx.strokeStyle='rgba(242,179,61,.25)';ctx.setLineDash([24,18]);ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
-  ctx.strokeStyle='#2a3d46';ctx.lineWidth=2/z;ctx.strokeRect(0,0,W,H);
+  ctx.strokeStyle='#62f59a';ctx.lineWidth=2/z;ctx.strokeRect(0,0,W,H);
   drawObs(ctx,STAGES[STG],z);
   ctx.textAlign='center';ctx.textBaseline='middle';
   for(const sh of v.ships){if(!sh||(sh.team!==ME&&fogOn()&&!(sh.alive&&sh.seen)))continue;const mine=sh.team===ME,ks=Math.max(1,.7/z);ctx.save();ctx.translate(sh.x,sh.y);
@@ -2012,10 +2068,27 @@ function overlay3(v){
   for(const b of v.bases){if(!b.alive)continue;const q=P(b.x,170,b.y);if(!q)continue;const tx=(b.team===ME?'自軍 ':'敵 ')+b.name+' '+Math.ceil(b.hp/b.max*100)+'%';
     ctx.fillStyle='rgba(11,18,22,.8)';ctx.fillRect(q[0]-ctx.measureText(tx).width/2-6,q[1]-11,ctx.measureText(tx).width+12,22);ctx.fillStyle=COL[b.team];ctx.fillText(tx,q[0],q[1])}
   for(const nk of v.nk)if(nk&&nk.st===2){const q=P(nk.px,90,nk.py);if(q){ctx.fillStyle=AMBER;ctx.font='700 30px "Chakra Petch",sans-serif';ctx.fillText('核 '+Math.ceil(nk.t),q[0],q[1])}}
+  {/* target boxes: every enemy in sensor range gets brackets, the one nearest the reticle is locked */
+    let best=null,bd=1e9;const L=[];for(const u of v.units){if(!u.alive||u.team===ME||(fog&&!u.seen))continue;const d=hyp(u.x-me.x,u.y-me.y);if(d>1300)continue;const s=P(u.x,(u.z||0)+24,u.y);if(!s)continue;L.push([s,d,u]);const c=hyp(s[0]-cw/2,s[1]-ch/2);if(c<bd&&c<(scoped?160:80)){bd=c;best=u}}
+    ctx.lineWidth=1.6;ctx.font='700 11px "Chakra Petch",sans-serif';
+    for(const [s,d,u] of L){const lk=u===best,rr=clamp(15000/d,9,44)*(u.type==='C'||u.type==='E'?1.5:1)*(scoped?3:1),g=rr*.45;ctx.strokeStyle=lk?AMBER:'rgba(255,106,77,.8)';ctx.beginPath();
+      for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ctx.moveTo(s[0]+sx*rr,s[1]+sy*(rr-g));ctx.lineTo(s[0]+sx*rr,s[1]+sy*rr);ctx.lineTo(s[0]+sx*(rr-g),s[1]+sy*rr)}ctx.stroke();
+      if(lk){ctx.beginPath();ctx.moveTo(s[0],s[1]-rr-9);ctx.lineTo(s[0]+5,s[1]-rr-3);ctx.lineTo(s[0]-5,s[1]-rr-3);ctx.closePath();ctx.fillStyle=AMBER;ctx.fill();ctx.textAlign='left';ctx.fillText('LOCK  '+(d|0)+'m',s[0]+rr+6,s[1]-rr+4);ctx.fillText(u.type==='C'?'CMDR':u.type==='E'?'ACE':(u.T&&u.T.fn)||'',s[0]+rr+6,s[1]-rr+18);ctx.textAlign='center'}}
+    if(best!==lockT){lockT=best;if(best)SND.play('lock')}
+    /* heading tape */
+    const hd=((aimA*180/Math.PI+90)%360+360)%360,y0=isTouch?46:62,hw=Math.min(210,cw*.22);ctx.save();ctx.beginPath();ctx.rect(cw/2-hw,y0-4,hw*2,30);ctx.clip();ctx.strokeStyle='rgba(98,245,154,.85)';ctx.fillStyle='rgba(98,245,154,.95)';ctx.lineWidth=1.2;ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=3;ctx.beginPath();
+    for(let a=Math.floor((hd-50)/5)*5;a<=hd+50;a+=5){const x=cw/2+(a-hd)*hw/45,m=((a%360)+360)%360,big=m%15===0;ctx.moveTo(x,y0);ctx.lineTo(x,y0+(big?9:5));if(m%45===0)ctx.fillText(['N','NE','E','SE','S','SW','W','NW'][m/45],x,y0+19);else if(big)ctx.fillText(String(m).padStart(3,'0'),x,y0+19)}ctx.stroke();ctx.restore();
+    ctx.fillStyle=AMBER;ctx.beginPath();ctx.moveTo(cw/2,y0-1);ctx.lineTo(cw/2-5,y0-8);ctx.lineTo(cw/2+5,y0-8);ctx.closePath();ctx.fill();
+    /* readouts beside the reticle */
+    if(!scoped&&!isTouch){const now=performance.now(),sp=hudP?hyp(me.x-hudP[0],me.y-hudP[1])/Math.max(.001,(now-hudP[2])/1000):0;if(!hudP||now-hudP[2]>120){hudV+=((hudP?sp:0)-hudV)*.5;hudP=[me.x,me.y,now]}
+      ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=3;ctx.fillStyle='rgba(98,245,154,.95)';ctx.font='700 12px "Chakra Petch",sans-serif';ctx.textAlign='right';ctx.fillText('SPD '+String(Math.round(hudV)).padStart(3,'0'),cw/2-64,ch/2-7);ctx.fillText('ALT '+String(Math.round(me.z||0)).padStart(3,'0'),cw/2-64,ch/2+9);
+      ctx.textAlign='left';ctx.fillText('HDG '+String(Math.round(hd)%360).padStart(3,'0'),cw/2+64,ch/2-7);ctx.fillText(best?'TGT '+(hyp(best.x-me.x,best.y-me.y)|0):'TGT ---',cw/2+64,ch/2+9);ctx.textAlign='center';ctx.shadowBlur=0
+      ctx.strokeStyle='rgba(98,245,154,.55)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cw/2-56,ch/2-22);ctx.lineTo(cw/2-50,ch/2-22);ctx.lineTo(cw/2-50,ch/2+22);ctx.lineTo(cw/2-56,ch/2+22);ctx.moveTo(cw/2+56,ch/2-22);ctx.lineTo(cw/2+50,ch/2-22);ctx.lineTo(cw/2+50,ch/2+22);ctx.lineTo(cw/2+56,ch/2+22);ctx.stroke()}}
   const q=scoped?null:[cw/2,ch/2];/* the camera looks straight at the aim point, so the crosshair sits in the centre */
-  if(q){ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=1.8;ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=4;ctx.beginPath();ctx.arc(q[0],q[1],9,0,TAU);ctx.moveTo(q[0]-18,q[1]);ctx.lineTo(q[0]-5,q[1]);ctx.moveTo(q[0]+5,q[1]);ctx.lineTo(q[0]+18,q[1]);ctx.moveTo(q[0],q[1]-18);ctx.lineTo(q[0],q[1]-5);ctx.moveTo(q[0],q[1]+5);ctx.lineTo(q[0],q[1]+18);ctx.stroke();ctx.shadowBlur=0}
+  if(q){ctx.strokeStyle=lockT?AMBER:'rgba(140,255,190,.98)';ctx.lineWidth=1.8;ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=4;ctx.beginPath();ctx.arc(q[0],q[1],9,0,TAU);ctx.moveTo(q[0]-18,q[1]);ctx.lineTo(q[0]-5,q[1]);ctx.moveTo(q[0]+5,q[1]);ctx.lineTo(q[0]+18,q[1]);ctx.moveTo(q[0],q[1]-18);ctx.lineTo(q[0],q[1]-5);ctx.moveTo(q[0],q[1]+5);ctx.lineTo(q[0],q[1]+18);ctx.stroke();ctx.shadowBlur=0}
   if(scoped){const R=Math.min(cw,ch)*.46,x0=cw/2,y0=ch/2;ctx.fillStyle='rgba(0,0,0,.93)';ctx.beginPath();ctx.rect(0,0,cw,ch);ctx.arc(x0,y0,R,0,TAU,true);ctx.fill('evenodd');ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x0,y0,R,0,TAU);ctx.stroke();ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x0-R,y0);ctx.lineTo(x0-14,y0);ctx.moveTo(x0+14,y0);ctx.lineTo(x0+R,y0);ctx.moveTo(x0,y0-R);ctx.lineTo(x0,y0-14);ctx.moveTo(x0,y0+14);ctx.lineTo(x0,y0+R);for(let i=1;i<5;i++){ctx.moveTo(x0-6,y0+i*R/6);ctx.lineTo(x0+6,y0+i*R/6)}ctx.stroke();ctx.fillStyle='rgba(255,60,40,.9)';ctx.beginPath();ctx.arc(x0,y0,2,0,TAU);ctx.fill()}
 }
+let lockT=null,hudP=null,hudV=0;
 let lastF=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-lastF)/1000);lastF=now;const pl=piloting();
