@@ -168,6 +168,7 @@ p.cmp{margin:0 0 6px;font-size:12px;color:var(--amber)}
 .shi{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.shi .nm b{display:block}.shi .nm small{color:var(--mute);font-size:11px;line-height:1.4;display:block}.shi .own{font-size:11px;color:var(--mute);white-space:nowrap}.shi .buys{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.buy.sell{border-color:var(--amber);color:var(--amber)}#vShop{width:min(760px,100%);background:var(--panel);border:1px solid var(--line);padding:16px;gap:10px}
 .hgc{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
 p.lbl{margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--amber);letter-spacing:.08em}
+#ver{position:fixed;left:4px;top:2px;z-index:20;font:10px/1.2 'Chakra Petch',sans-serif;color:var(--mute);opacity:.75;pointer-events:none;letter-spacing:.04em}
 #streak{position:absolute;left:50%;top:24%;transform:translateX(-50%);pointer-events:none;opacity:0;text-align:center;font-family:'Chakra Petch',sans-serif;color:var(--amber);text-shadow:0 0 14px rgba(255,180,60,.75),0 2px 0 #000;white-space:nowrap;z-index:6}
 #streak b{display:block;font-size:76px;line-height:.95;font-style:italic;font-weight:700}
 #streak span{display:block;font-size:19px;font-weight:700;letter-spacing:.28em;margin-top:2px;font-family:'Zen Kaku Gothic New',sans-serif}
@@ -193,6 +194,7 @@ p.lbl{margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--amber);letter
 #clock.low{color:var(--amber)}
 </style>
 <canvas id="mini" width="240" height="144" aria-label="全体図"></canvas>
+<div id="ver" aria-label="バージョン"></div>
 <div id="toast" role="status"></div>
 <button id="bExit" class="btn" type="button">訓練を終了</button>
 <div id="streak" aria-live="polite"><b id="stkN"></b><span id="stkL"></span></div>
@@ -1201,9 +1203,17 @@ const SND=(()=>{let ac=null,out=null,nb=null,on=true,mus=true,mg=null;const last
   const CH=[[45,57,60,64],[41,53,57,60],[48,55,60,64],[43,55,59,62]],
     MEL=[[76,0,0,74,0,72,0,0,74,0,76,0,0,0,79,0],[77,0,0,76,0,72,0,0,69,0,0,0,72,0,0,0],[79,0,0,76,0,72,0,0,74,0,76,0,79,0,0,0],[74,0,0,0,71,0,74,0,79,0,0,78,0,0,74,0],
          [76,0,0,74,0,72,0,0,74,0,76,0,0,0,81,0],[81,0,0,79,0,77,0,0,76,0,0,0,72,0,0,0],[79,0,0,84,0,0,83,0,79,0,0,76,0,0,79,0],[83,0,0,0,0,0,79,0,74,0,0,0,71,0,74,0]],
-    MENU=[[45,57,60,64,71],[41,53,57,60,64],[38,50,53,57,60],[40,52,56,59,62]];
+    HY=[[38,50,53,57,62],[34,46,50,53,58],[41,53,57,60,65],[36,48,52,55,60]],
+    FAN=[[62,0,0,62,0,65,0,0,69,0,0,0,67,0,65,0],[65,0,0,0,62,0,0,0,58,0,0,0,0,0,0,0],[65,0,0,65,0,69,0,0,72,0,0,0,69,0,72,0],[67,0,0,0,0,0,64,0,67,0,0,0,0,0,0,0],
+         [69,0,0,69,0,72,0,0,74,0,0,0,72,0,69,0],[70,0,0,0,69,0,0,0,65,0,0,0,62,0,65,0],[72,0,0,72,0,69,0,0,77,0,0,0,76,0,72,0],[76,0,0,0,0,0,72,0,79,0,0,0,0,0,0,0]];
   function mStep(){const st=M.step,t=M.t;
-    if(M.name==='menu'){const bar=(st>>4)%4,i=st&15,c=MENU[bar];if(i===0)mPad(c.slice(1),t,60/84*4*1.05,.028);if(i%2===0)mNote(c[1+((i>>1)*3)%4]+12,t,.5,'triangle',.05,1800,.5);if(i===0)mNote(c[0],t,1.6,'sine',.12,400);return}
+    if(M.name==='menu'){/* lobby: a march in D minor that builds toward the sortie - steady kick, snare rolls into every fourth bar, brass stabs and a fanfare line */
+      const bar=(st>>4)%8,i=st&15,c=HY[bar%4],sp=60/118/4,roll=bar%4===3;
+      if(i%4===0)mKick(t,.4);if(i===4||i===12||(roll&&i>=8))mNoise(t,roll&&i>=8?.06:.14,roll&&i>=8?.07+.012*(i-8):.15,2000,'bandpass');if(i%2===0)mNoise(t,.03,i%4===2?.06:.03,8000,'highpass');
+      if(i%2===0)mNote(c[0]+(i%4===2?12:0),t,sp*1.7,'sawtooth',.15,620,.5);if(i===0)mPad(c.slice(1,4),t,sp*16,.022);
+      if(i===0||i===3||i===6||i===10)for(const n of c.slice(2))mNote(n,t,sp*1.6,'sawtooth',.03,1900,.6);
+      {const n=FAN[bar][i];if(n){mNote(n,t,sp*2.8,'sawtooth',.07,2400,.5);mNote(n+12,t,sp*2.2,'triangle',.035,3000)}}
+      if(bar===7&&i>=12)mNoise(t,.1,.12,1200+i*350,'bandpass');return}
     /* battle levels: 0 calm (planning, nothing nearby), 1 tension (skirmishes, cruising in the mech), 2 combat, 3 critical (final minute, mech nearly lost, last base) */
     const bar=(st>>4)%16,i=st&15,c=CH[bar%4],solo=bar>=8,sp=60/M.bpm/4;if(i===0)M.lv=M.it;const L=M.lv|0;
     if(L>=1&&(i%4===0||(L>=2&&bar%4===3&&i===14)||(L===3&&i===10)))mKick(t,L===1?.36:.5);
@@ -1216,7 +1226,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,on=true,mus=true,mg=null;const last
     if(L>=1&&bar%8===7&&i>=12)mNoise(t,.09,.13,1400+i*300,'bandpass')}
   function mTick(){if(!mus||!M.want){if(mg&&ac)mg.gain.setTargetAtTime(0,ac.currentTime,.25);M.name='';return}const a=CX();if(!a)return;
     if(M.name!==M.want){M.name=M.want;M.step=0;M.t=a.currentTime+.08}mg.gain.setTargetAtTime(M.vol*(M.name==='menu'?.9:1),a.currentTime,.4);
-    M.bpm=M.name==='menu'?84:(M.lv|0)===3?146:(M.lv|0)===0?120:132;const sp=60/M.bpm/4;if(M.t<a.currentTime-.3)M.t=a.currentTime+.05;let n=0;
+    M.bpm=M.name==='menu'?118:(M.lv|0)===3?146:(M.lv|0)===0?120:132;const sp=60/M.bpm/4;if(M.t<a.currentTime-.3)M.t=a.currentTime+.05;let n=0;
     while(M.t<a.currentTime+.22&&n++<24){try{mStep()}catch(e){}M.t+=sp;M.step++}}
   setInterval(mTick,60);
   return{play(n,a,b){try{if(P[n])P[n](a,b)}catch(e){}},unlock(){CX()},get on(){return on},get musOn(){return mus},
@@ -1228,6 +1238,8 @@ addEventListener('pointerdown',()=>SND.unlock(),true);addEventListener('keydown'
 function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'オン':'オフ');const m=$('bBgm');if(m)m.textContent='BGM：'+(SND.musOn?'オン':'オフ')}
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
+/* shown small in the corner of every screen; raise it with every published change */
+const VERSION='v0.45　2026-12-12';$('ver').textContent=VERSION;
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
