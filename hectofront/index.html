@@ -98,7 +98,7 @@ body.v3 #cv,body.v3 #gl{cursor:none}
   <button class="act" id="aPath"><b>経路指定</b><small id="pathS">Ctrl＋クリックで経由地点</small></button>
   <button class="act" id="aArt"><b>砲撃支援</b><small><span class="k">F ／ </span>150 CP</small></button>
   <button class="act" id="aRep"><b>補給艦 要請</b><small id="shipS"><span class="k">G ／ </span>250 CP</small></button>
-  <button class="act" id="aAce"><b>エース機 要請</b><small id="aceS"><span class="k">C ／ </span>250 CP</small></button>
+  <button class="act" id="aAce"><b>エース機「ヴァルガ」</b><small id="aceS"><span class="k">C ／ </span>250 CP</small></button>
   <button class="act" id="aNuke"><b>戦術核</b><small id="nkS"><span class="k">T ／ </span>800 CP</small></button>
   <button class="act" id="aMor" hidden><b>迫撃砲（指揮官機）</b><small id="morS"><span class="k">V ／ </span>地点を指定</small></button>
   <button class="act go" id="aDep"><b>指揮官機で出撃</b><small id="depS">CP不要</small></button>
@@ -265,6 +265,13 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
 .chip{padding:5px 9px;background:#18262d;border:1px solid var(--line);font-size:12px;font-weight:700}
 .chip.on{border-color:var(--amber);color:var(--amber)}.chip.lock{color:var(--mute);border-style:dashed}
 #edDetail p{margin:0;font-size:12px;color:#c5d2d6}
+.cgs{margin:6px 0 2px;font-size:12px;color:var(--mute)}.cgs b{color:var(--amber);font-size:14px}
+.cg{border:1px solid var(--line);margin-top:6px}.cgh{display:flex;align-items:center;gap:10px;padding:5px 8px;background:#18262d}.cgh b{font-size:14px}.cgh span{font-family:'Chakra Petch',sans-serif;color:var(--amber);font-weight:700}
+.cgh label,.cgh em{margin-left:auto;font-size:11px;color:var(--mute);font-style:normal}.cgh select{padding:3px 5px;background:#0e171b;border:1px solid var(--line);font-size:12px;max-width:150px}
+.cr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 8px;border-top:1px solid var(--line)}.cr.on{background:rgba(242,179,61,.07)}.cr.on .fn{color:var(--amber)}
+.cr .fn{font-weight:700;font-size:13px;line-height:1.25}.cr .fn small{display:block;font-weight:400;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .rem{font-size:11px;color:var(--mute);white-space:nowrap}.cr .rem.z{opacity:.5}.cr .stp button:disabled{opacity:.3}.cr .stp .mx{width:auto;padding:0 7px;font-size:11px;margin-left:4px}
+.cgn{margin:0;padding:6px 8px;font-size:11px;color:var(--mute);border-top:1px solid var(--line)}
 .er2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
 .er2 .nm{line-height:1.3}
 .er2 .nm b{display:block}.er2 .nm small{color:var(--mute);font-size:11px}
@@ -334,7 +341,7 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
         <dt>1〜5 ／ 6</dt><dd>小隊を選ぶ ／ 全隊を選ぶ</dd>
         <dt>クリック</dt><dd>選んだ小隊をその地点へ向かわせる</dd>
         <dt>Q ／ E</dt><dd>攻撃前進 ／ 強行移動の切り替え</dd>
-        <dt>N ／ B</dt><dd>効果音 ／ BGM のオン・オフ</dd><dt>C</dt><dd>エース機の要請（250 CP）。強力なCPU機が指定地点へ進撃する。出撃中にもう一度指定すると目標を変えられる</dd><dt>F ／ G</dt><dd>砲撃支援 ／ 補給艦の要請（押してから地点をクリック）。補給艦の近くでは弾薬が回復し、撃破された小隊機は補給艦からも再出撃する。拠点は対空砲を備え、砲撃支援を受けつけない。拠点は修理できない</dd>
+        <dt>N ／ B</dt><dd>効果音 ／ BGM のオン・オフ</dd><dt>C</dt><dd>エース機「ヴァルガ」の要請（250 CP）。各軍に1機だけの専用機が指定地点へ進撃する。出撃中にもう一度指定すると目標を変えられる</dd><dt>F ／ G</dt><dd>砲撃支援 ／ 補給艦の要請（押してから地点をクリック）。補給艦の近くでは弾薬が回復し、撃破された小隊機は補給艦からも再出撃する。拠点は対空砲を備え、砲撃支援を受けつけない。拠点は修理できない</dd>
         <dt>T</dt><dd>戦術核（800 CP）。搬送機が指定地点まで運び、設置3秒・起動10秒で起爆。半径内の機体と拠点を敵味方問わず破壊。搬送機が設置前に撃破されると失われる</dd>
         <dt>R</dt><dd>指揮官機で出撃（CP不要。撃破されると45秒は再出撃できない）。型と強化は格納庫の「指揮官機」で決め、型は対戦中も「出撃機体の型を変更」で変えられる</dd>
         <dt>WASD</dt><dd>視点移動、出撃中は機体の移動</dd>
@@ -358,7 +365,7 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
       <div class="st" id="edStats"></div>
     </div>
     <div id="edDetail"></div>
-    <div class="hgc"><div class="edh"><h2>出撃編成</h2><span id="hgN"></span></div><p class="bmh">戦場に持ち込む小隊を組みます。小隊ごとに機体と武器を選べます。出撃する拠点の配置はブリーフィングで変えられます。</p><div class="tabs" id="hgTabs"></div><div id="hgRows"></div><div class="row"><button class="btn" id="edCopy2" data-copy="1" type="button">この小隊の構成を全小隊にそろえる</button></div></div>
+    <div class="hgc"><div class="edh"><h2>出撃編成</h2><span id="hgN"></span></div><p class="bmh">小隊を選び、保有している機体を「＋」で入れます。同じタイプの別の機体を混ぜてもかまいません。全体で50機まで。武器はタイプごとに小隊単位で選びます。出撃する拠点の配置はブリーフィングで変えられます。</p><div class="tabs" id="hgTabs"></div><div id="hgRows"></div><div class="row"><button class="btn" id="edCopy2" data-copy="1" type="button">この小隊の構成を全小隊にそろえる</button><button class="btn" data-clr="1" type="button">この小隊を空にする</button></div></div>
     <p id="edMsg">資金は対戦のあとに支給されます。勝利ボーナスのほか、勝敗に関係なく敵機の撃破、敵拠点の破壊と損害に応じて増えます。買った機体は下の「出撃編成」かブリーフィングで小隊に配置します。</p>
     <p id="edStore"></p>
   </div>
@@ -438,12 +445,12 @@ const TY={
   L:{n:'狙撃',hp:70,spd:80,rng:560,keep:500,rof:.15,dmg:4.5,ps:0,bm:.5,r:10,sp:0,ammo:300},
   C:{n:'指揮官機',hp:650,spd:150,rng:520,keep:380,rof:.15,dmg:13,ps:950,bm:1.5,r:15,sp:0,spr:.03,ammo:240,ammo2:4},
   N:{n:'搬送機',hp:400,spd:85,rng:0,keep:0,r:14,sp:0},
-  E:{n:'エース機',hp:2800,spd:150,rng:480,keep:300,rof:.11,dmg:16,ps:950,bm:.4,r:15,sp:0,spr:.04,ammo:99999,rk:4,ammo2:9999,sight:650},
+  E:{n:'ヴァルガ',hp:5200,spd:168,rng:540,keep:300,rof:.1,dmg:24,ps:1050,bm:.4,r:16,sp:0,spr:.03,ammo:99999,rk:5,ammo2:9999,sight:750},/* the ace: a one-off machine, one per side */
   R:{ps:480,rng:420,r:13,sp:45,dmg:32,bm:3},
   B:{ps:800,rng:460,r:0,sp:0}
 };
 const SIGHT={A:420,H:450,P:450,M:380,S:620,L:600,C:600,N:400},RADAR=480,BRADAR=520;
-const SQN='ABCDE',TORD='AHSLPM',BASEC={A:30,H:40,P:35,M:45,S:40,L:40},UPT={A:'A',H:'H',P:'P',M:'M',S:'S',L:'S'},BUDGET=2000,MAXU=50,MAXSQ=15;
+const SQN='ABCDE',TORD='AHSLPM',BASEC={A:30,H:40,P:35,M:45,S:40,L:40},UPT={A:'A',H:'H',P:'P',M:'M',S:'S',L:'S'},BUDGET=2000,MAXU=50,MAXSQ=50;
 const WPN={
   A:[{wn:'マシンガン',wd:'標準の連射火器',c:0},{wn:'ショットガン',wd:'射程は短いが5発を同時に撃つ',p:800,ammo:30,rng:180,rof:1,dmg:6,pel:5,spr:.4},{wn:'バズーカ',wd:'爆風で巻き込み、拠点に強い',p:1500,ammo:10,rng:300,keep:200,rof:2.4,dmg:26,sp:45,bm:2.5,ps:480,spr:.05}],
   H:[{wn:'連射砲＋ロケット',wd:'連射砲に加え約5秒ごとにロケット2発',c:0,rk:5,ammo2:8},{wn:'ガトリング',wd:'射程は少し短いが弾幕が厚い。ロケットなし',p:1200,ammo:420,rof:.12,dmg:6.2,rng:360,keep:300,spr:.15},{wn:'ロケットランチャー',wd:'連射砲は遅いがロケットを約2.5秒ごとに撃つ',p:1200,rof:.6,rk:2.5,ammo:110,ammo2:16}],
@@ -451,19 +458,28 @@ const WPN={
   M:[{wn:'迫撃砲',wd:'射程950。近距離260以内は撃てない',c:0},{wn:'長距離砲',wd:'射程1250で威力も高いが装填が遅い。420以内は撃てない',p:1800,ammo:8,rng:1250,keep:1050,min:420,dmg:80,sp:95,rof:8}],
   S:[{wn:'単発型ライフル',wd:'高威力の一撃。動く敵には外しやすい',c:0},{wn:'照射型ビーム',wd:'低威力のビームを当て続ける。射程は少し短い',c:0,beam:1,rng:560,keep:500,rof:.15,dmg:4.5,ps:0,bm:.5,spr:0,ammo:300}],
   L:[{wn:'照射型ビーム',wd:'低威力のビームを当て続ける',c:0}]};/* L is the in-battle form of a sniper carrying the beam; loadouts only use S */
-function defLd(){const sq=[];for(let s=0;s<5;s++)sq.push({A:[4,0],H:[2,0],P:[1,0],M:[1,0],S:[2,s&1],L:[0,0]});return{sq,up:{A:[0,0],H:[0,0],P:[0,0],M:[0,0],S:[0,0]},cmd:[0,0],pos:[1,1,0,2,2]}}
+function defLd(){const sq=[];for(let s=0;s<5;s++)sq.push({A:[4,0],H:[2,0],P:[1,0],M:[1,0],S:[2,s&1],L:[0,0]});return normLd({sq,up:{A:[0,0],H:[0,0],P:[0,0],M:[0,0],S:[0,0]},cmd:[0,0],pos:[1,1,0,2,2]})}
 /* pos[q] = own base (0 本部, 1 北拠点, 2 南拠点) squad q starts at; squads sharing a base line up side by side */
 function sqSlots(pos){const out=[],cnt=[0,0,0],at=[0,0,0];for(let q=0;q<5;q++)cnt[pos[q]]++;for(let q=0;q<5;q++){const b=pos[q],n=cnt[b],j=at[b]++;out.push([b,n===2?(j?90:-90):(j-(n-1)/2)*120])}return out}
 function sqCount(q){let n=0;for(const t of TORD)n+=q[t][0];return n}
+/* a squad entry is [count, weapon, (old single frame), per-frame counts]; normLd fills the per-frame counts and keeps count = their sum */
+function normLd(ld){for(const q of ld.sq)for(const t of TORD){if(!Array.isArray(q[t]))q[t]=[0,0,0];const e=q[t],n=FR[t].length;if(Array.isArray(e[3]))e[3]=e[3].slice(0,n).map(x=>Math.max(0,x|0));if(!Array.isArray(e[3])){const a=new Array(n).fill(0);a[FR[t][e[2]|0]?e[2]|0:0]=e[0]|0;e[3]=a}while(e[3].length<n)e[3].push(0);e[0]=e[3].reduce((x,y)=>x+y,0);e[2]=0}return ld}
 function ldCount(ld){let n=0;for(const q of ld.sq)n+=sqCount(q);return n}
 function ldOk(ld){const n=ldCount(ld);return n>=1&&n<=MAXU&&ld.sq.every(q=>sqCount(q)<=MAXSQ)}
-function encLd(ld){let s='';for(const q of ld.sq)for(const t of TORD)s+=q[t][0].toString(36)+q[t][1];for(const t of 'AHPMS')s+=''+ld.up[t][0]+ld.up[t][1];const c=ld.cmd||[0,0];s+=c[0]+''+c[1]+(ld.pos||[1,1,0,2,2]).join('');for(const q of ld.sq)for(const t of 'AHSPM')s+=q[t][2]|0;return s}
-function decLd(s){try{if(typeof s!=='string'||(s.length!==70&&s.length!==72&&s.length!==77&&s.length!==102))return null;const ld=defLd();let i=0;
-  for(const q of ld.sq)for(const t of TORD){const n=parseInt(s[i],36),w=+s[i+1];i+=2;if(!(n>=0&&n<=MAXSQ)||!WPN[t][w])return null;q[t]=[n,w]}
-  for(const q of ld.sq)if(q.L[0]>0){q.S=[Math.min(MAXSQ,q.S[0]+q.L[0]),q.L[0]>q.S[0]?1:q.S[1],0];q.L=[0,0]}/* older loadouts listed beam snipers separately */
+const LDC='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function encLd(ld){normLd(ld);{let s='~';for(const q of ld.sq)for(const t of 'AHSPM'){s+=q[t][1];for(let f=0;f<4;f++)s+=LDC[Math.min(61,q[t][3][f]|0)]}for(const t of 'AHPMS')s+=''+ld.up[t][0]+ld.up[t][1];const c=ld.cmd||[0,0];return s+c[0]+c[1]+(ld.pos||[1,1,0,2,2]).join('')}
+  let s='';for(const q of ld.sq)for(const t of TORD)s+=q[t][0].toString(36)+q[t][1];for(const t of 'AHPMS')s+=''+ld.up[t][0]+ld.up[t][1];const c=ld.cmd||[0,0];s+=c[0]+''+c[1]+(ld.pos||[1,1,0,2,2]).join('');for(const q of ld.sq)for(const t of 'AHSPM')s+=q[t][2]|0;return s}
+function decLd(s){try{if(typeof s==='string'&&s[0]==='~'){if(s.length!==143)return null;const ld=defLd();let i=1;
+    for(const q of ld.sq){for(const t of 'AHSPM'){const w=+s[i++],fc=[];if(!WPN[t][w])return null;for(let f=0;f<4;f++){const n=LDC.indexOf(s[i++]);if(n<0||n>MAXU)return null;if(f<FR[t].length)fc.push(n);else if(n)return null}q[t]=[0,w,0,fc]}q.L=[0,0,0,FR.L.map(()=>0)]}
+    for(const t of 'AHPMS'){const a=+s[i],b=+s[i+1];i+=2;if(!(a>=0&&a<=3&&b>=0&&b<=3))return null;ld.up[t]=[a,b]}
+    {const a=+s[i],b=+s[i+1];i+=2;if(!(a>=0&&a<=3&&b>=0&&b<=3))return null;ld.cmd=[a,b]}for(let q=0;q<5;q++){const b=+s[i++];if(!(b>=0&&b<=2))return null;ld.pos[q]=b}
+    normLd(ld);return ldOk(ld)?ld:null}
+  if(typeof s!=='string'||(s.length!==70&&s.length!==72&&s.length!==77&&s.length!==102))return null;const ld=defLd();let i=0;
+  for(const q of ld.sq)for(const t of TORD){const n=parseInt(s[i],36),w=+s[i+1];i+=2;if(!(n>=0&&n<=15)||!WPN[t][w])return null;q[t]=[n,w]}
+  for(const q of ld.sq)if(q.L[0]>0){q.S=[Math.min(15,q.S[0]+q.L[0]),q.L[0]>q.S[0]?1:q.S[1],0];q.L=[0,0]}/* older loadouts listed beam snipers separately */
   for(const t of 'AHPMS'){const a=+s[i],b=+s[i+1];i+=2;if(!(a>=0&&a<=3&&b>=0&&b<=3))return null;ld.up[t]=[a,b]}if(s.length>=72){const a=+s[70],b=+s[71];if(!(a>=0&&a<=3&&b>=0&&b<=3))return null;ld.cmd=[a,b]}
   if(s.length>=77)for(let q=0;q<5;q++){const b=+s[72+q];if(!(b>=0&&b<=2))return null;ld.pos[q]=b}
-  if(s.length===102){let j=77;for(const q of ld.sq)for(const t of 'AHSPM'){const f=+s[j++];if(!FR[t][f])return null;q[t][2]=f}}return ldOk(ld)?ld:null}catch(e){return null}}
+  if(s.length===102){let j=77;for(const q of ld.sq)for(const t of 'AHSPM'){const f=+s[j++];if(!FR[t][f])return null;q[t][2]=f}}normLd(ld);return ldOk(ld)?ld:null}catch(e){return null}}
 /* Frames: several machines per type, each with its own balance of armour, speed, firepower, range and sensors (multipliers on the type's base). p = price of one unit, sc = model size. */
 const FR={
   A:[{fn:'ブレイザ',fd:'標準機。癖がなく扱いやすい',hp:1,spd:1,um:1,rng:1,si:1,p:300,sc:1},{fn:'ガルドン',fd:'重装甲。足は遅いが前線で粘る',hp:1.4,spd:.84,um:1,rng:.95,si:.95,p:420,sc:1.12},{fn:'フェズ',fd:'高機動。装甲は薄いが回り込みが速い',hp:.78,spd:1.22,um:1.05,rng:1,si:1.05,p:380,sc:.9},
@@ -563,7 +579,7 @@ function newGame(ai,remote,lds,stage,train){setStage(stage>=0&&stage<STAGES.leng
   for(let t=0;t<2;t++)for(const b of BASEDEF)S.bases.push({x:t?W-b[0]:b[0],y:b[1],hp:b[2],max:b[2],team:t,alive:true,name:b[3],cd:Math.random(),shot:0,a:0});
   for(let t=0;t<2;t++){const dir=t?-1:1,sl=sqSlots(S.ld[t].pos||[1,1,0,2,2]);
     for(let s=0;s<5;s++){const b=S.bases[t*3+sl[s][0]];S.orders[t][s]={x:b.x+dir*190,y:clamp(b.y+sl[s][1],60,H-60),m:0}}
-    const ld=S.ld[t],spec=[];for(let q=0;q<5;q++){let k=0;for(const ty of TORD){const w=ld.sq[q][ty][1],bt=ty==='S'&&w===1?'L':ty;for(let j=0;j<ld.sq[q][ty][0]&&spec.length<50;j++)spec.push({type:bt,T:mkT(ld,ty,w,ld.sq[q][ty][2]),sq:q,k:k++})}}
+    const ld=S.ld[t],spec=[];for(let q=0;q<5;q++){let k=0;for(const ty of TORD){const e=ld.sq[q][ty],w=e[1],bt=ty==='S'&&w===1?'L':ty,fc=e[3]||[e[0]];for(let f=0;f<fc.length;f++){if(!fc[f])continue;const T=mkT(ld,ty,w,f);for(let j=0;j<fc[f]&&spec.length<50;j++)spec.push({type:bt,T,sq:q,k:k++})}}}
     for(let i=0;i<NPT;i++){const sp=i<50?(spec[i]||{type:'A',T:TY.A,sq:-2,k:0}):i===50?{type:'C',T:cmdT('H',ld,0),sq:-1,k:0}:i===51?{type:'N',T:TY.N,sq:-1,k:0}:{type:'E',T:TY.E,sq:-1,k:0},o=S.orders[t][sp.sq<0?2:sp.sq],f=formOff(sp.k,dir);
       S.units.push({z:0,vz:0,jf:100,jw:0,slT:0,i:t*NPT+i,team:t,type:sp.type,T:sp.T,sq:sp.sq,k:sp.k,max:sp.T.hp,hp:sp.T.hp,alive:sp.sq>=0,x:o.x+f[0],y:o.y+f[1],a:t?Math.PI:0,cd:Math.random()*2,tg:null,tb:null,resp:0,shot:0,alt:0,cd2:Math.random()*3,beamT:0,healT:0,rb:false,sb:false,seen:false,vx:0,vy:0,cd3:0});rearmFull(S.units[S.units.length-1])}
     S.cm.push({life:0,cd:0,gcd:0,boost:100,inp:null,gSeen:0,gInit:false,kind:'H',wv:0,fv:0,ml:0,pk:0,pkn:0,pkT:-1e9});
@@ -627,7 +643,7 @@ function aiUnit(S,u,T){
   if(u.jw>0&&u.jf>0){u.z=Math.min(u.jw+8,u.z+120*DT);u.jf-=32*DT}else{if(u.z>0)u.z=Math.max(0,u.z-170*DT);else if(u.jf<100)u.jf=Math.min(100,u.jf+14*DT)}
   if(l>0){const sp=T.spd*slowAt(u.x,u.y)*DT;u.x+=mx/l*sp;u.y+=my/l*sp;pushOut(u,S.bases);if(!tg)u.a=Math.atan2(my,mx)}
   if(tg){u.a=Math.atan2(tg.y-u.y,tg.x-u.x);
-    if(u.type==='A'&&u.tg&&dT<36){if(u.cd2<=0){u.cd2=.8;u.alt^=1;u.slT=.24;FXH.boom((u.x+tg.x)/2,(u.y+tg.y)/2,12);hitUnit(S,tg,18,u.team,u.x,u.y)}}
+    if((u.type==='A'||u.type==='E')&&u.tg&&dT<(u.type==='E'?54:36)){if(u.cd2<=0){u.cd2=.8;u.alt^=1;u.slT=.24;FXH.boom((u.x+tg.x)/2,(u.y+tg.y)/2,12);hitUnit(S,tg,u.type==='E'?90:18,u.team,u.x,u.y)}}
     else if(inR&&u.cd<=0&&u.am>0){u.am--;
       if(u.type==='M'){mortar(S,u,T,tg);u.cd=T.rof*(.85+Math.random()*.3);u.shot=(u.shot+1)&3}
       else if(u.type==='L'){u.cd=T.rof;u.beamT=.25;u.shot=(u.shot+1)&3;if(u.tg)hitUnit(S,tg,T.dmg,u.team,u.x,u.y);else hitBase(S,tg,T.dmg*T.bm,u.team)}
@@ -987,19 +1003,19 @@ $('bAgain').onclick=()=>{rollStage();if(mode==='solo')startPlay('solo',[false,tr
 /* ---------- hangar: funds, purchases, squad editor ---------- */
 const MP=t=>BASEC[t]*10,UPP=[1500,3000,5000],fmt=n=>Math.round(n).toLocaleString('ja-JP');
 const HT='AHSPM',TLBL={A:'強襲',H:'重撃',S:'狙撃',L:'狙撃',P:'支援',M:'砲撃'},ULBL={A:'強襲',H:'重撃',P:'支援',M:'砲撃',S:'狙撃'};
-function startLd(){const ld=defLd(),n={A:[3,3,3,3,2],H:[1,1,1,1,2],P:[1,1,1,0,0],M:[1,0,1,0,0],S:[0,1,0,2,2],L:[0,0,0,0,0]};for(let q=0;q<5;q++)for(const t of TORD)ld.sq[q][t]=[n[t][q],0];ld.sq[4].S[1]=1;return ld}
-function aiLd(n){const ld=defLd(),pat='AHAPASHMAL';for(let q=0;q<5;q++){for(const t of TORD)ld.sq[q][t]=[0,0];const k=Math.min(MAXSQ,(n/5|0)+(q<n%5?1:0));for(let j=0;j<k;j++)ld.sq[q][j<10?pat[j]:'A'][0]++;for(const t of 'AHSPM')ld.sq[q][t][2]=(q+t.charCodeAt(0))%3}return ld}
+function startLd(){const ld=defLd(),n={A:[3,3,3,3,2],H:[1,1,1,1,2],P:[1,1,1,0,0],M:[1,0,1,0,0],S:[0,1,0,2,2],L:[0,0,0,0,0]};for(let q=0;q<5;q++)for(const t of TORD)ld.sq[q][t]=[n[t][q],0];ld.sq[4].S[1]=1;return normLd(ld)}
+function aiLd(n){const ld=defLd(),pat='AHAPASHMAL';for(let q=0;q<5;q++){for(const t of TORD)ld.sq[q][t]=[0,0];const k=Math.min(MAXSQ,(n/5|0)+(q<n%5?1:0));for(let j=0;j<k;j++)ld.sq[q][j<10?pat[j]:'A'][0]++;for(const t of 'AHSPM')ld.sq[q][t][2]=(q+t.charCodeAt(0))%3}return normLd(ld)}
 let save={v:1,rev:0,funds:1000,own:{A:[14,0,0],H:[6,0,0],P:[3,0,0],M:[2,0,0],S:[5,0,0],L:[0,0,0]},wp:{A:1,H:1,P:1,M:1,S:3,L:1},up:{A:[0,0],H:[0,0],P:[0,0],M:[0,0],S:[0,0]},cmd:{kind:'H',up:[0,0],w:{A:0,H:0,P:0,M:0,S:0},wp:{A:1,H:1,P:1,M:1,S:1},f:{A:0,H:0,P:0,M:0,S:0}},ld:'',games:0,wins:0};
 for(const t of TORD)while(save.own[t].length<FR[t].length)save.own[t].push(0);
 let edF=0;let curKind='H',myLd=startLd(),edSq=0,store='local',dbDoc=null,saving=false,dirty=false;
-const usedOf=(ld,t,v)=>ld.sq.reduce((a,q)=>a+(v===undefined||(q[t][2]|0)===v?q[t][0]:0),0),ownAll=t=>save.own[t].reduce((a,b)=>a+b,0),fOf=q=>q[2]|0;
+const usedOf=(ld,t,v)=>ld.sq.reduce((a,q)=>a+(v===undefined?q[t][0]:(q[t][3]?q[t][3][v]|0:0)),0),ownAll=t=>save.own[t].reduce((a,b)=>a+b,0),fOf=q=>q[2]|0;
 function normSave(o){try{if(!o||typeof o!=='object')return null;const iv=(x,lo,hi)=>Number.isFinite(+x)?clamp(Math.floor(+x),lo,hi):lo;
   const n={v:1,rev:iv(o.rev,0,1e9),funds:iv(o.funds,0,1e9),own:{},wp:{},up:{},ld:typeof o.ld==='string'?o.ld:'',games:iv(o.games,0,1e9),wins:iv(o.wins,0,1e9)};
   for(const t of TORD){const ow=o.own&&o.own[t];n.own[t]=FR[t].map((_,i)=>Array.isArray(ow)?iv(ow[i],0,MAXU):i?0:iv(ow,0,MAXU));n.wp[t]=iv(o.wp&&o.wp[t],1,7)|1}
   for(const t of 'AHPMS'){const u=o.up&&o.up[t];n.up[t]=[iv(u&&u[0],0,3),iv(u&&u[1],0,3)]}const cq=o.cmd||{};n.cmd={kind:CK[cq.kind]?cq.kind:'H',up:[iv(cq.up&&cq.up[0],0,3),iv(cq.up&&cq.up[1],0,3)],w:{},wp:{}};
   for(const k of CKS){n.cmd.wp[k]=iv(cq.wp&&cq.wp[k],1,7)|1;const w=iv(cq.w&&cq.w[k],0,2);n.cmd.w[k]=CW[k][w]&&(n.cmd.wp[k]>>w&1)?w:0}
   n.own.S[0]=Math.min(MAXU,n.own.S[0]+n.own.L[0]);n.own.L=FR.L.map(()=>0);n.wp.S|=3;n.cmd.f={};for(const k of CKS){const f=iv(cq.f&&cq.f[k],0,FR[k].length-1);n.cmd.f[k]=n.own[k][f]>0?f:0}/* beam snipers used to be a separate type */return n}catch(e){return null}}
-function clampLd(ld){let cut=false;for(const t of TORD)for(let v=0;v<FR[t].length;v++){let over=usedOf(ld,t,v)-save.own[t][v];for(let q=4;q>=0&&over>0;q--){if(fOf(ld.sq[q][t])!==v)continue;const d=Math.min(over,ld.sq[q][t][0]);ld.sq[q][t][0]-=d;over-=d;cut=true}
+function clampLd(ld){normLd(ld);let cut=false;for(const t of TORD)for(let v=0;v<FR[t].length;v++){let over=usedOf(ld,t,v)-save.own[t][v];for(let q=4;q>=0&&over>0;q--){const e=ld.sq[q][t],d=Math.min(over,e[3][v]);if(!d)continue;e[3][v]-=d;e[0]-=d;over-=d;cut=true}
   for(const q of ld.sq)if(!(save.wp[t]>>q[t][1]&1))q[t][1]=0}return cut}
 function applySave(o){save=o;const ld=decLd(o.ld)||startLd();ld.up=JSON.parse(JSON.stringify(save.up));ld.cmd=save.cmd.up.slice();clampLd(ld);myLd=ld;curKind=save.cmd.kind}
 function storeMsg(){$('edStore').textContent=store==='db'?'資金と機体はあなたのアカウントに保存されます。':'資金と機体はこのブラウザに保存されます。ブラウザのデータを消すと失われます。'}
@@ -1064,14 +1080,18 @@ function hangarRender(){
   $('edDetail').innerHTML=h+'</div>';storeMsg();
 }
 /* squad composition editor; drawn in the hangar (prefix hg) and in the briefing (prefix ed) */
-function compRender(px){const n=ldCount(myLd),sq=myLd.sq[edSq],N=$(px+'N'),Tb=$(px+'Tabs'),R=$(px+'Rows');if(!N||!Tb||!R)return;
-  N.innerHTML='配置 <b>'+n+'</b>/'+MAXU;N.className=n>MAXU||n<1?'over':'';
-  let h='';for(let q=0;q<5;q++)h+='<button type="button" data-sq="'+q+'" class="'+(q===edSq?'on':'')+'">'+SQN[q]+'<small>'+sqCount(myLd.sq[q])+'機</small></button>';Tb.innerHTML=h;
-  h='';for(const y of HT){const e=sq[y],W=WPN[y],ow=[],f=fOf(e);for(let i=0;i<W.length;i++)if(save.wp[y]>>i&1)ow.push(i);
-    h+='<div class="er2"><div class="nm"><b>'+TLBL[y]+'</b></div><div class="own">未配置 '+(save.own[y][f]-usedOf(myLd,y,f))+'</div><div class="stp"><button type="button" data-t="'+y+'" data-d="-1" aria-label="'+TLBL[y]+'を減らす">−</button><span>'+e[0]+'</span><button type="button" data-t="'+y+'" data-d="1" aria-label="'+TLBL[y]+'を増やす">＋</button></div><div class="sel2">';
-    h+='<select data-v="'+y+'" aria-label="'+TLBL[y]+'の機体">';for(let i=0;i<FR[y].length;i++)if(save.own[y][i]>0||i===f)h+='<option value="'+i+'"'+(i===f?' selected':'')+'>'+FR[y][i].fn+'（保有'+save.own[y][i]+'）</option>';h+='</select>';
-    if(ow.length>1){h+='<select data-w="'+y+'" aria-label="'+TLBL[y]+'の武器">';for(const i of ow)h+='<option value="'+i+'"'+(i===e[1]?' selected':'')+'>'+W[i].wn+'</option>';h+='</select>'}
-    h+='</div></div>'}
+function compRender(px){normLd(myLd);const n=ldCount(myLd),sq=myLd.sq[edSq],N=$(px+'N'),Tb=$(px+'Tabs'),R=$(px+'Rows');if(!N||!Tb||!R)return;
+  N.innerHTML='出撃 <b>'+n+'</b>/'+MAXU+' 機';N.className=n>MAXU||n<1?'over':'';
+  let h='';for(let q=0;q<5;q++){const c=sqCount(myLd.sq[q]);h+='<button type="button" data-sq="'+q+'" class="'+(q===edSq?'on':'')+'">'+SQN[q]+'小隊<small>'+c+'機</small></button>'}Tb.innerHTML=h;
+  /* one block per type; inside it one line per machine the player owns, with how many are still free */
+  h='<p class="cgs"><b>'+SQN[edSq]+'小隊</b>　'+sqCount(sq)+'機　'+HT.split('').filter(y=>sq[y][0]).map(y=>TLBL[y]+sq[y][0]).join('・')+'</p>';
+  for(const y of HT){const e=sq[y],W=WPN[y],ow=[];for(let i=0;i<W.length;i++)if(save.wp[y]>>i&1)ow.push(i);
+    h+='<div class="cg"><div class="cgh"><b>'+TLBL[y]+'</b><span>'+e[0]+'機</span>';
+    if(ow.length>1){h+='<label>武器 <select data-w="'+y+'" aria-label="'+TLBL[y]+'の武器">';for(const i of ow)h+='<option value="'+i+'"'+(i===e[1]?' selected':'')+'>'+W[i].wn+'</option>';h+='</select></label>'}else h+='<em>'+W[e[1]].wn+'</em>';
+    h+='</div>';let any=false;
+    for(let f=0;f<FR[y].length;f++){const own=save.own[y][f],inq=e[3][f]|0;if(!own&&!inq)continue;any=true;const free=own-usedOf(myLd,y,f);
+      h+='<div class="cr'+(inq?' on':'')+'"><span class="fn">'+FR[y][f].fn+'<small>'+FR[y][f].fd.split('。')[0]+'</small></span><span class="rem'+(free?'':' z')+'">残り '+free+'/'+own+'</span><div class="stp"><button type="button" data-t="'+y+'" data-f="'+f+'" data-d="-1" aria-label="'+FR[y][f].fn+'を減らす"'+(inq?'':' disabled')+'>−</button><span>'+inq+'</span><button type="button" data-t="'+y+'" data-f="'+f+'" data-d="1" aria-label="'+FR[y][f].fn+'を増やす"'+(free>0&&n<MAXU?'':' disabled')+'>＋</button><button type="button" class="mx" data-t="'+y+'" data-f="'+f+'" data-d="99" aria-label="'+FR[y][f].fn+'を残り全部入れる"'+(free>0&&n<MAXU?'':' disabled')+'>全部</button></div></div>'}
+    if(!any)h+='<p class="cgn">保有機がありません（ショップで購入）</p>';h+='</div>'}
   R.innerHTML=h}
 let shTab='A';
 function shopRender(){if(screen!=='shop')return;$('shC').innerHTML='資金 <b>'+fmt(save.funds)+'</b>';const t=shTab,pc=(x,ok)=>'<button type="button" class="buy'+(ok?'':' no')+'" ';
@@ -1116,8 +1136,8 @@ const edClick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.data
   if(d.shop){shTab=d.shop;openShop('hangar');return}
   if(d.st){shTab=d.st;edRender();return}
   if(d.wv!==undefined){edW=+d.wv;edRender();return}
-  if(d.t){const q=myLd.sq[edSq][d.t],nv=q[0]+(+d.d);if(nv<0)return;
-    if(+d.d>0){if(usedOf(myLd,d.t,fOf(q))>=save.own[d.t][fOf(q)]){toast('未配置の'+FR[d.t][fOf(q)].fn+'がありません。格納庫で購入するか他の小隊から外してください');return}if(sqCount(myLd.sq[edSq])>=MAXSQ){toast('1小隊は最大'+MAXSQ+'機です');return}if(ldCount(myLd)>=MAXU){toast('全体で最大'+MAXU+'機です');return}}q[0]=nv}
+  if(d.t){normLd(myLd);const q=myLd.sq[edSq][d.t],f=+d.f|0;if(!FR[d.t][f])return;let dl=+d.d;
+    if(dl>0){const free=save.own[d.t][f]-usedOf(myLd,d.t,f),room=MAXU-ldCount(myLd);if(free<=0){toast('未配置の'+FR[d.t][f].fn+'がありません。ショップで購入するか他の小隊から外してください');return}if(room<=0){toast('出撃できるのは全体で最大'+MAXU+'機です');return}dl=Math.min(dl,free,room)}else dl=-Math.min(1,q[3][f]);if(!dl)return;q[3][f]+=dl;q[0]+=dl}
   else if(d.buy){const f=+d.i|0,F=FR[d.buy][f];if(!F)return;if(save.own[d.buy][f]>=MAXU){toast('この機体はこれ以上保有できません');return}if(!pay(F.p))return;save.own[d.buy][f]++;toast(F.fn+'を1機購入しました。編成で小隊に配置できます')}
   else if(d.sell){const t=d.sell,f=+d.i|0,F=FR[t][f];if(!F||save.own[t][f]<=0)return;if(ownAll(t)<=1&&'AHSPM'.indexOf(t)>=0&&HT.split('').every(y=>y===t||ownAll(y)===0)){toast('最後の1機は売却できません');return}
     save.own[t][f]--;save.funds+=Math.round(F.p/2);SND.play('sell');const cut=clampLd(myLd);if(ldCount(myLd)<1){save.own[t][f]++;save.funds-=Math.round(F.p/2);applySave(save);toast('出撃できる機体がなくなるため売却できません');return}toast(F.fn+'を売却しました（＋'+fmt(Math.round(F.p/2))+'）'+(cut?'。編成から外しました':''))}
@@ -1133,14 +1153,15 @@ const edClick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.data
   else if(d.cbw!==undefined){const k=save.cmd.kind,i=+d.cbw,w=CW[k][i];if(!w||!pay(w.p))return;save.cmd.wp[k]|=1<<i;save.cmd.w[k]=i;edW=null;toast('指揮官機の武装を購入しました')}
   else if(d.cu!==undefined){const u=save.cmd.up,lv=u[+d.cu];if(lv>=3||!pay(UPP[lv]))return;u[+d.cu]=lv+1;toast('指揮官機を強化しました')}
   else if(d.u){const u=save.up[d.u],lv=u[+d.i];if(lv>=3||!pay(UPP[lv]))return;u[+d.i]=lv+1;toast(ULBL[d.u]+'を強化しました')}
+  else if(d.clr){for(const t of TORD){const e=myLd.sq[edSq][t];e[0]=0;e[3]=e[3].map(()=>0)}if(ldCount(myLd)<1){myLd.sq[edSq].A[3][0]=1;myLd.sq[edSq].A[0]=1;clampLd(myLd);toast('出撃機が0になるため1機残しました')}}
   else if(b.id==='edCopy'||d.copy){for(let q=0;q<5;q++)if(q!==edSq)myLd.sq[q]=JSON.parse(JSON.stringify(myLd.sq[edSq]));if(clampLd(myLd))toast('保有数が足りない分は配置していません')}
   else return;persist();edRender()};
 $('vEd').addEventListener('click',edClick);$('vShop').addEventListener('click',edClick);$('vBrief').addEventListener('click',edClick);
 const edChange=e=>{const d=e.target.dataset;if(!d)return;if(d.w){myLd.sq[edSq][d.w][1]=+e.target.value;persist();edRender()}
-  else if(d.v){const q=myLd.sq[edSq][d.v],f=+e.target.value;if(!FR[d.v][f])return;q[2]=f;const free=save.own[d.v][f]-(usedOf(myLd,d.v,f)-q[0]);if(q[0]>free){q[0]=Math.max(0,free);toast(FR[d.v][f].fn+'の保有数に合わせて '+q[0]+' 機にしました')}persist();edRender()}};
+  else if(0){persist();edRender()}};
 $('vBrief').addEventListener('change',edChange);$('vEd').addEventListener('change',edChange);
-function payout(v){const e=1-ME,k=v.kills[ME],bd=v.bases.filter(b=>b.team===e&&!b.alive).length,dm=Math.round(baseDmg(v,e)*100),w=v.winner===ME?1000:v.winner===2?400:0;
-  const it=[[v.winner===2?'引き分けボーナス':'勝利ボーナス',w],['敵機撃破　'+k+'機 × 3',k*3],['敵拠点破壊　'+bd+' × 400',bd*400],['敵拠点への損害　'+dm+'% × 6',dm*6]];let tot=0;for(const q of it)tot+=q[1];
+function payout(v){const e=1-ME,k=v.kills[ME],bd=v.bases.filter(b=>b.team===e&&!b.alive).length,dm=Math.round(baseDmg(v,e)*100),w=v.winner===ME?2500:v.winner===2?1000:0;
+  const it=[[v.winner===2?'引き分けボーナス':'勝利ボーナス',w],['出撃手当',400],['敵機撃破　'+k+'機 × 6',k*6],['敵拠点破壊　'+bd+' × 1,000',bd*1000],['敵拠点への損害　'+dm+'% × 15',dm*15]];let tot=0;for(const q of it)tot+=q[1];
   save.funds+=tot;save.games++;if(v.winner===ME)save.wins++;persist();edRender();
   const dl=$('endR');dl.textContent='';const add=(a,b,c)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=b;if(c){dt.className=c;dd.className=c}dl.append(dt,dd)};
   for(const q of it)add(q[0],'+'+fmt(q[1]));add('支給額 合計','+'+fmt(tot),'tot');add('資金',fmt(save.funds))}
@@ -1206,27 +1227,38 @@ const SND=(()=>{let ac=null,out=null,nb=null,on=true,mus=true,mg=null;const last
     HY=[[38,50,53,57,62],[34,46,50,53,58],[41,53,57,60,65],[36,48,52,55,60]],
     FAN=[[62,0,0,62,0,65,0,0,69,0,0,0,67,0,65,0],[65,0,0,0,62,0,0,0,58,0,0,0,0,0,0,0],[65,0,0,65,0,69,0,0,72,0,0,0,69,0,72,0],[67,0,0,0,0,0,64,0,67,0,0,0,0,0,0,0],
          [69,0,0,69,0,72,0,0,74,0,0,0,72,0,69,0],[70,0,0,0,69,0,0,0,65,0,0,0,62,0,65,0],[72,0,0,72,0,69,0,0,77,0,0,0,76,0,72,0],[76,0,0,0,0,0,72,0,79,0,0,0,0,0,0,0]];
-  function mStep(){const st=M.step,t=M.t;
-    if(M.name==='menu'){/* lobby: a march in D minor that builds toward the sortie - steady kick, snare rolls into every fourth bar, brass stabs and a fanfare line */
-      const bar=(st>>4)%8,i=st&15,c=HY[bar%4],sp=60/118/4,roll=bar%4===3;
-      if(i%4===0)mKick(t,.4);if(i===4||i===12||(roll&&i>=8))mNoise(t,roll&&i>=8?.06:.14,roll&&i>=8?.07+.012*(i-8):.15,2000,'bandpass');if(i%2===0)mNoise(t,.03,i%4===2?.06:.03,8000,'highpass');
-      if(i%2===0)mNote(c[0]+(i%4===2?12:0),t,sp*1.7,'sawtooth',.15,620,.5);if(i===0)mPad(c.slice(1,4),t,sp*16,.022);
-      if(i===0||i===3||i===6||i===10)for(const n of c.slice(2))mNote(n,t,sp*1.6,'sawtooth',.03,1900,.6);
-      {const n=FAN[bar][i];if(n){mNote(n,t,sp*2.8,'sawtooth',.07,2400,.5);mNote(n+12,t,sp*2.2,'triangle',.035,3000)}}
-      if(bar===7&&i>=12)mNoise(t,.1,.12,1200+i*350,'bandpass');return}
-    /* battle levels: 0 calm (planning, nothing nearby), 1 tension (skirmishes, cruising in the mech), 2 combat, 3 critical (final minute, mech nearly lost, last base) */
-    const bar=(st>>4)%16,i=st&15,c=CH[bar%4],solo=bar>=8,sp=60/M.bpm/4;if(i===0)M.lv=M.it;const L=M.lv|0;
-    if(L>=1&&(i%4===0||(L>=2&&bar%4===3&&i===14)||(L===3&&i===10)))mKick(t,L===1?.36:.5);
-    if(L>=1&&(i===4||i===12))mNoise(t,.16,L===1?.1:.2,1900,'bandpass');if(L===3&&bar%2===1&&i>=12)mNoise(t,.07,.12,2400,'bandpass');
-    if(L===0?i%4===2:L===1?i%2===0:true)mNoise(t,.035,L===0?.03:i%4===2?.07:.035,8000,'highpass');
-    if(L===0){if(i===0||i===8)mNote(c[0]-12,t,sp*7,'triangle',.2,380)}else if(L===3)mNote(c[0]-(i%2?0:12),t,sp*.9,'sawtooth',.15,820,.5);else if(i%2===0)mNote(c[0]-(i%8===6?0:12),t,sp*1.8,'sawtooth',.16,L>=2?700:480,.5);
-    if(i===0)mPad(c.slice(1),t,sp*16,L===0?.034:.02);
-    if(L===0){if(i%4===0)mNote(c[1+(i>>2)%3]+12,t,sp*3,'triangle',.05,1500,.5)}else{const ar=[1,2,3,2,1,3,2,3];if(i%2===1||L>=2)mNote(c[ar[(i+bar)%8]]+12,t,sp*.9,'square',.035,2200,.5)}
-    if(L>=2||(L===1&&solo)){const n=MEL[bar%8][i];if(n)mNote(n,t,sp*2.6,'sawtooth',L>=2?.085:.055,2600,.45)}
-    if(L>=1&&bar%8===7&&i>=12)mNoise(t,.09,.13,1400+i*300,'bandpass')}
+  /* The score is written for a small "war orchestra": low brass, a marching snare, timpani, string ostinato. Lobby and battle share the players;
+     the battle plays at four levels (0 calm, 1 tension, 2 combat, 3 critical) that are latched at each bar line. */
+  function mBrass(n,t,d,v){for(const dt of [-9,0,8]){const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(mf(n),t);o.detune.value=dt;f.type='lowpass';f.Q.value=.8;f.frequency.setValueAtTime(380,t);f.frequency.linearRampToValueAtTime(1900,t+.07);f.frequency.exponentialRampToValueAtTime(900,t+d);
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.045);g.gain.setValueAtTime(v*.85,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(f);f.connect(g);g.connect(mg);o.start(t);o.stop(t+d+.03)}}
+  function mTimp(n,t,v){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(mf(n)*1.5,t);o.frequency.exponentialRampToValueAtTime(mf(n),t+.06);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(g);g.connect(mg);o.start(t);o.stop(t+.75);mNoise(t,.05,v*.35,300,'lowpass')}
+  function mSnare(t,v){mNoise(t,.09,v,2300,'bandpass');mNoise(t,.05,v*.6,5200,'highpass');const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(150,t+.05);g.gain.setValueAtTime(v*.5,t);g.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(g);g.connect(mg);o.start(t);o.stop(t+.09)}
+  const SNP=[1,0,.45,.45,1,0,.45,.45,1,0,.45,.45,1,.5,.5,.6],
+    /* battle, C minor: Cm Ab Eb Bb | Cm Ab Fm G */
+    CHB=[[36,60,63,67],[32,60,63,68],[39,58,63,67],[34,58,62,65],[36,60,63,67],[32,60,63,68],[41,60,65,68],[43,59,62,67]],
+    MLB=[[67,0,0,0,0,0,67,0,72,0,0,0,0,0,0,0],[75,0,0,0,0,0,74,0,72,0,0,0,68,0,0,0],[70,0,0,0,0,0,70,0,75,0,0,0,0,0,0,0],[77,0,0,0,0,0,75,0,74,0,0,0,70,0,0,0],
+         [72,0,0,0,0,0,72,0,79,0,0,0,0,0,77,0],[75,0,0,0,0,0,0,0,72,0,0,0,75,0,0,0],[77,0,0,0,0,0,75,0,72,0,0,0,68,0,0,0],[74,0,0,0,0,0,71,0,67,0,0,0,0,0,0,0]],
+    /* lobby, D minor: Dm Bb C Dm | Gm Bb C A */
+    CHL=[[38,62,65,69],[34,62,65,70],[36,60,64,67],[38,62,65,69],[43,62,67,70],[34,62,65,70],[36,60,64,67],[45,61,64,69]],
+    MLL=[[69,0,0,0,0,0,69,0,74,0,0,0,0,0,0,0],[77,0,0,0,0,0,74,0,70,0,0,0,0,0,0,0],[76,0,0,0,0,0,72,0,79,0,0,0,0,0,76,0],[77,0,0,0,0,0,0,0,74,0,0,0,0,0,0,0],
+         [79,0,0,0,0,0,77,0,74,0,0,0,70,0,0,0],[77,0,0,0,0,0,74,0,70,0,0,0,74,0,0,0],[76,0,0,0,0,0,79,0,84,0,0,0,0,0,79,0],[81,0,0,0,0,0,0,0,76,0,0,0,73,0,0,0]];
+  function mStep(){const st=M.step,t=M.t,menu=M.name==='menu',bar=(st>>4)%8,i=st&15,rep=(st>>7)&1,c=(menu?CHL:CHB)[bar],mel=(menu?MLL:MLB)[bar],sp=60/M.bpm/4;
+    if(i===0)M.lv=menu?2:M.it;const L=M.lv|0;
+    /* timpani and low brass carry the weight at every level */
+    if(i===0)mTimp(c[0],t,L===0?.3:.5);if(L>=1&&i===10)mTimp(c[0]+7,t,.32);if(L===3&&(i===12||i===14))mTimp(c[0],t,.3);if(bar===7&&i>=12&&L>=1)mTimp(c[0],t,.2+.05*(i-12));
+    if(i===0||(L>=1&&(i===6||i===8))||(L>=2&&i===14))mBrass(c[0],t,sp*(i===0?5:1.8),L===0?.1:.085);
+    if(i===0)mPad(c.slice(1),t,sp*16,L===0?.03:.016);
+    /* marching snare */
+    if(L>=1){const v=SNP[i]*(L===1?.09:.17);if(v)mSnare(t,v);if(L>=2&&bar%4===3&&i>=8&&i%2===1)mSnare(t,.06+.012*(i-8));if(L===3&&i%2===1)mSnare(t,.06)}
+    /* string ostinato in eighths, sixteenths when the fight is on */
+    if(L>=1&&(i%2===0||L>=2)){const n=c[1+((i>>1)+(i&1))%3]+(L>=2&&i%4===3?12:0);mNote(n,t,sp*.85,'sawtooth',L===1?.028:.034,1700,.6)}
+    if(L===0&&i%4===0)mNote(c[1+(i>>2)%3],t,sp*3.4,'triangle',.05,1200,.6);
+    /* the theme: horns at combat level, an octave higher and doubled on the repeat and when things are critical; in tension only every other pass */
+    if(L>=2||(L===1&&rep)){const n=mel[i];if(n){mBrass(n-12,t,sp*2.9,L>=2?.075:.05);if(L===3||(L>=2&&rep))mBrass(n,t,sp*2.6,.04)}}
+    if(L===0&&bar%2===0&&i===8)mBrass(c[2]-12,t,sp*7,.045)}
   function mTick(){if(!mus||!M.want){if(mg&&ac)mg.gain.setTargetAtTime(0,ac.currentTime,.25);M.name='';return}const a=CX();if(!a)return;
-    if(M.name!==M.want){M.name=M.want;M.step=0;M.t=a.currentTime+.08}mg.gain.setTargetAtTime(M.vol*(M.name==='menu'?.9:1),a.currentTime,.4);
-    M.bpm=M.name==='menu'?118:(M.lv|0)===3?146:(M.lv|0)===0?120:132;const sp=60/M.bpm/4;if(M.t<a.currentTime-.3)M.t=a.currentTime+.05;let n=0;
+    if(M.name!==M.want){M.name=M.want;M.step=0;M.t=a.currentTime+.08}mg.gain.setTargetAtTime(M.vol*1.15,a.currentTime,.4);
+    M.bpm=M.name==='menu'?104:(M.lv|0)===3?122:(M.lv|0)===0?92:108;const sp=60/M.bpm/4;if(M.t<a.currentTime-.3)M.t=a.currentTime+.05;let n=0;
     while(M.t<a.currentTime+.22&&n++<24){try{mStep()}catch(e){}M.t+=sp;M.step++}}
   setInterval(mTick,60);
   return{play(n,a,b){try{if(P[n])P[n](a,b)}catch(e){}},unlock(){CX()},get on(){return on},get musOn(){return mus},
@@ -1239,7 +1271,7 @@ function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'�
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
 /* shown small in the corner of every screen; raise it with every published change */
-const VERSION='v0.45　2026-12-12';$('ver').textContent=VERSION;
+const VERSION='v0.46　2026-12-12';$('ver').textContent=VERSION;
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
@@ -1599,9 +1631,9 @@ const MECH={
   N:[[[7,13,7,0,6.5,-6],[7,13,7,0,6.5,6],[12,5,17,0,15,0],[12,12,18,0,24,0],[5,4,6,3,32,0],[4,12,4,3,22,-12],[4,12,4,3,22,12],[14,3,22,6,14,0]],1.4],
   S:[MSLIM.concat([[32,2,2,17,22,7.5],[4,3,3,7,24.5,7.5],[1,9,9,-4,24,0]]),1.1],
   L:[MSLIM.concat([[24,4.5,4.5,13,22,8],[3,8,8,26,22,8],[7,13,10,-7,24,0],[1,8,1,-7,34,-3],[1,8,1,-7,34,3]]),1.1],
-  E:[MBODY.concat([[24,3.2,3.2,12,21,9.5],[5,4,4,3,22.5,9.5],[2,13,8,4,19,-11.8],[2,17,6,-9,31,-6,.55],[2,17,6,-9,31,6,.55],[7,4.5,6,0,32.5,-10.5],[7,4.5,6,0,32.5,10.5],[.6,5,.6,-.5,35,-1.6,-.2]]),1.75],
+  E:[MBODY.concat([[26,3.4,3.4,13,21,9.5],[6,4.5,4.5,3,22.5,9.5],[20,2.6,2.6,11,19,-9.8],[2,14,9,4,20,-12.4],[2,22,7,-10,33,-7,.6],[2,22,7,-10,33,7,.6],[2,13,5,-9,23,-9,-.5],[2,13,5,-9,23,9,-.5],[8,5,7,0,32.5,-11],[8,5,7,0,32.5,11],[.6,6,.6,-.5,35.5,-1.8,-.25],[.6,6,.6,-.5,35.5,1.8,-.25],[3,2,3,2.6,33.6,0]]),2],
   C:[MBODY.concat([[18,3,3,10,21,9.5],[1,11,1,3,38,-2],[1,11,1,3,38,2],[2,16,11,3,22,-12.5],[6,10,4,-9,28,-5],[6,10,4,-9,28,5]]),1.6]};
-const MCOL=[{Ax:0x4fb3ff,A:0x4fb3ff,H:0x2f7fc0,P:0x9fe3d0,M:0x2a5f8f,S:0x8fd0ff,L:0xb7c8ff,C:0xa6d8ff,N:0x6f8fa8,E:0x5a5cf0},{Ax:0xff6a4d,A:0xff6a4d,H:0xc9452d,P:0xffd08a,M:0x963622,S:0xff9a84,L:0xffa6c4,C:0xffb09c,N:0xa87868,E:0xe23350}];
+const MCOL=[{Ax:0x4fb3ff,A:0x4fb3ff,H:0x2f7fc0,P:0x9fe3d0,M:0x2a5f8f,S:0x8fd0ff,L:0xb7c8ff,C:0xa6d8ff,N:0x6f8fa8,E:0xe9eeff},{Ax:0xff6a4d,A:0xff6a4d,H:0xc9452d,P:0xffd08a,M:0x963622,S:0xff9a84,L:0xffa6c4,C:0xffb09c,N:0xa87868,E:0xfff0e6}];
 /* Frame variants: each machine reshapes its type's base model (stretch + extra parts) and gets its own shade of the team colour. Keys are type+frame, e.g. A1, Ax2, S1. */
 const MXT={
   A:[null,{s:[1.12,1,1.28],add:[[8,6,8,0,31,-13.5],[8,6,8,0,31,13.5],[3,10,13,6.5,24,0],[7,5,7,1,3,-6],[7,5,7,1,3,6]]},
