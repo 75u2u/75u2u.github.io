@@ -1341,7 +1341,26 @@ const SND=(()=>{let ac=null,out=null,nb=null,on=true,mus=true,mg=null;const last
     MLL2=MLB2.map(b=>b.map(n=>n?n+2:0));
   function mStr(n,t,d,v){for(const dt of [-11,0,11]){const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter(),lf=ac.createOscillator(),lg=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(mf(n),t);o.detune.value=dt;lf.frequency.value=5.5;lg.gain.value=mf(n)*.006;lf.connect(lg);lg.connect(o.frequency);f.type='lowpass';f.frequency.value=2600;
       g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.09);g.gain.setValueAtTime(v,t+d*.75);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(f);f.connect(g);g.connect(mg);o.start(t);lf.start(t);o.stop(t+d+.03);lf.stop(t+d+.03)}}
-  function mStep(){const st=M.step,t=M.t,menu=M.name==='menu',bar=(st>>4)%8,i=st&15,rep=(st>>7)&1,sp=60/M.bpm/4;
+  /* Menu: a slow, heavy piece in D minor (Dm Bb F C | Dm Bb Gm A). First pass is low strings, drums and a wordless choir; the second pass adds the full brass theme,
+     a marching snare and a swell back into the top. */
+  const UCC=[[26,57,62,65],[22,58,62,65],[29,57,60,65],[24,55,60,64],[26,57,62,65],[22,58,62,65],[31,58,62,67],[21,57,61,64]],
+    UCO=[0,0,7,0,12,0,7,10],
+    UCT=[[62,0,0,0,0,0,0,0,65,0,0,0,69,0,0,0],[70,0,0,0,0,0,0,0,69,0,0,0,65,0,0,0],[72,0,0,0,0,0,0,0,0,0,0,0,69,0,0,0],[67,0,0,0,0,0,0,0,64,0,0,0,0,0,67,0],
+         [74,0,0,0,0,0,0,0,72,0,0,0,69,0,0,0],[70,0,0,0,0,0,74,0,77,0,0,0,0,0,0,0],[79,0,0,0,0,0,0,0,77,0,0,0,74,0,0,0],[76,0,0,0,0,0,0,0,73,0,0,0,76,0,0,0]],
+    UCP=[[0,0,0,0,81,0,0,0,0,0,77,0,74,0,0,0],[0,0,0,0,82,0,0,0,0,0,77,0,74,0,0,0],[0,0,0,0,81,0,0,0,0,0,77,0,72,0,0,0],[0,0,0,0,79,0,0,0,0,0,76,0,72,0,0,0]];
+  function mChoir(ns,t,d,v){for(const n of ns)for(const dt of [-8,8]){const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(mf(n),t);o.detune.value=dt;f.type='bandpass';f.frequency.value=760;f.Q.value=1.1;
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+d*.4);g.gain.linearRampToValueAtTime(v*.8,t+d*.8);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(f);f.connect(g);g.connect(mg);o.start(t);o.stop(t+d+.05)}}
+  function mTaiko(t,v){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(105,t);o.frequency.exponentialRampToValueAtTime(44,t+.16);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(g);g.connect(mg);o.start(t);o.stop(t+.95);mNoise(t,.09,v*.5,420,'lowpass');mNoise(t,.5,v*.12,160,'lowpass')}
+  function mSwell(t,d,v){const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=nb;n.loop=true;f.type='highpass';f.frequency.setValueAtTime(2500,t);f.frequency.linearRampToValueAtTime(7000,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d);g.gain.exponentialRampToValueAtTime(.0001,t+d+.9);n.connect(f);f.connect(g);g.connect(mg);n.start(t);n.stop(t+d+1)}
+  function mMenu(st,t,sp){const bar=(st>>4)%8,i=st&15,full=(st>>7)&1,c=UCC[bar];
+    if(i===0){mChoir(c.slice(1),t,sp*16,full?.03:.022);mChoir([c[1]+12],t,sp*16,full?.014:.008);mBrass(c[0]+12,t,sp*14,.07);mNote(c[0],t,sp*15,'sine',.16,200,1)}
+    /* drums: a heavy downbeat, an answering pair late in the bar, and a roll into each new half */
+    if(i===0)mTaiko(t,.6);if(i===10||i===13)mTaiko(t,.26);if(full&&i===6)mTaiko(t,.2);if(bar===7&&i>=8)mTimp(c[0]+12,t,.12+.03*(i-8));if(bar===3&&i>=12)mTimp(c[0]+12,t,.16);
+    if(i%2===0){const n=c[0]+24+UCO[i>>1];mNote(n,t,sp*1.5,'sawtooth',full?.04:.03,900,.6);if(full)mNote(n+12,t,sp*1.2,'sawtooth',.018,1500,.6)}
+    if(full){const v=SNP[i]*.07;if(v)mSnare(t,v);const n=UCT[bar][i];if(n){let d=1;while(i+d<16&&!UCT[bar][i+d])d++;mBrass(n-12,t,sp*d*.96,.075);mBrass(n,t,sp*d*.9,.03);mStr(n,t,sp*d*.98,.03)}
+      if(bar===7&&i===0)mSwell(t,sp*15,.05)}
+    else{const n=UCP[bar%4][i];if(n){mNote(n,t,sp*5,'triangle',.05,2400,.5);mNote(n+12,t,sp*3,'sine',.018,4000,1)}if(bar===7&&i===0)mSwell(t,sp*15,.035)}}
+  function mStep(){if(M.name==='menu'){M.lv=2;mMenu(M.step,M.t,60/M.bpm/4);return}const st=M.step,t=M.t,menu=M.name==='menu',bar=(st>>4)%8,i=st&15,rep=(st>>7)&1,sp=60/M.bpm/4;
     if(i===0){M.lv=menu?2:M.it;M.sec=rep&&(menu||(M.lv|0)>=2)?1:0}const L=M.lv|0,B=M.sec===1,c=(menu?(B?CHL2:CHL):(B?CHB2:CHB))[bar],mel=(menu?(B?MLL2:MLL):(B?MLB2:MLB))[bar];
     if(B){const n=mel[i];if(n){let d=1;while(i+d<16&&!mel[i+d])d++;mStr(n,t,sp*d*.98,.05);mStr(n-12,t,sp*d*.98,.035)}}
     /* timpani and low brass carry the weight at every level */
@@ -1359,7 +1378,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,on=true,mus=true,mg=null;const last
     if(L===0&&bar%2===0&&i===8)mBrass(c[2]-12,t,sp*7,.045)}
   function mTick(){if(!mus||!M.want){if(mg&&ac)mg.gain.setTargetAtTime(0,ac.currentTime,.25);M.name='';return}const a=CX();if(!a)return;
     if(M.name!==M.want){M.name=M.want;M.step=0;M.t=a.currentTime+.08}mg.gain.setTargetAtTime(M.vol*1.15,a.currentTime,.4);
-    M.bpm=M.name==='menu'?104:(M.lv|0)===3?122:(M.lv|0)===0?92:108;const sp=60/M.bpm/4;if(M.t<a.currentTime-.3)M.t=a.currentTime+.05;let n=0;
+    M.bpm=M.name==='menu'?76:(M.lv|0)===3?122:(M.lv|0)===0?92:108;const sp=60/M.bpm/4;if(M.t<a.currentTime-.3)M.t=a.currentTime+.05;let n=0;
     while(M.t<a.currentTime+.22&&n++<24){try{mStep()}catch(e){}M.t+=sp;M.step++}}
   setInterval(mTick,60);
   return{play(n,a,b){try{if(P[n])P[n](a,b)}catch(e){}},unlock(){CX()},get on(){return on},get musOn(){return mus},
@@ -1372,7 +1391,7 @@ function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'�
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
 /* shown small in the corner of every screen; raise it with every published change */
-const VERSION='v0.50　2026-12-12';$('ver').textContent=VERSION;
+const VERSION='v0.51　2026-12-12';$('ver').textContent=VERSION;
 let aceV=null,aceUp=false,supWas=false;let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
@@ -1779,19 +1798,47 @@ const mechKey=(mk,f)=>f&&MECH[mk+f]?mk+f:mk;
    A humanoid builder makes the body from a few proportions; equipment parts from the tables are converted on top. One face list feeds both the 3D meshes and the hangar preview. */
 const HUM={B:{lw:5.2,lz:4.6,tw:14,td:9,az:9.5,aw:4.2,hs:1},S:{lw:4.2,lz:4,tw:11,td:7.4,az:7.5,aw:3.5,hs:.92},H:{lw:6.8,lz:5.6,tw:17,td:11,az:11.5,aw:5.2,hs:1.06}};
 const RBASE={E:['B',8],A:['B',8],Ax:['B',8],C:['B',8],H:['H',7],N:['H',7],P:['S',7],S:['S',7],L:['S',7]};
-function humanoid(h,sty){const R=humanoid0(h);
-  if(sty===1){/* rounded house: every block becomes a fat oval column, with ball shoulders, a domed head and round knee caps */
-    for(const P of R){if(!P.n){P.n=10;P.s=[P.s[0]*1.22,P.s[1],P.s[2]*1.22]}if(P.c==='accent'&&P.s[1]>3&&P.s[0]<1)P.s=[0,0,0]}
-    const a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g,n:10},o));
-    for(const sg of [-1,1]){const z=sg*h.az,g=sg<0?3:4,r=h.aw*2.5;a([r,3.4,r],[0,29.6,z],'armor',g,{tx:.5});a([r,3,r],[0,26.4,z],'armor',g,{bx:.62});a([r*.5,1,r*.5],[0,31.6,z],'accent',g);
-      const lz=sg*h.lz,lg=sg<0?1:2;a([h.lw*1.25,3.6,h.lw*1.25],[1.6,10.8,lz],'armor',lg,{tx:.55,bx:.7});a([h.lw*1.5,2.2,h.lw*1.5],[.6,5,lz],'armor2',lg,{tx:.8});a([h.td*.5,5,h.tw*.36],[0,15.4,sg*h.tw*.3],'armor',0,{tx:.6})}
-    a([6.2*h.hs,2.8*h.hs,6*h.hs],[.6,33.6,0],'armor',0,{tx:.42});a([6.6*h.hs,1,6.4*h.hs],[.7,31.9,0],'gun',0);a([h.td*1.2,3.4,h.tw*1.02],[.3,27.6,0],'armor',0,{tx:.6});a([h.td*1.15,3,h.tw*.98],[.3,19.4,0],'armor2',0,{bx:.7});
-    a([5,7,h.tw*.5],[-h.td*.5-3,24,0],'armor2',0,{ax:'x',n:10})}
-  else if(sty===2){/* streamlined house: slim six-sided limbs, a wedge chest, blade fins on the back and a head crest */
-    for(const P of R){if(P.g){if(!P.n){P.n=6;P.s=[P.s[0]*.95,P.s[1]*1.03,P.s[2]*.95]}}else if(!P.n){P.s=[P.s[0],P.s[1],P.s[2]*.9];P.tz=(P.tz||1)*.82}}
-    const a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g},o));
-    for(const sg of [-1,1]){a([13,1,4.5],[-h.td*.5-7,29,sg*h.tw*.34],'armor',0,{rz:.5,tx:.4});a([10,.8,3.2],[-h.td*.5-6,22,sg*h.tw*.3],'armor2',0,{rz:-.35,tx:.4});a([7,1.2,1.2],[2,29.5,sg*(h.az+h.aw*.4)],'accent',sg<0?3:4,{rz:.2});a([4.5,5,1],[2.4,8,sg*(h.lz+h.lw*.55)],'armor2',sg<0?1:2,{tx:.5})}
-    a([7,1,1.2],[-1.5,34.4,0],'accent',0,{rz:.42});a([5,3.2,h.tw*.5],[h.td*.5+1.6,25,0],'armor',0,{tx:.3,tz:.6});a([3,1.2,3.4*h.hs],[2.6,31,0],'glow',0,{n:6})}
+/* Three body plans, one per maker. All keep the same anchors (hips at 14, shoulders at 28, right forearm held forward at 21) so every weapon table fits every body.
+   0 Argo: angular plates, twin eyes.  1 Werner: barrel body, ball joints, head sunk into the collar with a wide sensor visor.  2 Mistral: reverse-joint legs, wedge chest, single eye, wing binders. */
+function humanoid(h,sty){return sty===1?humanoidW(h):sty===2?humanoidM(h):humanoidA(h)}
+function humanoidA(h){const R=humanoid0(h).filter(P=>!(P.c==='glow'&&P.p[1]>30)),a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g},o)),hs=h.hs,lw=h.lw,tw=h.tw,td=h.td,aw=h.aw,fx=.8+2.3*hs;
+  for(const sg of [-1,1]){a([.6,.8*hs,1.25*hs],[fx,31.3,sg*.95*hs],'glow',0);a([.7,1.5*hs,.8*hs],[fx-.2,30.2,sg*2.05*hs],'gun',0);a([.8,1.7,tw*.16],[td*.5+.7,25.7,sg*tw*.24],'gun',0);a([.5,5,.5],[-.6,34.6,sg*1.5*hs],'accent',0,{rz:.2});
+    const z=sg*h.lz,g=sg<0?1:2;a([lw*1.5,2.6,lw*1.2],[.9,3.7,z],'armor2',g,{tx:.8});a([1.4,4.4,lw*.7],[lw*.6,6.6,z],'accent',g,{tx:.6});a([3,3.2,lw*.5],[-lw*.75,12.4,z],'gun',g);
+    const az=sg*h.az,ag=sg<0?3:4;a([6.8,1,aw+2.8],[0,30.2,az],'accent',ag,{tx:.8});a([1.2,3.6,aw+2.6],[3.3,27.6,az],'armor2',ag)}
+  a([.9,.6,4.3*hs],[fx,32.1,0],'gun',0);a([1.3,1.3,1.5*hs],[fx-.3,29.7,0],'accent',0,{tx:.6});a([3,1.4,1.2],[-.4,33.4,0],'armor2',0,{rz:.3});a([1,2.2,tw*.5],[td*.5+.4,21.2,0],'armor2',0);a([2,3,tw*.3],[td*.5+.6,16.2,0],'accent',0,{tx:.7});
+  return R}
+function humanoidW(h){const R=[],a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g,n:10},o)),lw=h.lw,tw=h.tw,td=h.td,aw=h.aw,hs=h.hs;
+  for(const sg of [-1,1]){const z=sg*h.lz*1.08,g=sg<0?1:2;
+    a([lw*2,2.6,lw*1.5],[1.2,1.3,z],'frame',g,{tx:.8});a([lw*1.55,7.4,lw*1.55],[.3,6.4,z],'armor',g,{bx:1.12,tx:.74});a([lw*1.7,1.2,lw*1.7],[.3,3.4,z],'armor2',g);
+    a([lw*1.25,3,lw*1.25],[.9,11,z],'armor2',g,{bx:.7,tx:.7});a([2,2,2],[lw*.6+.6,11,z],'accent',g,{ax:'x',n:8});a([lw*1.05,4.4,lw*1.05],[0,12.8,z],'frame',g)}
+  a([td*1.3,4.8,tw*.98],[0,15.4,0],'armor',0,{bx:1.12,tx:.8});a([td*.9,1.4,tw*.7],[0,18,0],'gun',0);
+  a([td*1.32,5,tw*1.02],[.3,20.9,0],'armor2',0,{bx:.74});a([td*1.38,6,tw*1.06],[.3,26.2,0],'armor',0,{tx:.7});a([td*1.42,1,tw*1.1],[.3,23.4,0],'frame',0);
+  a([1.2,3.2,tw*.42],[td*.69,25,0],'accent',0,{n:4,tz:.7});a([td*1.05,1.3,tw*.72],[.3,29.2,0],'gun',0);
+  /* head: a low dome inside the collar, a wide visor strip and a small sensor turret beside it */
+  a([5.8*hs,3.2*hs,5.8*hs],[.6,30.9,0],'armor',0,{tx:.42});a([.9,1*hs,4.4*hs],[.6+2.5*hs,30.3,0],'glow',0,{n:4});a([1,1.6*hs,5*hs],[.6+2.2*hs,30.3,0],'gun',0,{n:4});
+  a([1.7,1.7,1.7],[1,32.8,1.7*hs],'gun',0,{n:8});a([.6,1,1],[1.9,32.8,1.7*hs],'glow',0,{ax:'x',n:8});a([.5,4.4,.5],[-1.6,34,-1.6*hs],'accent',0,{n:4});
+  for(const sg of [-1,1]){const z=sg*h.az*1.06,g=sg<0?3:4,r=aw*2.6;a([r,3.4,r],[0,29.5,z],'armor',g,{tx:.5});a([r,3.2,r],[0,26.2,z],'armor',g,{bx:.6});a([r*1.04,.9,r*1.04],[0,27.9,z],'armor2',g);a([r*.42,.8,r*.42],[0,31.4,z],'accent',g);
+    if(sg<0){a([aw*.8,4.6,aw*.8],[0,22.4,z],'frame',g);a([aw*1.3,6,aw*1.3],[.3,17.2,z],'armor',g,{bx:.8});a([aw*.75,2,aw*.75],[.5,13.3,z],'gun',g)}
+    else{a([aw*.8,3.8,aw*.8],[.3,23,z],'frame',g);a([6.2,aw*1.3,aw*1.3],[3.8,20.8,z],'armor',g,{ax:'x'});a([2.4,2.4,aw*.75],[7.3,20.9,z],'gun',g,{n:4})}}
+  a([5,8.4,tw*.6],[-td*.66-2.4,24.2,0],'armor2',0,{tx:.8});
+  for(const sg of [-1,1]){a([3,3,3],[-td*.66-2.6,18.8,sg*tw*.17],'gun',0,{n:8,bx:1.3});a([1.5,.7,1.5],[-td*.66-2.6,17.1,sg*tw*.17],'glow',0,{n:8})}
+  return R}
+function humanoidM(h){const R=[],a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g},o)),lw=h.lw,tw=h.tw,td=h.td,aw=h.aw,hs=h.hs;
+  for(const sg of [-1,1]){const z=sg*h.lz,g=sg<0?1:2;
+    a([lw*2.3,1.6,lw*.95],[1.6,.8,z],'frame',g,{tx:.6});a([2.6,1.2,1.2],[-2.6,1,z],'gun',g);
+    a([lw*.72,7.4,lw*.72],[.7,5.4,z],'armor2',g,{n:6,rz:-.62});a([lw*.5,5,lw*1.05],[2,5.6,z],'armor',g,{rz:-.62,tx:.5});
+    a([2.6,2.6,lw*.95],[3.1,8.9,z],'gun',g,{n:6});a([lw*.9,7,lw*.9],[1.6,11.6,z],'armor',g,{n:6,rz:.44,tx:.8});a([1,4.6,lw*.5],[3.4,12.4,z],'accent',g,{rz:.44})}
+  a([td*.62,3,tw*.5],[0,15.4,0],'frame',0,{bx:.7});a([td*.45,3.6,tw*.34],[0,18.6,0],'gun',0,{n:6});
+  a([td*1.25,6.4,tw*.88],[1.2,23.8,0],'armor',0,{bx:.5,bz:.56});a([5,3.4,tw*.44],[td*.62+2.2,25.6,0],'armor',0,{tx:.4,tz:.5});a([1,1,tw*.5],[td*.62+1,22.2,0],'accent',0);
+  a([td*.9,1.4,tw*.7],[.6,27.6,0],'armor2',0,{tx:.8});a([2.4,1.6,2.4],[.4,28.9,0],'frame',0,{n:6});
+  /* head: a long wedge with a dark slit and one round eye */
+  a([6.6*hs,2.7*hs,3.7*hs],[1.4,31,0],'armor',0,{tx:.58,tz:.7});a([1,1.3*hs,3.3*hs],[1.4+3*hs,30.8,0],'gun',0);a([.8,1.6*hs,1.6*hs],[1.4+3.3*hs,30.8,.5*hs],'glow',0,{ax:'x',n:8});
+  a([6.4,.8,.6],[-1.6,33.6,0],'accent',0,{rz:.5});a([3,1.6,1],[-2.2,31,0],'gun',0);
+  for(const sg of [-1,1]){const z=sg*h.az,g=sg<0?3:4;a([7.8,1.6,aw*1.5],[0,29.5,z],'armor',g,{tx:.7});a([3,3.4,aw*.8],[0,27.1,z],'frame',g);a([5,.8,aw*1.5],[-1,28.3,z+sg*aw*.3],'armor2',g);
+    if(sg<0){a([aw*.62,5.2,aw*.62],[0,23.2,z],'frame',g,{n:6});a([aw*.85,6,aw*.85],[.3,17.3,z],'armor',g,{n:6,bx:.7});a([1,5.4,.6],[.3,17.6,z+sg*aw*.5],'accent',g);a([aw*.55,1.8,aw*.55],[.5,13.5,z],'gun',g)}
+    else{a([aw*.62,4,aw*.62],[.3,23.6,z],'frame',g,{n:6});a([6.2,aw*.85,aw*.85],[3.8,20.8,z],'armor',g,{ax:'x',n:6});a([2.2,2.2,aw*.6],[7.2,20.9,z],'gun',g)}
+    a([17,1,5.6],[-td*.5-8,30.5,sg*tw*.36],'armor',0,{rz:.56,tx:.35});a([12,.8,3.6],[-td*.5-6.5,20.5,sg*tw*.32],'armor2',0,{rz:-.4,tx:.4});}
+  a([4,6.4,4],[-td*.5-2,24,0],'gun',0,{n:6});a([1.6,.7,1.6],[-td*.5-2,20.4,0],'glow',0,{n:6});
   return R}
 function humanoid0(h){const R=[],a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g},o)),lw=h.lw,tw=h.tw,td=h.td,aw=h.aw,hs=h.hs;
   for(const sg of [-1,1]){const z=sg*h.lz,g=sg<0?1:2;
