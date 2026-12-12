@@ -197,6 +197,7 @@ p.lbl{margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--amber);letter
 <canvas id="mini" width="240" height="144" aria-label="全体図"></canvas>
 <div id="ver" aria-label="バージョン"></div>
 <div id="bnr" role="status"></div>
+<div id="dep">AI副官が小隊を代理指揮中　<small>DEPUTY IN COMMAND</small></div>
 <div id="toast" role="status"></div>
 <button id="bExit" class="btn" type="button">訓練を終了</button>
 <div id="streak" aria-live="polite"><b id="stkN"></b><span id="stkL"></span><i id="stkC"></i></div>
@@ -482,6 +483,7 @@ h1,h2,.num,.cp b,#clock,.cnt,.sq b,.wp strong,.vrow strong{text-shadow:0 0 8px r
 #ver{left:0;top:auto;bottom:0;z-index:95;font-size:11px;opacity:1;color:#b9e6d0;background:rgba(0,0,0,.6);padding:2px 8px 2px 6px;border-top:1px solid var(--line);border-right:1px solid var(--line)}
 #hint{bottom:30px}
 #bnr{position:fixed;left:0;right:0;top:22%;z-index:60;text-align:center;font:700 34px/1.3 var(--disp);letter-spacing:.14em;padding:14px 10px;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.78) 25%,rgba(0,0,0,.78) 75%,transparent);border-top:2px solid currentColor;border-bottom:2px solid currentColor}
+#dep{position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:30;font:700 12px/1.2 var(--disp);letter-spacing:.12em;color:var(--good);background:rgba(0,0,0,.55);border:1px solid var(--line);padding:4px 12px;pointer-events:none;display:none;white-space:nowrap}#dep small{opacity:.7;letter-spacing:.2em}body.pilot:not(.train):not(.m-demo) #dep{display:block}.touch #dep{top:74px;font-size:10px}
 #bnr small{display:block;font-size:13px;letter-spacing:.3em;opacity:.85}#bnr.good{color:var(--good)}#bnr.bad{color:var(--red)}#bnr.go{animation:bnr 4.2s ease-out}
 @keyframes bnr{0%{opacity:0;transform:scaleY(.2)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 @media(max-width:760px){#bnr{font-size:22px}}
@@ -496,7 +498,7 @@ h1,h2,.num,.cp b,#clock,.cnt,.sq b,.wp strong,.vrow strong{text-shadow:0 0 8px r
 'use strict';
 const SCL=1.5,W=4000*SCL,H=2400*SCL,DT=1/30,NPT=53,NU=NPT*2,TAU=Math.PI*2,LIMIT=18000,NR=420;
 const TY={
-  A:{n:'強襲',hp:120,spd:115,rng:260,keep:26,rof:.5,dmg:8,ps:700,bm:1,r:11,sp:0,spr:.09,ammo:80,shieldHp:80},
+  A:{n:'強襲',hp:100,spd:115,rng:260,keep:26,rof:.5,dmg:8,ps:700,bm:1,r:11,sp:0,spr:.09,ammo:80,shieldHp:80},
   H:{n:'重撃',hp:150,spd:78,rng:400,keep:330,rof:.28,dmg:9,ps:750,bm:1,r:13,sp:0,spr:.11,ammo:220},
   P:{n:'支援',hp:90,spd:95,rng:300,keep:270,rof:.9,dmg:5,ps:700,bm:.5,r:10,sp:0,spr:.08,ammo:60},
   M:{n:'砲撃',hp:220,spd:55,rng:950,keep:800,rof:5,dmg:55,ps:0,bm:2.5,r:14,sp:75,min:260,ammo:12},
@@ -642,7 +644,7 @@ function pushOut(u,bases,nd){const rad=TY[u.type].r,uz=u.z||0;if(nd===undefined)
   if(uz<120)for(const b of bases)if(b.alive)po(u,b.x,b.y,62+rad,nd);u.x=clamp(u.x,20,W-20);u.y=clamp(u.y,20,H-20)}
 /* Commander mech: five kinds, each with selectable weapons. wn = first weapon, w2 = second weapon (wheel switches, right click is the kind's action). */
 const CK={
-  A:{kn:'強襲型',kd:'盾と格闘。足が速い',hp:750,spd:165,bspd:285,sight:600,shieldHp:400,w2:'格闘',ammo2:0},
+  A:{kn:'強襲型',kd:'盾と格闘。足が速い',hp:620,spd:165,bspd:285,sight:600,shieldHp:400,w2:'格闘',ammo2:0},
   H:{kn:'重撃型',kd:'豊富な火器とロケット弾',hp:800,spd:135,bspd:255,sight:600,w2:'ロケット弾'},
   P:{kn:'支援型',kd:'味方を修理・補給する',hp:600,spd:150,bspd:270,sight:650,w2:'修理パルス'},
   M:{kn:'砲撃型',kd:'地図の地点へ砲撃',hp:900,spd:115,bspd:200,sight:600,w2:'迫撃砲'},
@@ -704,7 +706,7 @@ function pointVis(v,team,x,y){for(const o of v.units)if(o.alive&&o.team===team&&
   for(const b of v.bases)if(b.alive&&b.team===team&&hyp(b.x-x,b.y-y)<BRADAR)return true;return false}
 function healTarget(v,u){let best=null,bf=.999;for(const a of v.units)if(a.alive&&a.team===u.team&&a!==u){const f=a.hp/a.max;if(f<bf&&hyp(a.x-u.x,a.y-u.y)<230){bf=f;best=a}}return best}
 function hitUnit(S,e,d,team,sx,sy){if(e.shd>0&&sx!==undefined){const dx=sx-e.x,dy=sy-e.y,l=hyp(dx,dy);if(l>0&&(Math.cos(e.a)*dx+Math.sin(e.a)*dy)/l>.5){const ab=Math.min(e.shd,d*.6);e.shd-=ab;d-=ab;if(e.shd<=0){e.shd=0;FXH.boom(e.x+Math.cos(e.a)*10,e.y+Math.sin(e.a)*10,14)}}}e.hp-=d;if(e.hp<=0&&e.alive)kill(S,e,team)}
-function hitBase(S,b,d,team){if(b.ship){b.hp-=d;if(b.hp<=0&&b.alive){b.alive=false;b.hp=0;S.cp[team]=Math.min(999,S.cp[team]+30);addFx(S,b.x,b.y,3);FXH.boom(b.x,b.y,150)}return}b.hp-=d;if(b.hp<=0&&b.alive){b.alive=false;b.hp=0;S.cp[team]=Math.min(999,S.cp[team]+100);addFx(S,b.x,b.y,3);FXH.boom(b.x,b.y,170)}}
+function hitBase(S,b,d,team){if(!b.ship)b.atkT=S.tick;if(b.ship){b.hp-=d;if(b.hp<=0&&b.alive){b.alive=false;b.hp=0;S.cp[team]=Math.min(999,S.cp[team]+30);addFx(S,b.x,b.y,3);FXH.boom(b.x,b.y,150)}return}b.hp-=d;if(b.hp<=0&&b.alive){b.alive=false;b.hp=0;S.cp[team]=Math.min(999,S.cp[team]+100);addFx(S,b.x,b.y,3);FXH.boom(b.x,b.y,170)}}
 function explode(S,x,y,sp,dmg,team,bm,fxk){
   for(const sh of S.ships)if(sh&&sh.alive&&sh.team!==team&&hyp(sh.x-x,sh.y-y)<sp+SHIP.r)hitBase(S,sh,dmg*Math.max(bm,1.2),team);
   for(const e of S.units)if(e.alive&&e.team!==team){const d=hyp(e.x-x,e.y-y);if(d<sp+TY[e.type].r)hitUnit(S,e,dmg*(1-.5*Math.min(1,d/sp)),team,x,y)}
@@ -712,6 +714,7 @@ function explode(S,x,y,sp,dmg,team,bm,fxk){
   FXH.boom(x,y,sp);if(fxk)addFx(S,x,y,fxk)}
 function respawn(S,u){const o=S.orders[u.team][u.sq];let best=null,bd=1e9;for(const b of S.bases)if(b.team===u.team&&b.alive){const d=hyp(b.x-o.x,b.y-o.y);if(d<bd){bd=d;best=b}}
   {const sh=S.ships[u.team];if(sh&&sh.alive&&hyp(sh.x-o.x,sh.y-o.y)<bd)best=sh}
+  {/* a base that was hit in the last 10 seconds gets the reinforcements first (the most recently hit one) */let hot=null;for(const b of S.bases)if(b.team===u.team&&b.alive&&S.tick-(b.atkT===undefined?-1e9:b.atkT)<300&&(!hot||b.atkT>hot.atkT))hot=b;if(hot)best=hot}
   if(!best){u.resp=1;return}const an=Math.random()*TAU;u.x=best.x+Math.cos(an)*105;u.y=best.y+Math.sin(an)*105;u.hp=u.max;u.alive=true;u.z=0;u.jf=100;u.cd=1;u.cd2=1;u.beamT=u.healT=0;u.tg=u.tb=null;rearmFull(u)}
 function pickTarget(S,u,T){const R=T.rng*(u.rb?1.2:1),mo=u.type==='M';let best=null,bd=mo?R:R*1.2,bs=1e9;
   for(const e of S.units)if(e.alive&&e.seen&&e.team!==u.team){const d=hyp(e.x-u.x,e.y-u.y),sc=e.type==='N'?d*.4:d;if(d<bd&&sc<bs&&(mo?d>=T.min:los(u.x,u.y,e.x,e.y,Math.max(u.z||0,e.z||0)))){bs=sc;best=e}}
@@ -777,6 +780,7 @@ function beamShot(S,u,T){const c=Math.cos(u.a),s=Math.sin(u.a);let best=T.rng,he
   {const sh=S.ships[1-u.team];if(sh&&sh.alive){const dx=sh.x-u.x,dy=sh.y-u.y,al=dx*c+dy*s-SHIP.r;if(al>-SHIP.r&&al<best&&Math.abs(dx*s-dy*c)<SHIP.r){best=Math.max(1,al);he=null;hb=sh}}}
   if(segHitsObs(u.x,u.y,u.x+c*best,u.y+s*best,u.z))return;
   PK=1;if(he)hitUnit(S,he,T.dmg,u.team,u.x,u.y);else if(hb)hitBase(S,hb,T.dmg*T.bm,u.team);PK=0}
+const MLB=25;/* boost spent by one saber dash */
 const SUPR=280;/* ammo, shield and repair packs refill inside this radius of an own base (and of the supply ship) */
 const MLT=.34,MLV=400,MLD=90,MLR=300,KCP={u:1,pk:9,C:50,E:60};/* CP per kill: any unit, extra when the commander pilot made the kill, enemy commander, enemy ace */
 /* the saber dash homes on the nearest enemy in reach: anything close, or further out if roughly ahead */
@@ -804,7 +808,7 @@ function pilotStep(S,u){
     else if(kd==='P'){if(u.am2>0){u.am2--;cm.gcd=6;const hv=(T.heal||60)*(T.um||1);u.hp=Math.min(u.max,u.hp+hv*2);if(T.supply)u.am=T.ammo;
       for(const e of S.units)if(e.alive&&e.team===u.team&&e!==u&&hyp(e.x-u.x,e.y-u.y)<260){e.hp=Math.min(e.max,e.hp+hv);if(T.supply){e.am=e.T.ammo||0;e.am2=e.T.ammo2||0;e.rearm=false}}
       FXH.boom(u.x,u.y,9);addFx(S,u.x,u.y,7)}}
-    else if(kd==='A'){cm.gcd=1.2;cm.ml=MLT;cm.mlHit={};const e=mlPick(S.units,u,u.a);cm.mlTg=e?e.i:-1;cm.mlV=mlSpd(u,e);addFx(S,u.x,u.y,6)}}
+    else if(kd==='A'&&(S.remote[u.team]||(cm.boost>=MLB&&!(cm.oh>0)))){if(!S.remote[u.team])cm.boost-=MLB;cm.gcd=1.2;cm.ml=MLT;cm.mlHit={};const e=mlPick(S.units,u,u.a);cm.mlTg=e?e.i:-1;cm.mlV=mlSpd(u,e);addFx(S,u.x,u.y,6)}}
   /* melee: dash forward while sweeping the beam saber; every enemy the blade passes is hit once */
   if(cm.ml>0){cm.ml-=DT;const tg=cm.mlTg>=0?S.units[cm.mlTg]:null,on=tg&&tg.alive,da=on?Math.atan2(tg.y-u.y,tg.x-u.x):u.a,c=Math.cos(da),s=Math.sin(da);if(on)u.a=da;if(!S.remote[u.team]&&!(on&&hyp(tg.x-u.x,tg.y-u.y)<34)){const sp=on?cm.mlV||MLV:MLV;u.x+=c*sp*DT;u.y+=s*sp*DT;pushOut(u,S.bases,0)}
     {
@@ -830,7 +834,7 @@ function applyCmd(S,team,c){
       S.nk[team]={st:0,x:tx,y:ty,px:0,py:0,t:0,arr};const dir=team?-1:1;cu.alive=true;cu.hp=cu.max;cu.x=b.x+dir*110;cu.y=b.y+40;cu.tg=cu.tb=null}break}
   }
 }
-function aiCommander(S,t){
+function aiCommander(S,t,deputy){
   const e=1-t,dir=t?-1:1,ob=S.bases.filter(b=>b.team===t&&b.alive),eb=S.bases.filter(b=>b.team===e&&b.alive);
   if(!ob.length||!eb.length)return;
   let cx=0,cy=0;for(const b of ob){cx+=b.x;cy+=b.y}cx/=ob.length;cy/=ob.length;
@@ -842,6 +846,7 @@ function aiCommander(S,t){
   let fw=ob[0];for(const b of ob)if(hyp(b.x-prim.x,b.y-prim.y)<hyp(fw.x-prim.x,fw.y-prim.y))fw=b;
   O[0]=wc>=4?def:{x:fw.x+dir*260,y:fw.y,m:0};
   O[1]=wc>=10?def:atk(prim);O[2]=atk(prim);O[3]=atk(prim);O[4]=atk(sec);
+  if(deputy)return;
   const cm=S.cm[t],cu=cmdrOf(S,t);
   /* the AI takes turns between fielding its commander mech and calling an ace */
   if(!S.aiTurn)S.aiTurn=[0,1];const wantAce=!S.units[t*NPT+52].alive&&S.aceCd[t]<=0&&S.tick>1800&&(S.tick<4200||S.nkUsed[t]>=(S.tick>11000?2:1));
@@ -857,6 +862,7 @@ function aiCommander(S,t){
 function step(S){
   if(S.winner>=0)return;S.tick++;const U=S.units;if(S.tick%5===1)calcVis(S);
   for(let t=0;t<2;t++){S.cp[t]=Math.min(999,S.cp[t]+4*DT);const c=S.cm[t];if(c.cd>0)c.cd-=DT;if(c.gcd>0)c.gcd-=DT;if(S.ai[t]&&(S.tick+t*75)%150===30)aiCommander(S,t);
+    if(!S.ai[t]&&!S.train){const cu=cmdrOf(S,t),ip=c.inp,on=!!(cu&&cu.alive&&ip&&!(ip.auto||ip.au));if(on&&(!c.dep||(S.tick+t*75)%150===30))aiCommander(S,t,true);c.dep=on}
     /* routes: once half of a squad has reached its current point, head for the next one */
     if(S.tick%10===t)for(let q=0;q<5;q++){const o=S.orders[t][q];if(!o.wp||!o.wp.length)continue;let n=0,k=0;for(let i=0;i<50;i++){const u=U[t*NPT+i];if(u.alive&&u.sq===q){n++;if(hyp(u.x-o.x,u.y-o.y)<210)k++}}if(n&&k*2>=n){const w=o.wp.shift();o.x=w[0];o.y=w[1]}}}
   for(const u of U){
@@ -1415,7 +1421,7 @@ function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'�
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
 /* shown small in the corner of every screen; raise it with every published change */
-const VERSION='v0.53　2026-12-12';$('ver').textContent=VERSION;
+const VERSION='v0.54　2026-12-12';$('ver').textContent=VERSION;
 let aceV=null,aceUp=false,supWas=false,bsV=null,lockIn=false,gachaLog=[];const bsAl=[];let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
@@ -1474,7 +1480,8 @@ function secondary(down,touch){if(!piloting())return;const k=myKind();
   if(k==='S'){scoped=touch?(down?!scoped:scoped):down;return}
   if(!down)return;
   if(k==='M'){const u=myCmdr();toMap(u.x,u.y);cam.z=clamp(Math.min(cw,ch)/3100,fitZ()*.9,1.6);sel.target='mor';morReturn=true;toast('地図で射程内の地点を指定してください。'+(isTouch?'':'Escで中止'));return}
-  if(k==='A'&&mode==='guest'&&G&&V().cm[ME].gcd<=0){G.L.dash=MLT;const u=myCmdr(),e=mlPick(G.units,u,aimA);G.L.dTg=e;G.L.dV=mlSpd(u,e)}
+  if(k==='A'&&V().cm[ME].gcd<=0&&(V().cm[ME].boost<MLB||((mode==='guest'&&G?G.L.oh:V().cm[ME].oh)>0))){toast('ブーストが足りず格闘できません（1回 '+MLB+'）');SND.play('deny');return}
+  if(k==='A'&&mode==='guest'&&G&&V().cm[ME].gcd<=0){G.L.boost-=MLB;G.L.dash=MLT;const u=myCmdr(),e=mlPick(G.units,u,aimA);G.L.dTg=e;G.L.dV=mlSpd(u,e)}
   inp.g++}
 /* Mouse buttons come from mousedown/mouseup: they fire once per button even while another is held or the pointer is locked (pointer events fold those into pointermove). */
 let touchAt=-1e9;
