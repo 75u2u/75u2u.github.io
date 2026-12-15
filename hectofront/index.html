@@ -1502,7 +1502,7 @@ function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'�
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
 /* shown small in the corner of every screen; raise it with every published change */
-const VERSION='v0.62　2026-12-12';$('ver').textContent=VERSION;
+const VERSION='v0.63　2026-12-12';$('ver').textContent=VERSION;
 let aceV=null,aceUp=false,supWas=false,bsV=null,lockIn=false,gachaLog=[];const bsAl=[];let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
@@ -2058,7 +2058,92 @@ function humanoid0(h){const R=[],a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g},o
 function legacyPrim(q,key){const w=q[0],h=q[1],d=q[2],mn=Math.min(w,h,d),o={s:[w,h,d],p:[q[3],q[4],q[5]],rz:q[6]||0,g:mGrp(q,key)};
   if(w>=12&&h<=7&&d<=7){o.ax='x';o.n=8;o.c='gun'}else if(mn<=2){o.c=Math.max(w,h,d)>=12?'armor':'accent'}else{o.c=q[4]<9?'frame':'armor2';o.tx=.86;o.tz=.9}return o}
 const RICH={};
-function mechPrims(key){if(RICH[key])return RICH[key];const bk=key.replace(/[1-7]$/,''),f=+key.slice(bk.length)||0,X=f?MXT[bk==='Ax'?'A':bk][f].s:[1,1,1],sty=STY[bk]?STY[bk][f]|0:0;let R;
+/* ================= machines modelled one by one =================
+   Each function below is the complete model of one machine: every part is placed by hand, nothing is shared with the other machines.
+   x forward, y up, z to the machine's right. Groups: 0 body, 1/2 left/right leg, 3/4 left/right arm, 5 what the right hand holds. */
+const BESP={A:{},H:{},P:{},M:{},S:{}};
+{const mk=()=>{const R=[],a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g:g||0},o));return[R,a]},CY=(n,o)=>Object.assign({n:n||12},o),X=(n,o)=>Object.assign({n:n||12,ax:'x'},o),Z=(n,o)=>Object.assign({n:n||12,ax:'z'},o);
+/* ---- Braza: Argo's standard assault machine. Square shoulders, sloped chest, visor head, shield and rifle. ---- */
+BESP.A[0]=noShield=>{const[R,a]=mk();
+  for(const sg of [-1,1]){const g=sg<0?1:2,z=sg*4.7;
+    a([3.6,3.6,3.4],[0,17.5,sg*4.4],'frame',g,Z());a([4.6,6.4,4.4],[.2,13.7,z],'armor',g,{bx:.84});a([3.2,4.6,.8],[.2,14,sg*7.1],'armor2',g,{bx:.8});a([1,4.4,3],[2.6,14,z],'armor2',g,{bx:.8});
+    a([3,3,4.2],[.5,9.9,z],'frame',g,Z());a([2.2,3.8,3.8],[2.7,10.2,z],'armor',g,{tx:.7,bx:.8});a([.5,1.2,2.4],[3.8,10.8,z],'accent',g);
+    a([4.8,7.6,4.8],[.3,5.7,z+sg*.2],'armor',g,{tx:.78,bx:1.08});a([1.3,6.4,2.4],[2.8,5.9,z+sg*.2],'armor2',g,{tx:.55});a([3.4,5.2,.7],[.2,6,z+sg*2.8],'armor2',g,{tx:.7});
+    a([2.6,4.6,3.4],[-2.9,6.6,z+sg*.2],'armor2',g,{tx:.8});a([2,1.6,2],[-3.2,3.7,z+sg*.2],'gun',g,CY(10,{bx:1.35}));a([1.3,.4,1.3],[-3.2,2.8,z+sg*.2],'glow',g,CY(10));
+    a([.6,5,.6],[-1.9,8.4,z-sg*1.2],'frame',g,CY(6));a([.6,5,.6],[-1.9,8.4,z+sg*1.6],'frame',g,CY(6));
+    a([3,2.6,3.6],[.3,2.1,z+sg*.3],'frame',g,{sph:1});a([5.4,1.8,5.4],[.5,2.7,z+sg*.3],'armor2',g,{tx:.78});
+    a([5,2,4.6],[3.1,1.1,z+sg*.3],'armor',g,{tx:.66});a([3.2,2.2,4.2],[-2.2,1.2,z+sg*.3],'armor2',g,{tx:.78});a([8.8,.6,4.9],[.6,.3,z+sg*.3],'gun',g);a([1,1,3.6],[5.3,.9,z+sg*.3],'frame',g)}
+  a([5,3.6,7],[0,17.7,0],'frame');a([3,4.4,3],[2.3,16.7,0],'armor',0,{tx:.7,bx:.6});a([.5,1.4,1.4],[3.6,17.7,0],'accent');a([1.2,5,8],[-3.2,16.5,0],'armor2',0,{bx:.85});a([4.6,2.6,5.8],[0,20.6,0],'gun',0,CY(12));a([4.6,2.2,6.8],[.7,21.7,0],'armor2',0,{bx:.8});
+  for(const sg of [-1,1]){a([1.2,5,3.7],[3.2,16.5,sg*3.7],'armor',0,{rz:-.12,bx:.85});a([4.6,5,1.2],[0,16.7,sg*7],'armor',0,{bx:.85});a([.4,1,2.4],[3.9,18,sg*3.7],'armor2');
+    a([1,1.8,2.6],[4.75,25.4,sg*3.7],'gun');a([.4,.4,2.2],[5.3,25.9,sg*3.7],'frame');a([.4,.4,2.2],[5.3,25,sg*3.7],'frame');a([4,3.4,2.2],[0,28.8,sg*6.9],'frame');a([2.2,1.4,3.4],[2.6,29.6,sg*4.2],'armor2',0,{tx:.6});
+    a([2.6,2.8,2.6],[-6.2,21.7,sg*2.4],'gun',0,CY(10,{bx:1.35}));a([1.6,.4,1.6],[-6.2,20.1,sg*2.4],'glow',0,CY(10));a([1.6,1.6,.8],[.2,33.9,sg*2.3],'armor2')}
+  a([8,6.4,12.4],[.4,26.2,0],'armor',0,{bx:.78,bz:.8});a([3,3.6,9],[4.5,27.7,0],'armor',0,{rz:-.35,tx:.7});a([1.2,2.6,2.6],[5.1,24.7,0],'armor2');a([.5,.8,1.6],[5.8,25.2,0],'glow');a([5.6,1.6,8.6],[0,30,0],'armor2',0,{tx:.8});a([2.4,1.6,2.4],[.2,31.2,0],'frame',0,CY(10));
+  a([4.2,3.4,4],[.4,33.6,0],'armor',0,{tx:.82});a([1.2,2,3],[2.4,33,0],'gun');a([.5,.8,2.8],[2.95,33.6,0],'glow');a([1.2,1,1.6],[2.3,32.1,0],'armor2',0,{tx:.6});a([3.4,1.1,1],[.3,35.7,0],'armor2',0,{tx:.5});a([.35,4.6,.35],[-.8,36.8,-2.3],'accent',0,CY(6));a([1.4,1.2,2.6],[-1.9,33.2,0],'gun');
+  a([3.6,7,8],[-5.4,26.4,0],'armor2',0,{tx:.85});a([2,1,5],[-5.4,30.3,0],'gun');a([.6,5,6],[-7.3,26.6,0],'frame');
+  for(const sg of [-1,1]){const g=sg<0?3:4,z=sg*9.2;a([3.6,3.6,3.6],[0,29.4,sg*8],'frame',g,{sph:1});a([6.4,4.6,4.8],[0,30.3,sg*9.7],'armor',g,{tx:.8});a([6.8,1,5.2],[0,28.2,sg*9.7],'armor2',g);a([2.6,.5,4.9],[0,32.7,sg*9.7],'accent',g);a([1,2.6,3.6],[3.3,30.2,sg*9.7],'armor2',g);
+    if(sg<0){a([3,5,3],[0,25.4,z],'frame',g);a([2.6,2.6,3.4],[0,22.4,z],'gun',g,Z(10));a([3.6,6,3.6],[.3,18.6,z],'armor',g,{bx:.85});a([1,4.4,2.4],[2.2,18.9,z],'armor2',g);a([2.2,1,2.2],[.3,15.2,z],'gun',g,CY(8));a([2.6,2.4,2.8],[.4,13.8,z],'frame',g);
+      if(!noShield){a([1.6,2.2,1.6],[.6,19.6,sg*11.2],'frame',g);a([9.4,15.4,1.2],[1.2,19.8,sg*12.4],'armor',g,{bx:.5,tx:.86});a([5.6,9.4,.7],[1.2,20.8,sg*13.2],'armor2',g,{bx:.6});a([7.4,1,.5],[1.2,25.6,sg*13.1],'accent',g);a([1,6,.6],[1.2,15.2,sg*13.1],'armor2',g)}}
+    else{a([3,4.4,3],[.4,25.8,z],'frame',g);a([2.6,2.6,3.4],[.8,23,z],'gun',g,Z(10));a([6,3.6,3.6],[4.2,22.4,z],'armor',g,X(4));a([3.6,1,2.4],[4.4,24.5,z],'armor2',g);a([2.6,2.6,2.8],[7.8,22.3,z],'frame',g);
+      a([9.4,2.6,1.8],[10,23,z],'gun',5);a([9,1.2,1.2],[18.8,23.4,z],'gun',5,X(8));a([1.8,1.7,1.7],[23.6,23.4,z],'frame',5,X(8));a([1.6,3.6,1.4],[9.8,20.5,z],'armor2',5,{rz:.12});a([3.8,1.1,1.1],[10,25,z],'frame',5,X(8));a([4,1.8,1.5],[4.2,23.6,z+.0],'gun',5);a([5,.5,.5],[15,22.4,z],'frame',5)}}
+  R.hip=17.5;R.sh=29.4;R.hand=[7.8,22.3,9.2];return R};
+/* ---- Garudon: Werner's heavy assault machine. Barrel body, ball shoulders, bell-shaped legs, oval shield, heavy machine gun. ---- */
+BESP.A[1]=noShield=>{const[R,a]=mk();
+  for(const sg of [-1,1]){const g=sg<0?1:2,z=sg*5.5;
+    a([4.4,4.4,4.4],[0,17.2,z],'frame',g,{sph:1});a([5.8,6,5.8],[.2,13.9,z],'armor',g,CY(14,{pf:[[0,.86],[.5,1],[1,.94]]}));a([4.8,4.4,5],[1,10,z],'armor2',g,{sph:1});a([2.4,2.4,1.2],[3,10,z],'gun',g,X(10));
+    a([6.8,8.2,6.8],[.3,5.5,z],'armor',g,CY(16,{pf:[[0,1.24],[.18,1.2],[.62,.84],[1,.74]]}));a([8.7,.9,8.7],[.3,2.3,z],'gun',g,CY(16));a([7.2,.7,7.2],[.3,6.6,z],'armor2',g,CY(16));
+    a([1.2,3.2,3],[-3.5,7.2,z],'gun',g);for(const y of [6.2,7.2,8.2])a([.5,.4,2.6],[-4.1,y,z],'frame',g);
+    a([8.8,2.6,6.6],[1.3,1.3,z],'armor2',g,{bv:1.1});a([4.2,2.8,5.8],[4.5,1.4,z],'armor',g,{sph:1});a([2.6,2,4.6],[-3.6,1,z],'gun',g,{tx:.7});a([2.6,1.6,2.6],[.3,9.2,z+sg*3.2],'armor2',g,{sph:1})}
+  a([9,5.6,11.4],[0,17.9,0],'armor2',0,{sph:1});a([11.8,3.6,14.8],[0,18.5,0],'armor',0,CY(16,{pf:[[0,1.08],[.4,1],[1,.84]]}));a([9.6,1.4,12],[0,21,0],'gun',0,CY(16));a([2.6,3.4,3.4],[5,17.6,0],'armor2',0,{sph:1});
+  a([12.8,11.8,15.8],[.4,26.8,0],'armor',0,{sph:1,n:18});a([1.6,4.2,5.2],[6.1,26.4,0],'armor2',0,{bv:.6});a([.5,1.2,2],[7,27.4,0],'glow');a([13.2,.8,16.2],[.4,26.8,0],'armor2',0,CY(18));
+  for(const sg of [-1,1]){a([1.4,2.2,2.2],[5.7,29.6,sg*3.8],'gun',0,X(10));a([.5,1.4,1.4],[6.5,29.6,sg*3.8],'frame',0,X(10));a([5.2,4.2,1.8],[0,25.6,sg*7.7],'armor2',0,{bv:.6});
+    a([4.8,9.4,4.8],[-7.2,26.2,sg*3.3],'armor2',0,CY(14,{pf:[[0,.86],[.15,1],[.85,1],[1,.7]]}));a([3.2,2.6,3.2],[-7.2,20.4,sg*3.3],'gun',0,CY(12,{bx:1.35}));a([2,.4,2],[-7.2,19,sg*3.3],'glow',0,CY(12));a([5.2,.7,5.2],[-7.2,28.6,sg*3.3],'gun',0,CY(14))}
+  a([8.2,1.8,9.8],[.2,32.4,0],'gun',0,CY(16));a([6.2,3.8,6.2],[.6,33.3,0],'armor',0,{sph:2,n:16});a([1,1.5,5],[2.9,33.6,0],'gun');a([.7,.9,4.4],[3.3,33.6,0],'glow');a([1.7,1.7,1.7],[.6,36.3,1.9],'gun',0,CY(10));a([.5,1,1],[1.6,36.3,1.9],'glow',0,X(10));a([.35,4.4,.35],[-1.6,37,-1.9],'accent',0,CY(6));a([4,1.4,5],[-4.6,31.4,0],'armor2',0,{bv:.4});
+  for(const sg of [-1,1]){const g=sg<0?3:4,z=sg*10.8;a([7.6,7.6,7.6],[0,29.8,z],'armor',g,{sph:1,n:16});a([8,.9,8],[0,29.8,z],'armor2',g,CY(16));a([3,1,3],[0,33.5,z],'accent',g,{sph:2});
+    if(sg<0){a([3.2,4,3.2],[0,24.9,z],'frame',g,CY(10));a([5,6.6,5],[.3,19.6,z],'armor',g,CY(14,{pf:[[0,.8],[.5,1.1],[1,.9]]}));a([5.3,.7,5.3],[.3,19.6,z],'armor2',g,CY(14));a([3.2,3,3.2],[.4,15.3,z],'frame',g,{sph:1});
+      if(!noShield){a([2,2.4,1.6],[.6,20.6,sg*13.6],'frame',g);a([13.6,16.6,1.3],[1,21,sg*14.9],'armor',g,Z(18));a([7.4,9.4,.8],[1,21,sg*15.8],'armor2',g,Z(16));a([2.6,3.2,.7],[1,21,sg*16.4],'accent',g,Z(12))}}
+    else{a([3.2,3.6,3.2],[.4,25.5,z],'frame',g,CY(10));a([6.6,4.8,4.8],[4.2,22.2,z],'armor',g,X(14));a([.7,5.1,5.1],[5.4,22.2,z],'armor2',g,X(14));a([3.2,3.2,3.2],[8.3,22.2,z],'frame',g,{sph:1});
+      a([10.4,3.6,2.8],[11,22.9,z],'gun',5,{bv:.5});a([8.4,2.4,2.4],[19.8,23.3,z],'frame',5,X(12));for(const x of [17.4,19.8,22.2])a([.5,2.7,2.7],[x,23.3,z],'gun',5,X(12));a([5.4,1.1,1.1],[26.4,23.3,z],'gun',5,X(8));a([4.8,4.8,2.6],[11,20.2,z],'armor2',5,Z(14));a([5,.8,.8],[10.6,25.4,z],'frame',5);a([3.4,2.2,2],[4.6,23.4,z],'gun',5)}}
+  R.hip=17.2;R.sh=29.8;R.hand=[8.3,22.2,10.8];return R};
+/* ---- Fez: Mistral's light assault machine. Reverse-joint legs, wedge chest, long single-eyed head, wing binders, submachine gun. ---- */
+BESP.A[2]=()=>{const[R,a]=mk();
+  for(const sg of [-1,1]){const g=sg<0?1:2,z=sg*4.3;
+    a([3,3,3.2],[0,17.5,z],'frame',g,Z(10));a([3.4,8,3],[2.3,14.5,z],'armor',g,{rz:.62,tx:.85});a([.8,5.6,3.3],[3.9,15.4,z],'armor2',g,{rz:.62});
+    a([2.8,2.8,3.6],[4.6,11.4,z],'gun',g,Z(10));a([3.2,1.5,2.7],[6.3,11.9,z],'armor',g,{tx:.3,rz:.2});
+    a([2.8,8.4,2.6],[1.5,8,z],'armor2',g,{rz:-.72});a([1.4,6,3.2],[2.7,8.7,z],'armor',g,{rz:-.72,tx:.6});a([.7,6.4,.7],[-.7,9.6,z],'frame',g,CY(6,{rz:-.32}));
+    a([2.4,2.4,3.2],[-1.6,4.8,z],'gun',g,Z(10));a([2.4,5.6,2.4],[.2,2.9,z],'frame',g,{rz:.7});a([1,4,2.8],[1.1,3.4,z],'armor2',g,{rz:.7});
+    a([5.2,1.3,3.5],[3.5,.65,z],'armor',g,{tx:.5});a([1.6,1,1],[6.4,.5,z-sg*.9],'gun',g);a([1.6,1,1],[6.4,.5,z+sg*.9],'gun',g);a([3.2,1,1.6],[-3,.7,z],'gun',g,{tx:.5});a([1.6,1.6,1.4],[-2.6,5.6,z],'armor2',g)}
+  a([4.4,3,6.6],[0,17.9,0],'frame',0,{bx:.7});a([3.4,3.2,2.4],[2,17,0],'armor',0,{bx:.5});a([3,3.4,3.6],[.2,20.9,0],'gun',0,CY(8));a([1,2.4,5],[-2.4,18,0],'armor2');
+  a([9,5.6,8.6],[1.6,25.6,0],'armor',0,{bx:.55,bz:.6});a([6.2,3.2,4.4],[6.5,26.5,0],'armor',0,{tx:.3,tz:.5,rz:-.2});a([1,1,2.6],[7.4,24.6,0],'accent');a([3,5,3],[-2.4,25,0],'frame');a([4.4,1.2,5.4],[.6,28.9,0],'armor2',0,{tx:.8});a([1.8,1.6,1.8],[1,30,0],'frame',0,CY(8));
+  a([7.2,2.6,3.2],[2.2,31.8,0],'armor',0,{tx:.6,tz:.7});a([1,1.2,3],[5.5,31.6,0],'gun');a([.7,1.5,1.5],[5.95,31.6,.5],'glow',0,X(10));a([5.8,2.4,.5],[-.6,33.9,0],'armor2',0,{rz:.35,tx:.3});a([2,1.2,1.2],[-2,31.8,0],'gun');a([.3,3.6,.3],[-2.6,34,1],'accent',0,CY(5));
+  for(const sg of [-1,1]){a([3,2,1.6],[3,27.1,sg*4.5],'gun');a([.5,1.4,1.2],[4.6,27.1,sg*4.5],'frame');a([3,1.4,.6],[2,31.2,sg*1.8],'armor2');
+    a([3,3,2.4],[-3.4,27.4,sg*3.2],'frame');a([18,1,5.8],[-9.6,31.8,sg*3.6],'armor',0,{rz:.55,tx:.35});a([12,.5,1.2],[-9.6,32.2,sg*3.6],'accent',0,{rz:.55});a([13,.8,3.8],[-7.8,21.8,sg*3.1],'armor2',0,{rz:-.4,tx:.4})}
+  a([4.2,3,3],[-5.4,25.6,0],'gun',0,X(10,{bx:1.25}));a([.5,2,2],[-7.7,25.6,0],'glow',0,X(10));
+  for(const sg of [-1,1]){const g=sg<0?3:4,z=sg*7;a([3,3,2.6],[0,28.4,sg*5.7],'frame',g,Z(10));a([8.2,1.4,3.8],[0,30,sg*7.5],'armor',g,{tx:.6});a([5,2.4,3],[0,28.5,sg*7.5],'armor2',g,{bx:.8});
+    if(sg<0){a([2,5,2],[0,24.6,z],'frame',g,CY(6));a([2,2,2.8],[0,21.8,z],'gun',g,Z(8));a([2.6,5.6,2.6],[.3,18.4,z],'armor',g,{bx:.75});a([1,7.4,.6],[.3,18.4,sg*8.7],'armor2',g,{bx:.4});a([1.8,2.2,2],[.4,14.8,z],'gun',g)}
+    else{a([2,4,2],[.4,25,z],'frame',g,CY(6));a([2,2,2.8],[.7,22.8,z],'gun',g,Z(8));a([5.6,2.6,2.6],[3.8,22.2,z],'armor',g,X(4));a([2,2,2],[7.2,22.2,z],'gun',g);
+      a([6,2.2,1.4],[9.2,22.6,z],'gun',5);a([4,.9,.9],[13.8,22.9,z],'gun',5,X(8));a([3.2,1.5,1.5],[16.8,22.9,z],'frame',5,X(10));a([1.2,3.2,1.2],[8.6,20.3,z],'armor2',5,{rz:.15});a([2.4,.8,.8],[9,24,z],'frame',5)}}
+  R.hip=17.5;R.sh=28.4;R.hand=[7.2,22.2,7];return R};
+/* ---- Bastio: Argo's standard heavy machine. Wide stance, slab chest, missile pods over the shoulders, autocannon with an ammunition drum. ---- */
+BESP.H[0]=()=>{const[R,a]=mk();
+  for(const sg of [-1,1]){const g=sg<0?1:2,z=sg*6.3;
+    a([4,4,4.2],[0,17.4,z],'frame',g,Z());a([5.6,6,5.4],[.2,13.8,z],'armor',g,{bx:.9});a([1.2,4.6,4],[3.2,14,z],'armor2',g);a([4,4.4,.9],[.2,14,z+sg*2.9],'armor2',g);
+    a([3.6,3.6,5.2],[.6,10,z],'frame',g,Z());a([3,4.2,4.8],[3.2,10,z],'armor',g,{tx:.75,bx:.85});a([.5,1.4,3],[4.75,10.4,z],'accent',g);
+    a([6.4,7.4,6.2],[.4,5.7,z],'armor',g,{tx:.82});a([5,5.8,1],[.4,6,z+sg*3.5],'armor2',g,{tx:.8});a([1.4,6,3],[3.7,5.8,z],'armor2',g,{tx:.6});
+    a([3,5,4],[-3.8,6.8,z],'armor2',g,{tx:.8});a([2.4,1.8,2.4],[-4,3.7,z],'gun',g,CY(10,{bx:1.35}));a([1.5,.4,1.5],[-4,2.7,z],'glow',g,CY(10));
+    a([4,2,4.8],[.4,2.3,z],'frame',g);a([9.8,2.4,7],[1.4,1.2,z],'armor',g,{tx:.78});a([3,1.6,6.2],[6.1,.8,z],'armor2',g,{tx:.6});a([3.4,1.4,4.8],[-4.7,.7,z],'gun',g);a([10.4,.5,7.2],[1.4,.25,z],'gun',g)}
+  a([6.4,4,9.8],[0,17.9,0],'frame');a([2.2,4.8,5.2],[3.7,17,0],'armor',0,{bx:.7});a([.5,1.6,2],[4.9,18,0],'accent');a([1.4,5,9.4],[-3.9,16.9,0],'armor2',0,{bx:.85});a([6,2.4,7.8],[0,21.1,0],'gun',0,CY(12));
+  a([10.4,7.4,15.8],[.4,26.6,0],'armor',0,{bx:.82});a([2,5.2,10.4],[6,27,0],'armor2',0,{tx:.8});a([1.3,1.9,1.9],[6.7,24.2,-4.4],'glow',0,X(10));a([1.6,2.4,2.4],[6.3,24.2,-4.4],'gun',0,X(10));a([7,1.6,11.4],[0,31.1,0],'armor2',0,{tx:.85});
+  for(const sg of [-1,1]){a([5.4,5,1.4],[0,17.1,sg*9.7],'armor',0,{bx:.85});a([1.2,2.4,3.2],[7.1,27.6,sg*2.6],'gun');for(const y of [26.9,27.6,28.3])a([.4,.3,2.8],[7.75,y,sg*2.6],'frame');
+    a([3,2.6,3.2],[0,31,sg*9.2],'frame');a([8.4,5.8,6.2],[0,34.6,sg*10],'gun',0,{bv:.6});a([1,6.2,6.6],[4,34.6,sg*10],'armor2');for(const y of [-1.3,1.3])for(const q of [-1.4,1.4])a([.8,1.7,1.7],[4.6,34.6+y,sg*10+q],'accent',0,X(10));a([8,.8,5.4],[0,37.8,sg*10],'armor2');
+    a([2.8,3,2.8],[-7.4,21.2,sg*3],'gun',0,CY(10,{bx:1.35}));a([1.7,.4,1.7],[-7.4,19.5,sg*3],'glow',0,CY(10))}
+  a([5.2,2.6,5.2],[.6,33.1,0],'armor2',0,CY(8));a([.8,1,3.6],[3.1,33.3,0],'glow');a([1.2,.8,4.4],[2.9,34.1,0],'gun');a([2.2,1.6,1.6],[.8,35.1,1.9],'gun');a([.5,1,1],[2,35.1,1.9],'glow',0,X(8));a([.4,5.2,.4],[-1.6,36.6,-2],'accent',0,CY(6));
+  a([4.4,8,11],[-6.6,26.8,0],'armor2',0,{tx:.9});a([5.2,5.2,6.4],[-9.4,25.4,0],'gun',0,Z(14));a([1,7,9],[-9,27,0],'frame');
+  for(const sg of [-1,1]){const g=sg<0?3:4,z=sg*11;a([4,4,4],[0,29.4,sg*9.4],'frame',g,{sph:1});a([6.2,5.2,5.2],[0,29.6,z],'armor',g,{tx:.85});a([6.6,1,5.6],[0,27.2,z],'armor2',g);
+    if(sg<0){a([3.4,4.6,3.4],[0,24.6,z],'frame',g);a([3,3,4],[0,21.8,z],'gun',g,Z(10));a([4.4,6.4,4.4],[.3,18,z],'armor',g,{bx:.88});a([5,5.6,.8],[.3,18.4,z+sg*2.6],'armor2',g);a([2.6,1,2.6],[.3,14.4,z],'gun',g,CY(8));a([3,2.8,3.2],[.4,12.8,z],'frame',g)}
+    else{a([3.4,4,3.4],[.4,25,z],'frame',g);a([3,3,4],[.8,22.6,z],'gun',g,Z(10));a([6.6,4.4,4.4],[4.4,22.2,z],'armor',g,X(4));a([4,1,3],[4.6,24.8,z],'armor2',g);a([3,3,3.2],[8.6,22.2,z],'frame',g);
+      a([11,4,3],[11.6,22.8,z],'gun',5,{bv:.5});a([12,1.8,1.8],[22.8,23.4,z],'gun',5,X(10));a([2.6,2.7,2.7],[29.6,23.4,z],'frame',5,X(8));a([6,2.4,2.4],[18.6,23.4,z],'frame',5,X(10));a([4.2,4.8,3.6],[9.6,18.8,z],'armor2',5);a([5.4,.8,.8],[10.6,25.6,z],'frame',5);a([.8,1.2,.8],[8.4,25,z],'frame',5);a([.8,1.2,.8],[12.8,25,z],'frame',5);a([3.6,2.4,2.2],[4.6,23.6,z],'gun',5)}}
+  R.hip=17.4;R.sh=29.4;R.hand=[8.6,22.2,11];return R}}
+function mechPrims(key){if(RICH[key])return RICH[key];{const m=key.match(/^(Ax|A|H|P|S)(\d?)$/);if(m){const t=m[1]==='Ax'?'A':m[1],fn=BESP[t][+m[2]||0];if(fn)return RICH[key]=fn(m[1]==='Ax')}}const bk=key.replace(/[1-7]$/,''),f=+key.slice(bk.length)||0,X=f?MXT[bk==='Ax'?'A':bk][f].s:[1,1,1],sty=STY[bk]?STY[bk][f]|0:0;let R;
   if(bk==='M'){const P=(s,p,c,o)=>Object.assign({s,p,c,g:0},o);
     R=[P([24,7,6],[0,3.5,-9],'frame',{tx:.8}),P([24,7,6],[0,3.5,9],'frame',{tx:.8}),P([21,2.4,6.8],[0,7.6,-9],'armor2'),P([21,2.4,6.8],[0,7.6,9],'armor2'),
       P([20,8,13],[0,11.2,0],'armor',{tx:.8,tz:.88}),P([7,1.2,9],[7.2,14.2,0],'accent',{rz:-.5}),P([11,6.5,11],[-2,18.6,0],'armor2',{tx:.76,tz:.8}),P([6,6,7.5],[0,23,0],'frame',{tx:.8}),
@@ -2096,6 +2181,8 @@ function primFaces(P,k,F){const w=P.s[0],h=P.s[1],d=P.s[2],ax=P.ax||'y',cs=Math.
   if(P.sph){const n=LOWP?8:(P.n||14),m=P.sph===2?(LOWP?3:5):(LOWP?5:8),rows=[];for(let j=0;j<=m;j++){const ph=P.sph===2?j/m*Math.PI/2:(j/m-.5)*Math.PI,L=P.sph===2?-hl+Math.sin(ph)*2*hl:Math.sin(ph)*hl,rr=Math.cos(ph),row=[];for(let i=0;i<n;i++){const an=(i+.5)/n*TAU;row.push(M(Math.cos(an)*ha*rr,Math.sin(an)*hb*rr,L,true))}rows.push(row)}
     for(let j=0;j<m;j++)for(let i=0;i<n;i++){const i2=(i+1)%n,q=[rows[j][i],rows[j][i2],rows[j+1][i2],rows[j+1][i]],pole0=P.sph!==2&&j===0,pole1=j===m-1;add(pole0?[q[0],q[2],q[3]]:pole1?[q[0],q[1],q[2]]:q)}if(P.sph===2)add(rows[0]);return F}
   const n0=P.n||4;
+  if(n0!==4&&P.pf){/* turned part: pf lists [position 0..1 along the axis, radius factor] */const n=LOWP||n0<8?n0:Math.round(n0*1.5),rows=P.pf.map(q=>{const row=[];for(let i=0;i<n;i++){const an=(i+.5)/n*TAU;row.push(M(Math.cos(an)*ha*q[1],Math.sin(an)*hb*q[1],-hl+q[0]*2*hl,true))}return row});
+    for(let j=0;j+1<rows.length;j++)for(let i=0;i<n;i++){const i2=(i+1)%n;add([rows[j][i],rows[j][i2],rows[j+1][i2],rows[j+1][i]])}add(rows[0]);add(rows[rows.length-1]);return F}
   if(n0!==4){const n=LOWP||n0<8?n0:Math.round(n0*1.5),pts=[];for(let e=0;e<2;e++)for(let i=0;i<n;i++){const an=(i+.5)/n*TAU;pts.push(M(Math.cos(an)*ha,Math.sin(an)*hb,e?hl:-hl))}
     for(let i=0;i<n;i++){const j=(i+1)%n;add([pts[i],pts[j],pts[n+j],pts[n+i]])}add(pts.slice(0,n));add(pts.slice(n));return F}
   const mn=Math.min(w,h,d),bv=LOWP||mn<1.7?0:(P.bv!==undefined?P.bv:Math.min(1.1,mn*.17));
@@ -2123,7 +2210,7 @@ function mdlLoad(){if(MDL.req||!window.THREE)return;MDL.req=true;const src=windo
     const sc=document.createElement('script');sc.src=src[i];sc.onload=()=>next(i+1);document.head.appendChild(sc)};next(0)}
 /* variants of the rigged model: paint, head and arm size, and equipment bolted to its bones (sizes are fractions of the model's height) */
 const MVAR=[null,{col:0xf2c230,head:1,arm:1,acc:'ball'},{col:0xf0703a,head:1.18,arm:1.25,acc:'fin'},{col:0x6fbf4a,head:1.05,arm:1.45,acc:'cannons'},{col:0xf4b6cf,head:1.25,arm:.9,acc:'dish'},{col:0x9a6ae0,head:1.1,arm:1.3,acc:'mortar'},{col:0xd8b880,head:1.15,arm:1,acc:'scope'}];
-{const MM=['mike','george','stan'];for(const t of 'AHPS')for(let f=0;f<FZ;f++){const F=FR[t][f];if(F.mdl)continue;const c=FCOL[t][f],mx=sh=>Math.round((c>>sh&255)*.6+255*.4);
+{const MM=['mike','george','stan'];for(const t of 'AHPS')for(let f=0;f<FZ;f++){const F=FR[t][f];if(F.mdl||BESP[t][f])continue;const c=FCOL[t][f],mx=sh=>Math.round((c>>sh&255)*.6+255*.4);
     MVAR.push({m:F.tf?'leela':MM[STY[t][f]|0]||'mike',col:mx(16)<<16|mx(8)<<8|mx(0),sc:(t==='H'?1.12:t==='A'?1:.93)*(F.sc||1),ty:t,vr:f>=3&&!F.tf?1:0,sh:t==='A'&&SHM[STY[t][f]|0]>0});F.mdl=MVAR.length-1}}
 function mdlMake(team,shadow,mv){const V=MVAR[mv]||MVAR[1],M=MDL.models[V.m||'robot']||MDL.models.robot,ext=M!==MDL.models.robot,o=THREE.SkeletonUtils.clone(M.gltf.scene),g=new THREE.Group(),tc=team===2?0x7d8a92:team?0xe04a30:0x2f8ae0;g.add(o);
   o.traverse(q=>{if(q.isMesh&&ext){const om=q.material;q.material=new THREE.MeshStandardMaterial({map:om.map||null,color:new THREE.Color(team===2?0x6a7378:V.col).convertSRGBToLinear(),roughness:.55,metalness:.12,skinning:!!q.isSkinnedMesh});q.castShadow=!!shadow;q.frustumCulled=false}else if(q.isMesh){q.material=q.material.clone();const nm=q.material.name;if(nm==='Main')q.material.color.set(team===2?0x7d8a92:V.col).convertSRGBToLinear();else if(nm==='Grey')q.material.color.set(tc).convertSRGBToLinear();q.castShadow=!!shadow;q.frustumCulled=false}});
