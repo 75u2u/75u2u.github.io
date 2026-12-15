@@ -1502,7 +1502,7 @@ function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'�
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
 /* shown small in the corner of every screen; raise it with every published change */
-const VERSION='v0.58　2026-12-12';$('ver').textContent=VERSION;
+const VERSION='v0.59　2026-12-12';$('ver').textContent=VERSION;
 let aceV=null,aceUp=false,supWas=false,bsV=null,lockIn=false,gachaLog=[];const bsAl=[];let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
@@ -1926,7 +1926,48 @@ const HUM={B:{lw:5.2,lz:4.6,tw:14,td:9,az:9.5,aw:4.2,hs:1},S:{lw:4.2,lz:4,tw:11,
 const RBASE={E:['B',8],A:['B',8],Ax:['B',8],C:['B',8],H:['H',7],N:['H',7],P:['S',7],S:['S',7],L:['S',7]};
 /* Three body plans, one per maker. All keep the same anchors (hips at 14, shoulders at 28, right forearm held forward at 21) so every weapon table fits every body.
    0 Argo: angular plates, twin eyes.  1 Werner: barrel body, ball joints, head sunk into the collar with a wide sensor visor.  2 Mistral: reverse-joint legs, wedge chest, single eye, wing binders. */
-function humanoid(h,sty){return sty===1?humanoidW(h):sty===2?humanoidM(h):sty===3?humanoidC(h):humanoidA(h)}
+/* Each machine has its own design on top of its maker's body plan: [head, shoulders, legs, backpack, torso, proportions].
+   0 always means "as the maker builds it". Machines of one maker share the body plan but differ in silhouette, the way one company's models do. */
+const DSG={
+  A:{4:[4,1,2,1,1],1:[0,0,1,2,2,{lw:1.15}],5:[9,5,1,5,0,{lw:1.1}],7:[5,0,4,0,0]},
+  H:{0:[1,5,5,2,0,{tw:1.04}],3:[3,1,3,5,1],1:[3,0,3,2,2,{lw:1.1}],4:[6,5,5,0,2],2:[8,3,2,5,1],5:[4,3,4,5,1,{lw:.94}],7:[6,5,4,0,0]},
+  P:{0:[7,0,0,4,0],3:[8,3,0,4,0],2:[7,0,1,4,2],5:[1,4,5,2,2],1:[7,0,0,4,0,{hs:1.12}],4:[3,3,0,4,0],7:[1,0,4,0,0]},
+  S:{0:[5,0,4,0,0],3:[6,3,2,1,0],1:[5,0,0,4,0,{hs:1.06}],4:[9,4,5,5,0],2:[2,0,2,0,0],5:[9,0,4,4,0],7:[8,0,2,0,0]}};
+function dsg(bk,f){const t=bk==='Ax'?'A':bk==='L'?'S':bk;return(DSG[t]&&DSG[t][f])||null}
+function humanoid(h,sty,D){if(D&&D[5]){h=Object.assign({},h);for(const k in D[5])h[k]*=D[5][k]}const R=sty===1?humanoidW(h):sty===2?humanoidM(h):sty===3?humanoidC(h):humanoidA(h);return D?dress(R,h,D):R}
+function dress(R,h,D){const hs=h.hs,lw=h.lw,tw=h.tw,td=h.td,aw=h.aw,hd=D[0],bx=-td*.5;
+  if(hd)R=R.filter(P=>!(P.g===0&&P.p[1]>=29.6&&Math.abs(P.p[2])<5.5&&P.p[0]>-5&&P.p[0]<7));
+  const a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g:g||0},o)),S=x=>x*hs;
+  /* heads */
+  if(hd===1){a([S(5.4),S(4.4),S(5.2)],[.8,31.4,0],'armor',0,{tx:.85});a([.8,S(1.2),S(4.6)],[.8+S(2.5),31.7,0],'glow');a([.5,5,.5],[-1.5,35,S(2.2)],'accent');a([S(5.8),1,S(5.6)],[.8,29.6,0],'gun')}
+  else if(hd===2){a([S(5.8),S(4.4),S(5.8)],[.6,31.3,0],'armor',0,{n:10,tx:.5});a([1,S(1.3),S(4.4)],[.6+S(2.3),30.8,0],'gun');a([.8,S(1.5),S(1.5)],[.6+S(2.7),30.8,S(.6)],'glow',0,{ax:'x',n:8});a([S(4.4),S(2.6),.7],[-.8,34,0],'accent',0,{tx:.3})}
+  else if(hd===3){a([S(6.4),S(2.8),S(7)],[.6,30.8,0],'armor',0,{tx:.8,tz:.8});for(const z of [-1.9,0,1.9])a([.7,S(1.1),S(1.1)],[.6+S(3),30.8,S(z)],'glow',0,{ax:'x',n:8});a([1.8,1.8,1.8],[-1.6,32.9,-S(2)],'gun',0,{n:8});a([S(6.8),.8,S(7.4)],[.6,29.7,0],'gun')}
+  else if(hd===4){a([S(5),S(4),S(4.6)],[.8,31.2,0],'armor',0,{tx:.9});a([1.1,S(8),1.7],[2.6,35.6,0],'accent',0,{rz:-.4,tx:.25});for(const z of [-1,1]){a([.6,S(.9),S(1.2)],[.8+S(2.4),31.6,S(z)],'glow');a([S(3),S(2.6),.9],[.4,30.6,S(z*2.6)],'armor2')}a([1.2,S(1.4),S(1.6)],[.8+S(2.3),29.9,0],'accent',0,{tx:.6})}
+  else if(hd===5){a([S(4.4),S(3.8),S(4.4)],[.2,31.2,0],'armor');a([S(5.4),S(2.2),S(2.8)],[3.6,30.6,0],'armor2',0,{tx:.55,tz:.7});a([.6,S(.9),S(3.6)],[S(2.2)+.4,32.3,0],'glow');a([S(3),S(1.6),.8],[-1.6,33.4,0],'accent',0,{tx:.4})}
+  else if(hd===6){a([S(5.6),S(3.2),S(5.6)],[.6,30.9,0],'armor2',0,{n:8});a([2.6,2.6,2.6],[1.6,33.6,S(1.4)],'gun',0,{n:8});a([.6,1.3,1.3],[3,33.6,S(1.4)],'glow',0,{ax:'x',n:8});a([.5,6.5,.5],[-1.6,34.6,-S(2)],'accent');a([S(6),.8,S(6)],[.6,29.6,0],'gun',0,{n:8})}
+  else if(hd===7){a([S(5),S(4.8),S(5)],[.8,31.5,0],'armor',0,{tx:.9});a([1,S(3.6),S(3.6)],[.8+S(2.3),31.5,0],'gun',0,{ax:'x',n:10});a([.8,S(2.3),S(2.3)],[.8+S(2.75),31.5,0],'glow',0,{ax:'x',n:10});for(const z of [-1,1])a([S(2.2),S(2.2),1],[.8,31.5,S(z*3)],'armor2')}
+  else if(hd===8){a([S(4.8),S(3.8),S(4.6)],[.8,31.1,0],'armor',0,{tx:.85});a([.7,S(1),S(4)],[.8+S(2.3),31.5,0],'glow');for(const z of [-1,1])a([.8,S(9),1.5],[-1.4,36.2,S(z*1.9)],'accent',0,{rz:.32,tx:.4})}
+  else if(hd===9){a([S(4),S(3.2),S(9.4)],[.6,31,0],'armor',0,{tz:.85});for(const z of [-1,1]){a([.7,S(1.4),S(1.6)],[.6+S(2),31.1,S(z*3.4)],'glow');a([S(3),S(3.8),1],[.2,31,S(z*4.9)],'armor2')}a([S(2.4),S(1.4),S(2.4)],[.6,33.2,0],'gun',0,{n:8})}
+  /* shoulders, legs */
+  for(const sg of [-1,1]){const z=sg*h.az,g=sg<0?3:4,lz=sg*h.lz,lg=sg<0?1:2;
+    if(D[1]===1)a([9.5,6,aw+4.4],[0,29.6,z+sg*1.4],'armor',g,{tx:.78});
+    else if(D[1]===3){a([8,9,1.3],[0,31.5,z+sg*(aw*.5+2.2)],'armor2',g,{tx:.45});a([8.4,1.2,aw+3],[0,30.6,z+sg],'armor',g)}
+    else if(D[1]===4)a([11,14,1.5],[0,24,z+sg*(aw*.5+2.4)],'armor',g,{bx:.7});
+    else if(D[1]===5){a([8.5,5.4,5.4],[0,32.6,z],'gun',g);a([.7,3.8,3.8],[4.4,32.6,z],'accent',g);a([3,2,3],[0,30,z],'frame',g)}
+    if(D[2]===1){a([lw*2.2,8.4,lw*2.2],[.3,5.4,lz],'armor',lg,{n:10,bx:1.16,tx:.58});a([lw*2.3,1.1,lw*2.3],[.3,1.4,lz],'gun',lg,{n:10})}
+    else if(D[2]===2){a([1.3,7.4,lw*.8],[lw*.6+.7,11.8,lz],'accent',lg,{tx:.3});a([4.4,4.4,lw],[-lw*.6-1.6,4.4,lz],'gun',lg)}
+    else if(D[2]===3)a([lw*.5,7.4,lw*1.6],[lw*.35,12.4,lz+sg*lw*.3],'armor2',lg,{bx:.8});
+    else if(D[2]===4){a([5.4,6.4,1.1],[-lw*.6-2.2,7.4,lz],'armor2',lg,{tx:.4});a([3,2,lw*.8],[-lw*.5-1,2.4,lz],'gun',lg)}
+    else if(D[2]===5){a([lw*2.3,4.6,lw*1.7],[1.5,2.3,lz],'armor',lg,{tx:.74});a([lw*1.2,2,lw*1.3],[lw*.5,7.4,lz],'armor2',lg)}
+    /* backpacks with a left and a right half */
+    if(D[3]===1){a([5,10,4.2],[bx-3,25,sg*3.3],'armor2');a([3.2,3.2,3.2],[bx-3,18.8,sg*3.3],'gun',0,{n:8,bx:1.3})}
+    else if(D[3]===2)a([4.8,12.5,4.8],[bx-3.2,25,sg*3.5],'armor2',0,{n:10,tx:.8});
+    else if(D[3]===3){a([14,.9,3.2],[bx-7,31.5,sg*tw*.3],'armor',0,{rz:.6,tx:.5});a([12,.9,3],[bx-6,20,sg*tw*.3],'armor2',0,{rz:-.5,tx:.5})}}
+  if(D[3]===4){a([.6,15,.6],[bx-2,33,3],'frame');a([4.4,3.4,6.4],[bx-3,26.6,0],'armor2');a([1,5.6,5.6],[bx-2,41.4,3],'accent',0,{rz:.3})}
+  else if(D[3]===5){a([8.5,8.5,8.5],[bx-5.2,24,0],'armor2',0,{ax:'x',n:10,bx:.7});a([1,5.4,5.4],[bx-9.8,24,0],'glow',0,{ax:'x',n:10})}
+  if(D[4]===1)a([4.4,5.4,tw*.6],[td*.5+1.8,25,0],'armor',0,{tx:.4});
+  else if(D[4]===2)a([td*1.55,5.4,tw*1.06],[0,15.2,0],'armor2',0,{n:10,bx:1.2,tx:.82});
+  return R}
 /* 3 Corone: a mascot. Huge head with two big round eyes and an antenna ball, egg body, short legs on big feet, mitten hands. */
 function humanoidC(h){const R=[],a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g,n:10},o)),lw=h.lw,tw=h.tw,td=h.td,aw=h.aw,hd=17*h.hs;
   for(const sg of [-1,1]){const z=sg*h.lz*1.15,g=sg<0?1:2;a([lw*3.1,4.2,lw*2.4],[1.8,2.1,z],'armor',g,{tx:.7});a([lw*3.2,1,lw*2.5],[1.8,.5,z],'gun',g);a([lw*1.05,6.4,lw*1.05],[0,6.8,z],'frame',g);a([lw*1.4,1.6,lw*1.4],[0,8.8,z],'accent',g);a([lw*1.3,3.6,lw*1.3],[0,12.2,z],'armor2',g,{tx:.85})}
@@ -2005,10 +2046,17 @@ function mechPrims(key){if(RICH[key])return RICH[key];const bk=key.replace(/[1-7
       P([20,8,13],[0,11.2,0],'armor',{tx:.8,tz:.88}),P([7,1.2,9],[7.2,14.2,0],'accent',{rz:-.5}),P([11,6.5,11],[-2,18.6,0],'armor2',{tx:.76,tz:.8}),P([6,6,7.5],[0,23,0],'frame',{tx:.8}),
       P([20,5,5],[5,28,0],'gun',{rz:.85,ax:'x',n:8}),P([3.4,6.4,6.4],[11.2,35,0],'frame',{rz:.85,ax:'x',n:8}),P([5,4,13],[-9,18,0],'frame'),P([1.2,1.4,3],[3.4,20.5,3],'glow'),P([.5,6,.5],[-6,25,-4],'accent')];
     if(sty===1||sty===3)for(const P of R)if(!P.n){P.n=10;P.s=[P.s[0]*1.12,P.s[1],P.s[2]*1.12]}if(sty===3){const Q=(s,p,c,o)=>R.push(Object.assign({s,p,c,g:0,n:10},o));Q([.8,3,3],[4.6,31.4,-2.2],'glow',{ax:'x'});Q([.8,3,3],[4.6,31.4,2.2],'glow',{ax:'x'});Q([.5,3.4,.5],[-2,37.6,0],'frame',{n:4});Q([1.9,1.9,1.9],[-2,40,0],'glow',{n:8,tx:.6,bx:.6})}if(sty===2)for(const P of R)if(!P.n){P.tx=(P.tx||1)*.7;P.tz=(P.tz||1)*.8}
-    for(const q of MECH[key][0].slice(6)){const o=legacyPrim(q,key);if((sty===1||sty===3)&&!o.n&&!o.rz)o.n=8;R.push(o)}}
-  else{const rb=RBASE[bk];R=humanoid(HUM[rb[0]],sty);for(const q of MECH[key][0].slice(rb[1])){const o=legacyPrim(q,key);if(o.g===4&&o.p[1]>=17&&o.p[1]<=26.5&&o.p[0]+o.s[0]/2>=6)o.g=5;/* group 5: whatever the right hand holds */if((sty===1||sty===3)&&!o.n&&!o.rz&&Math.min(o.s[0],o.s[1],o.s[2])>2)o.n=8;R.push(o)}}
+    for(const q of MECH[key][0].slice(6)){const o=legacyPrim(q,key);if((sty===1||sty===3)&&!o.n&&!o.rz)o.n=8;R.push(o)}
+    {const K={1:'sb',2:'or',3:'kd',4:'sbd',5:'ro'}[f]||'';/* s side skirts, b second barrel, o outriggers, r radar mast, k rocket rack, d dozer blade */
+      if(K.includes('s'))for(const z of [-1,1])R.push(P([27,6.5,1.7],[0,6,z*13.6],'armor',{tx:.9}));
+      if(K.includes('b')){R.push(P([20,4.4,4.4],[5,28,-6],'gun',{rz:.85,ax:'x',n:8}));R.push(P([5,5,8],[-1,22,-5],'frame'))}
+      if(K.includes('o'))for(const x of [-1,1])for(const z of [-1,1]){R.push(P([11,1.5,1.5],[x*14,3.4,z*13],'frame',{rz:x*-.3}));R.push(P([3.4,1,3.4],[x*19,.6,z*13],'gun',{n:8}))}
+      if(K.includes('r')){R.push(P([.7,17,.7],[-8,27,6],'frame'));R.push(P([1,6.4,6.4],[-8,36.6,6],'accent',{rz:.3}));R.push(P([3,3,3],[-8,18.4,6],'armor2'))}
+      if(K.includes('k')){R.push(P([9,5.4,8.4],[-7,27.4,-7.4],'gun'));for(const y of [-1.3,1.3])for(const z of [-2,2])R.push(P([.6,1.8,1.8],[-2.4,27.4+y,-7.4+z],'accent',{ax:'x',n:8}))}
+      if(K.includes('d'))R.push(P([2.2,7.4,23],[14.4,5,0],'armor2',{tx:.45}))}}
+  else{const rb=RBASE[bk];R=humanoid(HUM[rb[0]],sty,dsg(bk,f));for(const q of MECH[key][0].slice(rb[1])){const o=legacyPrim(q,key);if(o.g===4&&o.p[1]>=17&&o.p[1]<=26.5&&o.p[0]+o.s[0]/2>=6)o.g=5;/* group 5: whatever the right hand holds */if((sty===1||sty===3)&&!o.n&&!o.rz&&Math.min(o.s[0],o.s[1],o.s[2])>2)o.n=8;R.push(o)}}
   /* frame variants stretch the built body; their table parts are already stretched */
-  if(f){const nb=bk==='M'?13:humanoid(HUM[RBASE[bk][0]],sty).length;for(let i=0;i<nb;i++){const P=R[i];P.s=[P.s[0]*X[0],P.s[1]*X[1],P.s[2]*X[2]];P.p=[P.p[0]*X[0],P.p[1]*X[1],P.p[2]*X[2]]}}
+  if(f){const nb=bk==='M'?13:humanoid(HUM[RBASE[bk][0]],sty,dsg(bk,f)).length;for(let i=0;i<nb;i++){const P=R[i];P.s=[P.s[0]*X[0],P.s[1]*X[1],P.s[2]*X[2]];P.p=[P.p[0]*X[0],P.p[1]*X[1],P.p[2]*X[2]]}}
   R.hip=14.2*X[1];R.sh=28*X[1];R.hand=bk==='M'?null:[7.2*X[0],20.9*X[1],HUM[RBASE[bk][0]].az*X[2]];return RICH[key]=R}
 /* what a commander mech holds while its second weapon is selected, by commander kind */
 const WALT={};function altGeo(kind,key){const id=kind+'|'+key;if(id in WALT)return WALT[id];const R=mechPrims(key),h=R.hand;if(!h||!GEOS||!GEOS.build)return WALT[id]=null;const x=h[0],y=h[1],z=h[2],P=(s,p,c,o)=>Object.assign({s,p,c,g:0},o);
