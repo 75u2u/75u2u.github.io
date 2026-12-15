@@ -372,7 +372,7 @@ dt{color:var(--amber);font-family:var(--disp);white-space:nowrap} dd{margin:0}
       <div class="st" id="edStats"></div>
     </div>
     <div id="edDetail"></div>
-    <div class="hgc"><div class="edh"><h2>出撃編成</h2><span id="hgN"></span></div><p class="bmh">小隊を選び、保有している機体を「＋」で入れます。同じタイプの別の機体を混ぜてもかまいません。全体で50機まで。武器はタイプごとに小隊単位で選びます。出撃する拠点の配置はブリーフィングで変えられます。</p><div class="tabs" id="hgTabs"></div><div id="hgRows"></div><div class="row"><button class="btn" id="edCopy2" data-copy="1" type="button">この小隊の構成を全小隊にそろえる</button><button class="btn" data-clr="1" type="button">この小隊を空にする</button></div></div>
+    <div class="hgc"><div class="edh"><h2>出撃編成</h2><span id="hgN"></span></div><p class="bmh">①小隊を選ぶ　②下の一覧から機体の絵を押して追加　③「−」で外す。タイプや機種は自由に混ぜられます（全体で50機まで）。</p><div class="tabs" id="hgTabs"></div><div id="hgRows"></div><div class="row"><button class="btn" id="edCopy2" data-copy="1" type="button">この小隊の構成を全小隊にそろえる</button><button class="btn" data-clr="1" type="button">この小隊を空にする</button></div></div>
     <p id="edMsg">資金は対戦のあとに支給されます。勝利ボーナスのほか、勝敗に関係なく敵機の撃破、敵拠点の破壊と損害に応じて増えます。買った機体は下の「出撃編成」かブリーフィングで小隊に配置します。</p>
     <p id="edStore"></p>
   </div>
@@ -511,6 +511,17 @@ h1,h2,.num,.cp b,#clock,.cnt,.sq b,.wp strong,.vrow strong{text-shadow:0 0 8px r
 #wpn.sup::after{content:'▲ 補給中 RESUPPLY';display:block;margin-top:5px;padding:3px 6px;font-family:var(--disp);font-size:12px;font-weight:700;letter-spacing:.12em;color:#04130d;background:var(--good);animation:alB 1s steps(2) infinite}
 .mkr{font-size:12px;color:var(--mute);border-left:3px solid var(--ph);padding-left:8px}.mkr b{color:var(--ink)}.mk{display:inline-block;margin-left:8px;font-weight:400;color:var(--ph)}
 .rar{font-style:normal;font-family:var(--disp);display:inline-block;min-width:2.2em;text-align:center;margin-right:6px;padding:0 4px;border:1px solid currentColor;color:var(--mute)}.gr1 .rar{color:var(--blue)}.gr2 .rar{color:var(--amber);box-shadow:0 0 10px rgba(255,181,46,.6)}.gr2{background:rgba(255,181,46,.07)}
+.cbar{position:relative;height:22px;border:1px solid var(--line);background:#0b1512;margin:6px 0}.cbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(98,245,154,.25),rgba(98,245,154,.6))}.cbar span{position:relative;display:block;text-align:center;font:700 12px/22px var(--disp);letter-spacing:.1em}
+.chd{margin:12px 0 6px;font-size:13px;border-left:4px solid var(--amber);padding-left:8px}.chd b{font-size:15px;color:var(--amber)}.chd span{color:var(--mute);font-size:12px}
+.mcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}.mcs .cgn{grid-column:1/-1;border:1px dashed var(--line)}
+.mc{border:1px solid var(--line);background:#0c1814;text-align:center;padding-bottom:6px;min-width:0}.mc.on{border-color:var(--amber);box-shadow:0 0 10px rgba(255,181,46,.25)}.mc.no{opacity:.45}
+.mc b{display:block;font-size:12.5px;line-height:1.25;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}.mc small{display:block;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.mcp{position:relative;display:block;width:100%;padding:0;border:0;background:radial-gradient(circle at 50% 62%,rgba(255,255,255,.13),rgba(0,0,0,.35) 72%);cursor:pointer}.mcp:disabled{cursor:default}.mcp img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain}
+.mcp i{position:absolute;left:0;top:0;font:700 10px/1 "Zen Kaku Gothic New",sans-serif;font-style:normal;padding:3px 6px;background:rgba(0,0,0,.7);color:var(--ink);border-bottom:2px solid var(--line)}.tyA .mcp i{border-color:#ff8a4d}.tyH .mcp i{border-color:#d8c23a}.tyS .mcp i{border-color:#58b8ff}.tyP .mcp i{border-color:#62f59a}.tyM .mcp i{border-color:#c77dff}
+.mcp em{position:absolute;right:4px;bottom:4px;font:700 20px/1 var(--disp);font-style:normal;color:#04130d;background:var(--amber);padding:3px 7px;box-shadow:0 0 10px rgba(255,181,46,.6)}
+.mcb{display:flex;gap:4px;justify-content:center;margin-top:5px;padding:0 5px}.mcb button{flex:1;height:30px;background:#18262d;border:1px solid var(--line);font-weight:700;font-size:15px;line-height:1}.mcb button:disabled{opacity:.3}.mcb .mx{font-size:11px;flex:1.5;white-space:nowrap;padding:0 2px}
+@media(max-width:520px){.mcs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mcp em{font-size:16px}}
+.cty .chip small{margin-left:6px;font-family:var(--disp);color:var(--amber)}.cwp{margin:8px 0 6px;font-size:12px;color:var(--mute)}.cwp b{color:var(--ink)}.cwp select{padding:4px 6px;background:#0e171b;border:1px solid var(--line);font-size:12px}
 .fst{font-family:var(--disp);font-size:12px;color:var(--amber)}
 .cr .rem{color:var(--mute)}
 @media (max-width:760px),(max-height:520px){#squads::before,#vit::before,#wpn::before,#clock::before{display:none}body::after{background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.45))}}
@@ -1238,18 +1249,23 @@ function hangarRender(){
   $('edDetail').innerHTML=h+'</div>';storeMsg();
 }
 /* squad composition editor; drawn in the hangar (prefix hg) and in the briefing (prefix ed) */
+/* small pictures of the machines, drawn once each and reused as <img> */
+const PICS={};function picURL(t,f){const id=t+f+(t==='A'||t==='H'||t==='P'||t==='M'||t==='S'?'':''),F=FR[t][f],key=F.fz?id+'|'+(F.vis|0):id;if(PICS[key])return PICS[key];try{const c=document.createElement('canvas');c.width=c.height=150;mechPic(c,t,f,.75,0);const u=c.toDataURL('image/png');if(!(F.mdl&&!MDL.ready))PICS[key]=u;return u}catch(e){return''}}
+let compTy='A';
+/* Squad builder: the squad's members as picture cards on top, the hangar below (one type at a time). Tap a hangar card to add one machine. */
 function compRender(px){normLd(myLd);const n=ldCount(myLd),sq=myLd.sq[edSq],N=$(px+'N'),Tb=$(px+'Tabs'),R=$(px+'Rows');if(!N||!Tb||!R)return;
   N.innerHTML='出撃 <b>'+n+'</b>/'+MAXU+' 機';N.className=n>MAXU||n<1?'over':'';
   let h='';for(let q=0;q<5;q++){const c=sqCount(myLd.sq[q]);h+='<button type="button" data-sq="'+q+'" class="'+(q===edSq?'on':'')+'">'+SQN[q]+'小隊<small>'+c+'機</small></button>'}Tb.innerHTML=h;
-  /* one block per type; inside it one line per machine the player owns, with how many are still free */
-  h='<p class="cgs"><b>'+SQN[edSq]+'小隊</b>　'+sqCount(sq)+'機　'+HT.split('').filter(y=>sq[y][0]).map(y=>TLBL[y]+sq[y][0]).join('・')+'</p>';
-  for(const y of HT){const e=sq[y],W=WPN[y],ow=[];for(let i=0;i<W.length;i++)if(save.wp[y]>>i&1)ow.push(i);
-    h+='<div class="cg"><div class="cgh"><b>'+TLBL[y]+'</b><span>'+e[0]+'機</span>';
-    if(ow.length>1){h+='<label>武器 <select data-w="'+y+'" aria-label="'+TLBL[y]+'の武器">';for(const i of ow)h+='<option value="'+i+'"'+(i===e[1]?' selected':'')+'>'+W[i].wn+'</option>';h+='</select></label>'}else h+='<em>'+W[e[1]].wn+'</em>';
-    h+='</div>';let any=false;
-    for(let f=0;f<FR[y].length;f++){const own=save.own[y][f],inq=e[3][f]|0;if(!own&&!inq)continue;any=true;const free=own-usedOf(myLd,y,f);
-      h+='<div class="cr'+(inq?' on':'')+'"><span class="fn">'+FR[y][f].fn+'<small>'+mkN(y,f)+'・'+FR[y][f].fd.split('。')[0]+'</small></span><span class="rem'+(free?'':' z')+'">残り '+free+'/'+own+'</span><div class="stp"><button type="button" data-t="'+y+'" data-f="'+f+'" data-d="-1" aria-label="'+FR[y][f].fn+'を減らす"'+(inq?'':' disabled')+'>−</button><span>'+inq+'</span><button type="button" data-t="'+y+'" data-f="'+f+'" data-d="1" aria-label="'+FR[y][f].fn+'を増やす"'+(free>0&&n<MAXU?'':' disabled')+'>＋</button><button type="button" class="mx" data-t="'+y+'" data-f="'+f+'" data-d="99" aria-label="'+FR[y][f].fn+'を残り全部入れる"'+(free>0&&n<MAXU?'':' disabled')+'>全部</button></div></div>'}
-    if(!any)h+='<p class="cgn">保有機がありません（ショップで購入）</p>';h+='</div>'}
+  const card=(y,f,mode)=>{const F=FR[y][f],own=save.own[y][f],inq=sq[y][3][f]|0,free=own-usedOf(myLd,y,f),can=free>0&&n<MAXU,at='data-t="'+y+'" data-f="'+f+'"';
+    return'<div class="mc ty'+y+(inq?' on':'')+(mode&&!can?' no':'')+'"><button type="button" class="mcp" '+at+' data-d="1" aria-label="'+F.fn+'を1機追加"'+(can?'':' disabled')+'><img alt="" src="'+picURL(y,f)+'"><i>'+TLBL[y]+'</i>'+(inq?'<em>×'+inq+'</em>':'')+'</button><b>'+F.fn+'</b><small>'+(mode?'残り '+free+'/'+own:mkN(y,f))+'</small><div class="mcb"><button type="button" '+at+' data-d="-1" aria-label="'+F.fn+'を1機減らす"'+(inq?'':' disabled')+'>−</button><button type="button" '+at+' data-d="1" aria-label="'+F.fn+'を1機追加"'+(can?'':' disabled')+'>＋</button>'+(mode?'<button type="button" class="mx" '+at+' data-d="99" aria-label="'+F.fn+'を残り全部入れる"'+(can?'':' disabled')+'>全部</button>':'')+'</div></div>'};
+  h='<div class="cbar"><i style="width:'+Math.min(100,n/MAXU*100)+'%"></i><span>全小隊の合計 '+n+' / '+MAXU+' 機</span></div>';
+  h+='<p class="chd"><b>'+SQN[edSq]+'小隊のメンバー</b>　'+sqCount(sq)+'機'+(sqCount(sq)?'　<span>'+HT.split('').filter(y=>sq[y][0]).map(y=>TLBL[y]+sq[y][0]).join('・')+'</span>':'')+'</p><div class="mcs">';let any=false;
+  for(const y of HT)for(let f=0;f<FR[y].length;f++)if(sq[y][3][f]|0){any=true;h+=card(y,f,0)}
+  if(!any)h+='<p class="cgn">まだ機体がいません。下の一覧から機体の絵を押して追加してください。</p>';h+='</div>';
+  h+='<p class="chd"><b>機体を追加</b>　<span>絵を押すと1機入ります</span></p><div class="chips cty">';for(const y of HT)h+='<button type="button" class="chip'+(y===compTy?' on':'')+'" data-cty="'+y+'">'+TLBL[y]+'<small>'+sq[y][0]+'</small></button>';h+='</div>';
+  {const y=compTy,e=sq[y],W=WPN[y],ow=[];for(let i=0;i<W.length;i++)if(save.wp[y]>>i&1)ow.push(i);h+='<p class="cwp">'+SQN[edSq]+'小隊の'+TLBL[y]+'の武器：';
+    if(ow.length>1){h+='<select data-w="'+y+'" aria-label="'+TLBL[y]+'の武器">';for(const i of ow)h+='<option value="'+i+'"'+(i===e[1]?' selected':'')+'>'+W[i].wn+'</option>';h+='</select>'}else h+='<b>'+W[e[1]].wn+'</b>';h+='</p><div class="mcs">';let got=false;
+    for(let f=0;f<FR[y].length;f++){if(!save.own[y][f]&&!(e[3][f]|0))continue;got=true;h+=card(y,f,1)}if(!got)h+='<p class="cgn">'+TLBL[y]+'の保有機がありません（ショップで購入・ガチャ・合成）</p>';h+='</div>'}
   R.innerHTML=h}
 const frStat=F=>{const q=(n,x)=>n+' '+(Math.round((x-1)*100)?(x>1?'＋':'−')+Math.abs(Math.round((x-1)*100))+'%':'標準');return'標準機比：'+q('装甲',F.hp)+'　'+q('速度',F.spd)+'　'+q('火力',F.um)+'　'+q('射程',F.rng)+'　'+q('索敵',F.si)};
 const mkN=(t,f)=>FR[t][f].fz?'合成機':MAKER[STY[t][f]|0].n,shT=(t,f)=>{if(t!=='A')return'';const m=FR[t][f].sh!==undefined?FR[t][f].sh:SHM[STY[t][f]|0];return'　盾：'+(m>1?'大型':m>0?'あり':'なし')};
@@ -1307,6 +1323,7 @@ const edClick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.data
   if(d.st){shTab=d.st;edRender();return}
   if(d.fzt){fzSel.t=d.fzt;fzSel.a=fzSel.b=-1;edRender();return}if(d.fza!==undefined){fzSel.a=+d.fza;if(fzSel.b===fzSel.a)fzSel.b=-1;edRender();return}if(d.fzb!==undefined){fzSel.b=+d.fzb;if(fzSel.a===fzSel.b)fzSel.a=-1;edRender();return}
   if(d.wv!==undefined){edW=+d.wv;edRender();return}
+  if(d.cty){compTy=d.cty;edRender();return}
   if(d.t){normLd(myLd);const q=myLd.sq[edSq][d.t],f=+d.f|0;if(!FR[d.t][f])return;let dl=+d.d;
     if(dl>0){const free=save.own[d.t][f]-usedOf(myLd,d.t,f),room=MAXU-ldCount(myLd);if(free<=0){toast('未配置の'+FR[d.t][f].fn+'がありません。ショップで購入するか他の小隊から外してください');return}if(room<=0){toast('出撃できるのは全体で最大'+MAXU+'機です');return}dl=Math.min(dl,free,room)}else dl=-Math.min(1,q[3][f]);if(!dl)return;q[3][f]+=dl;q[0]+=dl}
   else if(d.fuse){const t=fzSel.t,a=fzSel.a,b2=fzSel.b,D=fuseDef(t,a,b2);if(!D||!(save.own[t][a]>0)||!(save.own[t][b2]>0))return;if(save.own[t][FZ]>=MAXU){toast('合成機はこれ以上保有できません');return}if(!pay(FCOST))return;save.own[t][a]--;save.own[t][b2]--;save.fz[t]=[a,b2];save.own[t][FZ]++;fzSync();clampLd(myLd);SND.play('streak',10);toast(D.fn+'が完成しました。編成で小隊に配置できます')}
@@ -1485,7 +1502,7 @@ function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'�
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
 /* shown small in the corner of every screen; raise it with every published change */
-const VERSION='v0.57　2026-12-12';$('ver').textContent=VERSION;
+const VERSION='v0.58　2026-12-12';$('ver').textContent=VERSION;
 let aceV=null,aceUp=false,supWas=false,bsV=null,lockIn=false,gachaLog=[];const bsAl=[];let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
