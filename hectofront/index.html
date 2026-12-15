@@ -1502,7 +1502,7 @@ function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'�
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
 /* shown small in the corner of every screen; raise it with every published change */
-const VERSION='v0.59　2026-12-12';$('ver').textContent=VERSION;
+const VERSION='v0.60　2026-12-12';$('ver').textContent=VERSION;
 let aceV=null,aceUp=false,supWas=false,bsV=null,lockIn=false,gachaLog=[];const bsAl=[];let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
@@ -1914,8 +1914,9 @@ for(const k of ['A','Ax','H','P','M','S','L']){const X=MXT[k==='Ax'?'A':k];for(l
 {const mix=(c,d,a)=>{const m=sh=>Math.round((c>>sh&255)*(1-a)+(d>>sh&255)*a);return m(16)<<16|m(8)<<8|m(0)};
   for(let t=0;t<2;t++)for(const k of ['A','Ax','H','P','M','S','L']){MCOL[t][k+1]=mix(MCOL[t][k],t?0x4d1712:0x13284f,.6);MCOL[t][k+2]=mix(MCOL[t][k],t?0xffd9a0:0xd0fff0,.42);MCOL[t][k+3]=mix(MCOL[t][k],t?0x8a8f96:0x8a9aa6,.5);MCOL[t][k+4]=mix(MCOL[t][k],t?0xfff4ea:0xeef4ff,.6);MCOL[t][k+5]=mix(MCOL[t][k],t?0xffa200:0x7a4cff,.5);MCOL[t][k+6]=mix(MCOL[t][k],t?0xffe066:0x66f0ff,.5)}}
 /* Paint: every machine has its own colour (the same for both sides, tinted a little toward the team); team colour is carried by the accent parts, the sensors and the bars over each unit. */
-const FCOL={A:[0xdfe3e6,0x5f7a3a,0xe38b2c,0xf2c230,0x3b3f47,0x8a5a2b,0xf0703a,0xc8ccd4],H:[0x9a9f7a,0x3f5d34,0xd8c23a,0xe9e4d2,0x6b4a2e,0x8e44ad,0x6fbf4a,0x7d7f86],
-  P:[0xf2f2ea,0xb7e0c0,0x7a8f3a,0xf0d9a0,0xc77dff,0x4f6b3c,0xf4b6cf,0xe8d8a8],M:[0x8b8f83,0x4a4033,0xcf9a3a,0xbfc3c7,0x2f3a2a,0xb5651d,0x9a6ae0,0x5c6470],S:[0xcfd4c0,0x5a4a6a,0xd9b38c,0x2f3338,0x6e7f56,0xe6d24a,0xd8b880,0xa9b7c9]};FCOL.L=FCOL.S;FCOL.Ax=FCOL.A;
+/* military paint: greys, olive, earth and sand, a few dusk tones */
+const FCOL={A:[0xc9cdd0,0x4f5d3a,0x8a7a5a,0xf2c230,0x34383f,0x5a4632,0xf0703a,0x9aa3ad],H:[0x7c8468,0x3d4a2f,0xa8935a,0xb8b5a6,0x4f3d2e,0x4a4560,0x6fbf4a,0x6e737a],
+  P:[0xd6d6cf,0xa7b8a4,0x5f6e3c,0xc9b98f,0x7a6e8c,0x44573a,0xf4b6cf,0xbfb59a],M:[0x7b7f75,0x453c32,0x9c8148,0xa9adb0,0x2f372b,0x80502a,0x9a6ae0,0x59616b],S:[0xb9beac,0x4d4658,0xb39a78,0x2c2f33,0x5f6c4e,0xa59a4a,0xd8b880,0x8f9aa8]};FCOL.L=FCOL.S;FCOL.Ax=FCOL.A;
 {const mix=(c,d,a)=>{const m=sh=>Math.round((c>>sh&255)*(1-a)+(d>>sh&255)*a);return m(16)<<16|m(8)<<8|m(0)};for(let t=0;t<2;t++)for(const k in FCOL)for(let f=0;f<8;f++)MCOL[t][f?k+f:k]=mix(FCOL[k][f],t?0xd8452d:0x2f86d8,.14)}
 const mechKey=(mk,f)=>f&&MECH[mk+f]?mk+f:mk;
 /* ---------- detailed mech models ----------
@@ -1934,7 +1935,14 @@ const DSG={
   P:{0:[7,0,0,4,0],3:[8,3,0,4,0],2:[7,0,1,4,2],5:[1,4,5,2,2],1:[7,0,0,4,0,{hs:1.12}],4:[3,3,0,4,0],7:[1,0,4,0,0]},
   S:{0:[5,0,4,0,0],3:[6,3,2,1,0],1:[5,0,0,4,0,{hs:1.06}],4:[9,4,5,5,0],2:[2,0,2,0,0],5:[9,0,4,4,0],7:[8,0,2,0,0]}};
 function dsg(bk,f){const t=bk==='Ax'?'A':bk==='L'?'S':bk;return(DSG[t]&&DSG[t][f])||null}
-function humanoid(h,sty,D){if(D&&D[5]){h=Object.assign({},h);for(const k in D[5])h[k]*=D[5][k]}const R=sty===1?humanoidW(h):sty===2?humanoidM(h):sty===3?humanoidC(h):humanoidA(h);return D?dress(R,h,D):R}
+function humanoid(h,sty,D){h=Object.assign({},h);if(sty!==3)h.hs*=.88;/* smaller heads: closer to the proportions of a machine than of a toy */if(D&&D[5])for(const k in D[5])h[k]*=D[5][k];const R=sty===1?humanoidW(h):sty===2?humanoidM(h):sty===3?humanoidC(h):humanoidA(h),R2=D?dress(R,h,D):R;return sty===3?R2:detail(R2)}
+/* surface detail: raised armour panels on the big plates, access hatches on their backs, side plates, joint collars, and seam bands on the round hulls */
+function detail(R){const out=R.slice(),avg=(a,b)=>((a||1)+(b||1))/2;for(const P of R){const s=P.s,g=P.g;if(P.rz||P.ax)continue;
+    if(P.n){if(P.c==='armor'&&P.n>=10&&s[1]>=4.4)out.push({s:[s[0]*avg(P.tx,P.bx)*1.03,.7,s[2]*avg(P.tx,P.bx)*1.03],p:[P.p[0],P.p[1]+s[1]*.14,P.p[2]],c:'frame',g,n:P.n});continue}
+    if(P.c==='armor'&&Math.min(s[0],s[1],s[2])>=2.6&&s[1]>=3.4){const fx=s[0]/2*avg(P.tx,P.bx);out.push({s:[.5,s[1]*.58,s[2]*.62],p:[P.p[0]+fx+.12,P.p[1],P.p[2]],c:'armor2',g});out.push({s:[.5,s[1]*.46,s[2]*.46],p:[P.p[0]-fx-.12,P.p[1],P.p[2]],c:'frame',g});
+      if(s[2]>=6)for(const sg of [-1,1])out.push({s:[s[0]*.54,s[1]*.46,.45],p:[P.p[0],P.p[1]+s[1]*.08,P.p[2]+sg*(s[2]/2*avg(P.tz,P.bz)+.1)],c:'armor2',g})}
+    else if(P.c==='frame'&&g>0&&s[1]>=4)out.push({s:[s[0]*1.28,1.1,s[2]*1.28],p:[P.p[0],P.p[1],P.p[2]],c:'gun',g})}
+  return out}
 function dress(R,h,D){const hs=h.hs,lw=h.lw,tw=h.tw,td=h.td,aw=h.aw,hd=D[0],bx=-td*.5;
   if(hd)R=R.filter(P=>!(P.g===0&&P.p[1]>=29.6&&Math.abs(P.p[2])<5.5&&P.p[0]>-5&&P.p[0]<7));
   const a=(s,p,c,g,o)=>R.push(Object.assign({s,p,c,g:g||0},o)),S=x=>x*hs;
@@ -2057,7 +2065,9 @@ function mechPrims(key){if(RICH[key])return RICH[key];const bk=key.replace(/[1-7
   else{const rb=RBASE[bk];R=humanoid(HUM[rb[0]],sty,dsg(bk,f));for(const q of MECH[key][0].slice(rb[1])){const o=legacyPrim(q,key);if(o.g===4&&o.p[1]>=17&&o.p[1]<=26.5&&o.p[0]+o.s[0]/2>=6)o.g=5;/* group 5: whatever the right hand holds */if((sty===1||sty===3)&&!o.n&&!o.rz&&Math.min(o.s[0],o.s[1],o.s[2])>2)o.n=8;R.push(o)}}
   /* frame variants stretch the built body; their table parts are already stretched */
   if(f){const nb=bk==='M'?13:humanoid(HUM[RBASE[bk][0]],sty,dsg(bk,f)).length;for(let i=0;i<nb;i++){const P=R[i];P.s=[P.s[0]*X[0],P.s[1]*X[1],P.s[2]*X[2]];P.p=[P.p[0]*X[0],P.p[1]*X[1],P.p[2]*X[2]]}}
-  R.hip=14.2*X[1];R.sh=28*X[1];R.hand=bk==='M'?null:[7.2*X[0],20.9*X[1],HUM[RBASE[bk][0]].az*X[2]];return RICH[key]=R}
+  /* longer legs: everything in the leg groups is stretched, everything above the hips is lifted by the same amount */
+  let LG=1,DY=0;if(bk!=='M'&&sty!==3){LG=1.22;DY=14.2*X[1]*(LG-1);for(const P of R){if(P.g===1||P.g===2){P.p=[P.p[0],P.p[1]*LG,P.p[2]];P.s=[P.s[0],P.s[1]*(P.rz?1.12:LG),P.s[2]]}else P.p=[P.p[0],P.p[1]+DY,P.p[2]]}}
+  R.hip=14.2*X[1]*LG;R.sh=28*X[1]+DY;R.hand=bk==='M'?null:[7.2*X[0],20.9*X[1]+DY,HUM[RBASE[bk][0]].az*X[2]];return RICH[key]=R}
 /* what a commander mech holds while its second weapon is selected, by commander kind */
 const WALT={};function altGeo(kind,key){const id=kind+'|'+key;if(id in WALT)return WALT[id];const R=mechPrims(key),h=R.hand;if(!h||!GEOS||!GEOS.build)return WALT[id]=null;const x=h[0],y=h[1],z=h[2],P=(s,p,c,o)=>Object.assign({s,p,c,g:0},o);
   const L=kind==='A'?[P([4.4,1.7,1.7],[x+1,y,z],'gun',{ax:'x',n:8}),P([1,3.6,3.6],[x+3.4,y,z],'accent',{ax:'x',n:8}),P([26,1.5,1.5],[x+16.6,y,z],'glow',{ax:'x',n:8})]
@@ -2122,7 +2132,9 @@ function mPose(sp,ph,air,mel,rec,tm,trk){const P=POSE,a=Math.min(1,sp/130),sn=Ma
 let GEOS=null;
 function mkGeos(){if(GEOS)return GEOS;
     const tone=h=>{const c=new THREE.Color(h),q={};c.getHSL(q);c.setHSL(q.h,Math.min(1,q.s*1.1+.12),q.l*.6);return c.convertSRGBToLinear()};
-    const build=(faces,B,red)=>{const pos=[],nor=[],col=[];for(const f of faces){const c=B?classCol(f.c,B,red,true):null;for(let i=1;i+1<f.v.length;i++)for(const q of [f.v[0],f.v[i],f.v[i+1]]){pos.push(q[0],q[1],q[2]);nor.push(f.n[0],f.n[1],f.n[2]);if(c)col.push(c[0],c[1],c[2])}}
+    /* weathering baked into the vertex colours: every panel a slightly different shade, undersides in shadow, dust climbing up from the feet */
+    const build=(faces,B,red)=>{const pos=[],nor=[],col=[];let fi=0;for(const f of faces){const c=B?classCol(f.c,B,red,true):null;fi++;const lit=f.c==='glow'||f.c==='accent',hh=Math.sin(fi*127.1+f.v[0][0]*31.7+f.v[0][1]*17.3)*43758.5453,vr=lit?1:(1+((hh-Math.floor(hh))-.5)*.2)*(f.n[1]<-.5?.62:f.n[1]>.5?1.07:1);
+      for(let i=1;i+1<f.v.length;i++)for(const q of [f.v[0],f.v[i],f.v[i+1]]){pos.push(q[0],q[1],q[2]);nor.push(f.n[0],f.n[1],f.n[2]);if(c){const d=lit?0:Math.max(0,1-q[1]/12)*.42;col.push(c[0]*vr*(1-d)+.085*d,c[1]*vr*(1-d)+.068*d,c[2]*vr*(1-d)+.048*d)}}}
       const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));if(B)ge.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return ge};
     const geo=[{},{}];for(let t=0;t<2;t++)for(const k in MECH){const F=mechFaces(k),c=tone(MCOL[t][k]),B=[c.r,c.g,c.b];geo[t][k]=[];for(let g=0;g<6;g++){const fs=F.filter(f=>f.g===g);geo[t][k].push(fs.length?build(fs,B,t):null)}}
     return GEOS={geo,col:MCOL,build,wreck:build(mechFaces('A'),null,0)}}
