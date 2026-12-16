@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>EX Arena PoC</title>
+<meta name="claude:search" content="ブラウザで遊べる2on2コスト制ロボット対戦ゲームの試作。機体セレクト、パイロットのセリフ、覚醒カットイン、スマホのタッチ操作があり、ブーストダッシュ・ステップ・射撃・格闘・覚醒で戦う。CPU相手にすぐ遊べ、ルームコードで友達とオンライン対戦もできる。3Dアリーナでチーム戦力ゲージを削り合うアクションゲーム。">
+<style>
+:root{--ink:#eef6ff;--dim:#9fb3c8;--a:#3fa9ff;--b:#ff4d4d;--hot:#ffd23f;--pink:#ff5ad9}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1b2a;color:var(--ink);font:15px/1.45 "Noto Sans JP",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input{font:inherit;color:inherit}
+button{background:#1e3a5c;border:1px solid #4d7aa8;border-radius:6px;padding:8px 12px;cursor:pointer;min-height:40px}
+button:hover{background:#285082}button:focus-visible,input:focus-visible{outline:2px solid var(--hot)}
+button:disabled{opacity:.45;cursor:default}
+input{background:#0a1522;border:1px solid #4d7aa8;border-radius:6px;padding:8px 10px;font-size:16px}
+canvas{display:block}
+</style>
+</head>
+<body>
+<style>
+#title{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;touch-action:pan-y;background:linear-gradient(180deg,rgba(13,27,42,.35),rgba(13,27,42,.85));z-index:5}
+#title .card{width:min(560px,100%);background:rgba(6,14,24,.82);border:1px solid #2c4c70;border-radius:10px;padding:22px}
+#title h1{margin:0;font:800 48px/1.05 "Arial Black",Impact,sans-serif;letter-spacing:1px;color:#fff}
+#title h1 span{color:var(--pink)}
+#title p{margin:6px 0 16px;color:var(--dim)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1}
+#status{min-height:22px;color:var(--hot);margin-top:8px;white-space:pre-wrap}
+body.touch .keys{display:none}
+body:not(.touch) #fsRow{display:none}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;color:var(--dim);margin-top:14px}
+.keys b{color:var(--ink);font-weight:600}
+</style>
+<div id="title"><div class="card">
+  <h1>EX <span>ARENA</span></h1>
+  <p>2on2 コスト制ロボット対戦 — ブラウザ版 PoC</p>
+  <div class="row"><input id="nameIn" maxlength="16" placeholder="パイロット名"></div>
+  <div class="row" id="fsRow"><button id="fsBtn">全画面・横向きで遊ぶ</button></div>
+  <div class="row"><button id="soloBtn">CPU と対戦（すぐ遊べる）</button></div>
+  <div class="row"><button id="hostBtn">オンライン部屋を作る</button></div>
+  <div class="row"><input id="codeIn" maxlength="6" placeholder="ルームコード"><button id="joinBtn">コードで参加</button></div>
+  <div class="row" style="align-items:center;font-size:13px"><span style="flex:none">BGM</span><input type="range" id="bgmV" min="0" max="1" step=".05" style="padding:0"><span style="flex:none">効果音</span><input type="range" id="seV" min="0" max="1" step=".05" style="padding:0"></div>
+  <label class="row" style="align-items:center;gap:8px;flex:none"><input type="checkbox" id="voiceIn" style="flex:none;width:22px;height:22px"> <span>パイロットのセリフを読み上げる</span></label>
+  <div id="status"></div>
+  <div class="keys">
+    <b>WASD</b><span>移動 / 2回押しでステップ（誘導切り）</span>
+    <b>J / K / L</b><span>射撃 / 格闘 / ジャンプ（Spaceでも可）</span>
+    <b>; / Tab</b><span>サーチ（ロック切替）</span>
+    <b>同時押し</b><span>J+K サブ射撃 / J+L 特殊射撃 / K+L 特殊格闘 / J+K+L 覚醒</span>
+    <b>ショート</b><span>U サブ / I 特射 / H 特格 / O 覚醒</span>
+    <b>ジャンプ2回</b><span>押しっぱなしでブーストダッシュ（Shift長押しでも可）</span>
+    <b>パッド</b><span>□射撃 △格闘 ×ジャンプ ○サーチ（同時押し可）/ RBサブ RT特射 LB特格 LT覚醒</span>
+  </div>
+</div></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#hud .p{position:absolute;background:rgba(4,10,18,.6);border-radius:8px;padding:8px 12px}
+.bar{height:10px;background:rgba(0,0,0,.6);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:50%}
+#costs{left:50%;top:10px;transform:translateX(-50%);display:flex;gap:24px;width:min(640px,94vw)}
+#costs>div{flex:1;font-size:13px}
+#me{left:12px;bottom:12px;width:250px}
+#hp{font:800 48px/1 "Arial Black",Impact,sans-serif}
+#wp{right:12px;bottom:12px;width:260px;font-size:13px}
+#wp .w{display:flex;justify-content:space-between;margin-top:4px}#wp .w b{font-size:18px}
+#wp .bar{height:4px}
+#boostBox{left:50%;bottom:14px;transform:translateX(-50%);width:min(420px,60vw);text-align:center;font-size:13px}
+#boostBox .bar{height:14px}
+#alert{left:0;right:0;top:64px;text-align:center;font:800 26px/1 sans-serif;background:none!important}
+#big{left:0;right:0;top:32%;text-align:center;font:900 72px/1 "Arial Black",Impact,sans-serif;background:none!important;text-shadow:0 4px 18px #000}
+#big small{display:block;font:600 18px/1.6 sans-serif}
+#ret{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:3px solid;border-radius:4px;display:none}
+#ret span{position:absolute;left:70px;top:18px;font-size:13px;font-weight:700}
+#tags div{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:700;text-align:center;width:120px;text-shadow:0 1px 3px #000}
+#tags .bar{height:5px;width:70px;margin:2px auto 0}
+#leave{position:fixed;right:10px;top:10px;pointer-events:auto;display:none;z-index:4}
+</style>
+<div id="hud">
+  <div id="tags"></div>
+  <div id="ret"><span></span></div>
+  <div class="p" id="costs"><div id="cA"></div><div id="cB"></div></div>
+  <div class="p" id="alert"></div>
+  <div class="p" id="big"></div>
+  <div class="p" id="me"><div id="mname"></div><div id="hp">0</div><div id="ally" style="font-size:12px"></div><div id="awl" style="font-size:12px;margin-top:4px">AWAKEN</div><div class="bar"><i id="awb"></i></div></div>
+  <div class="p" id="boostBox"><div id="bl">BOOST</div><div class="bar"><i id="bb"></i></div></div>
+  <div class="p" id="wp"></div>
+  <div id="feed"></div>
+  <div id="comm"><div class="pt"></div><div><b></b><p></p></div></div>
+  <div id="rot"><div><div style="font-size:54px;line-height:1">⟲</div>端末を横向きにしてください<br><small style="font-weight:400;color:var(--dim)">このゲームは横画面専用です</small></div></div>
+</div>
+<button id="leave">退出</button>
+<button id="mute">音 ON</button>
+<style>#mute{position:fixed;right:84px;top:10px;pointer-events:auto;display:none;z-index:4}body.ingame #mute{display:block}body.touch #mute{top:6px;right:62px;min-height:34px;padding:4px 10px}</style>
+
+<style>
+#feed{position:absolute;right:12px;top:64px;width:260px;font-size:13px;text-align:right}
+#feed div{background:rgba(4,10,18,.65);border-radius:4px;padding:2px 8px;margin-bottom:3px;display:inline-block;clear:both;float:right}
+#comm{position:absolute;left:12px;bottom:172px;display:flex;gap:10px;align-items:center;width:min(380px,70vw);background:rgba(4,10,18,.78);border-left:4px solid var(--a);border-radius:6px;padding:6px 10px;opacity:0;transform:translateX(-20px);transition:opacity .2s,transform .2s}
+#comm.on{opacity:1;transform:none}
+#comm .pt{flex:none;width:54px;height:64px;overflow:hidden;border-radius:4px;background:#1b2f48}
+#comm b{font-size:12px;color:var(--dim);font-weight:600}#comm p{margin:0;font-size:15px;font-weight:700}
+#rot{display:none;position:fixed;inset:0;z-index:9;background:rgba(4,10,18,.94);place-items:center;text-align:center;font-size:18px;font-weight:700;pointer-events:auto;padding:20px}
+@media (orientation:portrait){body.touch.ingame #rot{display:grid}}
+/* 覚醒カットイン */
+#cut{position:fixed;inset:0;pointer-events:none;display:none;z-index:6;overflow:hidden}
+#cut.go{display:block}
+#cut .fl{position:absolute;inset:0;background:#fff;animation:fl .35s ease-out forwards}
+#cut .bd{position:absolute;left:-10%;right:-10%;top:28%;height:40%;transform:skewY(-7deg);animation:bd 1.7s cubic-bezier(.2,.8,.2,1) forwards;overflow:hidden}
+#cut .bd::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 40px,rgba(255,255,255,.08) 40px 44px);animation:st .5s linear infinite}
+#cut .pf{position:absolute;right:6%;bottom:22%;height:62%;aspect-ratio:5/6;animation:pf 1.7s cubic-bezier(.2,.8,.2,1) forwards;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+#cut .pf svg{width:100%;height:100%}
+#cut .tx{position:absolute;left:6%;top:36%;width:60%;animation:tx 1.7s cubic-bezier(.2,.8,.2,1) forwards}
+#cut .tx h3{margin:0;font:900 clamp(34px,8vw,84px)/1 "Arial Black",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35);font-style:italic}
+#cut .tx p{margin:6px 0 0;font-size:clamp(15px,2.6vw,24px);font-weight:800;color:#fff}
+#cut .tx small{display:block;font-size:clamp(12px,1.8vw,16px);color:rgba(255,255,255,.85)}
+@keyframes fl{from{opacity:.85}to{opacity:0}}
+@keyframes bd{0%{transform:skewY(-7deg) scaleY(0)}12%{transform:skewY(-7deg) scaleY(1)}85%{transform:skewY(-7deg) scaleY(1);opacity:1}100%{transform:skewY(-7deg) scaleY(0);opacity:0}}
+@keyframes pf{0%{transform:translateX(60vw)}15%{transform:translateX(0)}80%{transform:translateX(-3vw);opacity:1}100%{transform:translateX(-30vw);opacity:0}}
+@keyframes tx{0%{transform:translateX(-60vw)}15%{transform:translateX(0)}80%{transform:translateX(2vw);opacity:1}100%{transform:translateX(30vw);opacity:0}}
+@keyframes st{to{background-position:44px 0}}
+</style>
+<div id="cut"><div class="bd"></div><div class="fl"></div><div class="pf"></div><div class="tx"><h3></h3><p></p><small></small></div></div>
+
+<style>
+/* 機体セレクト */
+#sel{position:fixed;inset:0;z-index:7;display:none;background:radial-gradient(ellipse at 30% 40%,#1d3c63,#081423 70%);overflow:auto;touch-action:pan-y}
+#sel .sw{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;min-height:100%;padding:14px;max-width:1240px;margin:0 auto}
+#sel h2{margin:4px 0 10px;font:800 28px/1.05 "Arial Black",Impact,sans-serif;font-style:italic}
+.pv{position:relative;min-height:340px;border-radius:10px;background:linear-gradient(180deg,rgba(63,169,255,.12),rgba(0,0,0,0));overflow:hidden}
+#pvc{position:absolute;inset:0;width:100%;height:100%}
+#pvInfo{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:12px;align-items:flex-end;pointer-events:none}
+#pvInfo .pt{flex:none;width:96px;height:115px;background:rgba(8,20,35,.75);border-radius:6px;overflow:hidden}
+#pvInfo .tx{flex:1;background:rgba(8,20,35,.75);border-radius:6px;padding:8px 10px;font-size:13px}
+#pvInfo h3{margin:0;font-size:22px;line-height:1.1}#pvInfo .cost{color:var(--hot);font-weight:800}
+.st{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:2px 8px;align-items:center;margin-top:6px}
+.st .bar{height:7px}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cd{position:relative;background:rgba(8,20,35,.8);border:2px solid #2c4c70;border-radius:8px;padding:6px;text-align:center;cursor:pointer;min-height:44px}
+.cd.on{border-color:var(--hot);background:rgba(255,210,63,.12)}
+.cd .pt{width:56px;height:67px;margin:0 auto;overflow:hidden}
+.cd b{display:block;font-size:13px;line-height:1.2}.cd i{position:absolute;left:6px;top:4px;font-style:normal;font-size:12px;font-weight:800;color:var(--hot)}
+#wlist{font-size:13px;color:var(--dim);margin:10px 0;line-height:1.7}
+#wlist b{color:var(--ink);font-weight:600}
+@media (max-width:760px),(max-height:520px) and (orientation:landscape){#sel .sw{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:8px;gap:8px}.pv{min-height:240px}#sel h2{font-size:20px}#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.cd .pt{width:40px;height:48px}#pvInfo .pt{width:64px;height:77px}#pvInfo h3{font-size:17px}}
+@media (orientation:portrait) and (max-width:760px){#sel .sw{grid-template-columns:minmax(0,1fr)}.pv{min-height:300px}}
+</style>
+<div id="sel"><div class="sw">
+  <div class="pv"><canvas id="pvc"></canvas><div id="pvInfo"><div class="pt"></div><div class="tx"></div></div></div>
+  <div><h2>MECH SELECT</h2><div id="cards"></div><div id="wlist"></div>
+    <div class="row"><button id="selBack">戻る</button><button id="selOk" style="background:#b8336a;border-color:#ff5ad9;font-weight:800">この機体で出撃</button></div></div>
+</div></div>
+
+<style>
+/* タッチ操作 */
+#touch{position:fixed;inset:0;z-index:2;display:none}
+body.touch.ingame #touch{display:block}
+#stick{position:absolute;left:0;bottom:0;width:48%;height:78%}
+#knob{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);display:none}
+#knob i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.35)}
+#tb{position:absolute;right:max(6px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));width:320px;height:260px}
+#tb button{position:absolute;border-radius:50%;padding:0;font-weight:800;background:rgba(30,58,92,.5);border:2px solid rgba(255,255,255,.4);touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+#tb .big{width:80px;height:80px;font-size:15px}#tb .c{width:86px;height:86px;background:rgba(40,110,170,.5)}
+#tb .d{width:62px;height:62px;font-size:12px}#tb .m{width:54px;height:54px;font-size:12px}#tb .aw{background:rgba(200,150,20,.45)}
+#tb small{font-size:9px;font-weight:600;opacity:.8}
+@media (max-height:420px){#tb{transform:scale(.8);transform-origin:right bottom}}
+body.touch #wp .bar{display:none}body.touch #wp .w{margin-top:1px}body.touch #wm{font-size:10px}
+#tb button.on{background:rgba(255,210,63,.55)}
+body.touch #me{top:8px;bottom:auto;left:8px;width:180px;padding:6px 10px}body.touch #hp{font-size:28px}
+body.touch #wp{top:54px;bottom:auto;right:8px;width:190px;font-size:11px;padding:6px 10px}body.touch #wp .w b{font-size:14px}
+body.touch #costs{top:6px;width:min(360px,46vw);gap:10px}body.touch #costs>div{font-size:11px}
+body.touch #boostBox{bottom:6px;width:26vw;font-size:11px}
+body.touch #comm{bottom:auto;top:132px;left:8px;width:min(330px,46vw)}body.touch #comm p{font-size:13px}
+body.touch #feed{top:auto;bottom:240px;width:200px;font-size:11px}
+body.touch #big{font-size:48px}
+body.touch #lobby{top:60px;max-height:calc(100vh - 70px)}
+body.touch #leave{top:6px;right:6px;min-height:34px;padding:4px 10px}
+#lobby.min>*:not(h2){display:none}
+</style>
+<div id="touch">
+  <div id="stick"><div id="knob"><i></i></div></div>
+  <div id="tb">
+    <button data-b="sub" class="m" style="right:186px;bottom:186px">サブ<small>射+格</small></button>
+    <button data-b="sp" class="m" style="right:128px;bottom:200px">特射<small>射+跳</small></button>
+    <button data-b="smelee" class="m" style="right:70px;bottom:200px">特格<small>格+跳</small></button>
+    <button data-b="aw" class="m aw" style="right:12px;bottom:186px">覚醒</button>
+    <button data-b="d" class="d" style="right:4px;bottom:102px">サーチ</button>
+    <button data-b="b" class="big" style="right:84px;bottom:96px">格闘</button>
+    <button data-b="a" class="big" style="right:166px;bottom:14px">射撃</button>
+    <button data-b="c" class="big c" style="right:76px;bottom:4px">ジャンプ</button>
+    <button data-b="dash" class="m" style="right:252px;bottom:8px">ダッシュ</button>
+    <button data-b="step" class="m" style="right:252px;bottom:72px">ステップ</button>
+  </div>
+</div>
+
+<style>
+#lobby{position:fixed;left:12px;top:70px;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 230px);overflow:auto;touch-action:pan-y;background:rgba(4,10,18,.82);border:1px solid #2c4c70;border-radius:10px;padding:14px;display:none;z-index:3}
+#lobby h2{margin:0 0 8px;font-size:18px}#lobby h2 b{color:var(--hot);font-size:24px;letter-spacing:2px}
+#lobby .pl{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}
+#lobby .pl i{width:12px;height:16px;border-radius:2px;flex:none}
+#lobby .pl span{flex:1}#lobby .pl button{min-height:30px;padding:2px 8px;font-size:12px}
+#mechSel{display:flex;align-items:center;gap:8px;margin-top:10px}#mechSel div{flex:1;text-align:center;font-weight:700}
+#mdesc{font-size:12px;color:var(--dim);min-height:34px}
+#lmsg{color:var(--hot);font-size:13px;min-height:18px}
+</style>
+<div id="lobby"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+// ================= 設定・機体データ（ここを編集すれば調整できます） =================
+const CFG={teamCost:6000,respawn:2.5,countdown:3,result:7,protect:1.5,downTh:5,downDecay:1.2,comboStep:.1,comboMin:.4,lie:1,
+  awMin:50,awBase:5,awExtra:7,awDmg:1.15,awSpd:1.15,awBoost:.7,awReload:1.5,gDealt:.08,gTaken:.12,grav:32,maxPlayers:4};
+const TEAMC=[0x3fa9ff,0xff4d4d],TEAMN=['BLUE','RED'];
+const wpn=o=>Object.assign({name:'',max:7,rl:3,rlEmpty:false,cd:.4,shots:1,bi:.08,pel:1,spread:0,root:0,dmg:70,down:2,kd:false,stun:.6,kb:6,exp:0,spd:120,life:1.2,hom:90,hr:.6,col:0xff5ad9,len:3,wid:.35,trail:false},o);
+const hit=o=>Object.assign({dmg:70,down:1.7,kd:false,stun:.7,kb:2,up:0},o);
+const base={scale:1,walk:10,air:14,dash:30,turnD:140,rise:14,step:34,stepT:.28,turn:720,boostMax:100,dashC:30,riseC:24,jumpC:6,stepC:15,lock:60};
+const MECHS=[
+ Object.assign({},base,{name:'Aster Gale',shape:'v',desc:'3000 万能機。ビームライフル・誘導ミサイル・照射ビーム、3段格闘。',cost:3000,hp:720,body:0xeceef4,acc:0x2659f2,walk:11,air:15,dash:32,step:36,
+  w:[wpn({name:'Beam Rifle',max:7,rl:3,cd:.45,spd:150,life:1.1,hom:70,hr:.7,len:4}),
+     wpn({name:'Twin Missiles',max:2,rl:5,rlEmpty:true,cd:.6,pel:2,spread:14,root:.25,dmg:55,down:1.5,stun:.7,kb:5,exp:2,spd:70,life:2.2,hom:170,col:0xffcc4d,len:1.2,wid:.4,trail:true}),
+     wpn({name:'Mega Launcher',max:1,rl:9,rlEmpty:true,cd:1,root:.8,dmg:160,down:5,kd:true,kb:10,spd:320,life:.5,hom:15,hr:1.6,col:0xff8cf2,len:18,wid:1.6})],
+  melee:{name:'Beam Saber',lunge:40,reach:3.4,stage:.38,delay:.12,col:0xff73e6,hits:[hit({}),hit({dmg:75}),hit({dmg:95,down:3,kd:true,kb:12,up:8})]}}),
+ Object.assign({},base,{name:'Iron Bastion',shape:'heavy',desc:'2500 重装射撃機。ガトリング・バズーカ・肩キャノン、2段の重い格闘。',cost:2500,hp:680,scale:1.1,body:0x59734d,acc:0xf2b326,walk:9,air:13,dash:27,step:31,dashC:28,lock:65,
+  w:[wpn({name:'Gatling',max:10,rl:1.6,cd:.5,shots:6,bi:.07,dmg:16,down:.5,stun:.25,kb:1.5,spd:160,life:.9,hom:30,hr:.5,col:0xffe666,len:1.6,wid:.2}),
+     wpn({name:'Bazooka',max:3,rl:6,rlEmpty:true,cd:.9,root:.4,dmg:110,down:5,kd:true,kb:9,exp:4,spd:65,life:2,hom:50,hr:.9,col:0xff8c33,len:1.6,wid:.9,trail:true}),
+     wpn({name:'Shoulder Cannons',max:2,rl:7,cd:.8,pel:2,spread:6,root:.5,dmg:80,down:3,stun:.9,kb:6,spd:210,life:1,hom:40,hr:.9,col:0x80ff80,len:5,wid:.6})],
+  melee:{name:'Heat Axe',lunge:34,reach:3.8,stage:.5,delay:.2,col:0xff801a,hits:[hit({dmg:100,down:2.5,stun:.9}),hit({dmg:120,down:3,kd:true,kb:14,up:6})]}}),
+ Object.assign({},base,{name:'Raven Edge',shape:'wing',desc:'2000 高機動機。マシンガン・マイクロミサイル・4段格闘。',cost:2000,hp:560,scale:.95,body:0x26262e,acc:0xd91a40,walk:12,air:17,dash:35,step:40,stepC:13,lock:55,
+  w:[wpn({name:'Machine Gun',max:12,rl:1.2,cd:.35,shots:3,dmg:22,down:.8,stun:.35,kb:2,spd:170,life:.8,hom:45,hr:.5,col:0x99ffff,len:1.4,wid:.2}),
+     wpn({name:'Micro Missiles',max:1,rl:7,rlEmpty:true,cd:.8,pel:6,spread:50,root:.3,dmg:28,down:1,stun:.5,kb:3,exp:1.5,spd:55,life:2.6,hom:200,hr:.5,col:0xff9999,len:.8,wid:.3,trail:true}),
+     wpn({name:'Flash Beam',max:2,rl:6,cd:.6,dmg:90,down:2.5,stun:.8,kb:5,spd:260,life:.6,hom:25,hr:.8,col:0xe63366,len:8,wid:.5})],
+  melee:{name:'Twin Blades',lunge:46,reach:3.2,stage:.3,delay:.1,col:0xff334d,hits:[hit({dmg:50,down:1.2,stun:.6}),hit({dmg:50,down:1.2,stun:.6}),hit({dmg:55,down:1.2,stun:.6}),hit({dmg:80,down:3,kd:true,kb:13,up:9})]}}),
+ Object.assign({},base,{name:'Mole Tortoise',shape:'dome',desc:'1500 支援機。爆風キャノン・曲射ミサイル・バルカン。',cost:1500,hp:480,scale:.95,body:0xbf8c59,acc:0x404040,walk:10,air:13,dash:28,step:32,
+  w:[wpn({name:'Blast Cannon',max:5,rl:3.5,cd:.6,dmg:85,down:2.5,stun:.8,kb:6,exp:2.5,spd:95,life:1.6,hom:60,hr:.8,col:0xffb34d,len:1.2,wid:.7}),
+     wpn({name:'Mortar Volley',max:2,rl:6,rlEmpty:true,cd:.7,pel:3,spread:20,root:.4,dmg:55,stun:.8,kb:5,exp:4,spd:50,life:3,hom:120,hr:.7,col:0xffff80,len:1,wid:.6,trail:true}),
+     wpn({name:'Head Vulcan',max:8,rl:1,cd:.3,shots:5,bi:.05,dmg:8,down:.3,stun:.15,kb:.5,spd:180,life:.5,hom:10,hr:.4,col:0xffffcc,len:1,wid:.12})],
+  melee:{name:'Drill Punch',lunge:34,reach:3.2,stage:.42,delay:.12,col:0xffcc66,hits:[hit({dmg:60,down:1.8}),hit({dmg:80,down:3,kd:true,kb:12,up:5})]}}),
+ Object.assign({},base,{name:'Blaze Knight',shape:'knight',desc:'3000 格闘機。ビームピストル・ブーメラン・ヒートロッド、5段の強力な格闘。',cost:3000,hp:700,body:0x8c1f1a,acc:0xe6c34d,walk:12,air:16,dash:34,step:38,lock:50,
+  w:[wpn({name:'Beam Pistol',max:6,rl:2.2,cd:.35,dmg:55,down:1.5,spd:170,life:.8,hom:60,col:0xff6a3a,len:2.5,wid:.3}),
+     wpn({name:'Boomerang',max:1,rl:5,rlEmpty:true,cd:.6,root:.2,dmg:70,stun:.9,kb:3,spd:45,life:2.4,hom:150,hr:1.1,col:0xffd24d,len:1.6,wid:1.4}),
+     wpn({name:'Heat Rod',max:2,rl:6,cd:.7,root:.35,dmg:60,stun:1.4,kb:1,spd:110,life:.35,hom:20,hr:1,col:0xff3a1a,len:5,wid:.4})],
+  melee:{name:'Flame Sword',lunge:52,reach:3.6,stage:.34,delay:.1,col:0xff5a1a,hits:[hit({dmg:65}),hit({dmg:65}),hit({dmg:70}),hit({dmg:75,down:1.5}),hit({dmg:110,down:3,kd:true,kb:15,up:10})]}}),
+ Object.assign({},base,{name:'Nova Lancer',shape:'sniper',desc:'2500 狙撃機。ロングライフル・誘導ビット・爆風キャノン。ロック距離が長い。',cost:2500,hp:640,body:0xdfe3ff,acc:0x5a4ad9,walk:9.5,air:14,dash:29,step:33,lock:80,
+  w:[wpn({name:'Long Rifle',max:5,rl:3.5,cd:.8,root:.3,dmg:110,down:2.5,stun:.8,kb:7,spd:240,life:1.2,hom:35,hr:.8,col:0xb38cff,len:7,wid:.45}),
+     wpn({name:'Bit Volley',max:1,rl:8,rlEmpty:true,cd:.8,pel:5,spread:70,dmg:30,down:1,stun:.5,kb:2,spd:60,life:2.8,hom:220,hr:.5,col:0xd9b3ff,len:.8,wid:.3,trail:true}),
+     wpn({name:'Burst Cannon',max:1,rl:10,rlEmpty:true,cd:1,root:.9,dmg:130,down:5,kd:true,kb:11,exp:5,spd:120,life:1.5,hom:30,hr:1.2,col:0xffffff,len:3,wid:1.4})],
+  melee:{name:'Beam Bayonet',lunge:36,reach:3.6,stage:.4,delay:.14,col:0xb38cff,hits:[hit({dmg:75}),hit({dmg:90,down:3,kd:true,kb:12,up:6})]}}),
+];
+
+// ================= パイロット（機体ごとに1人。セリフはここで編集） =================
+const PILOTS=[
+ {name:'カイ・ミナセ',title:'熱血エース',hair:'#3a2a20',style:'spiky',eye:'#2f6fe0',suit:'#2a5bd7',pitch:1.1,rate:1.15,lines:{
+  hit:['ぐあっ！','やってくれる！'],
+  start:['行くぞ！ この戦場、俺たちが取る！','アスター・ゲイル、出るぞ！'],kill:['よし、一機落とした！','どうだ！'],down:['くそっ…まだ終わらない！'],
+  allyDown:['相方がやられた！ 俺が前に出る！'],lowhp:['装甲がもたない…けど退くもんか！'],awaken:['限界を超えろ、ゲイル！'],
+  respawn:['再出撃！ ここからだ！'],costover:['コストオーバー…一発も無駄にできない！'],win:['やったな、相棒！'],lose:['次は…負けない！']}},
+ {name:'ゴルド・バルカ',title:'歴戦の砲兵',hair:'#c9c9c9',style:'old',eye:'#5a5a3a',suit:'#5a7046',skin:'#e2b996',pitch:.6,rate:.95,lines:{
+  hit:['ぬうっ！','効かんわ！'],
+  start:['若造ども、背中は任せておけ'],kill:['撃ち抜いたぞ','装甲の厚さが違うわ'],down:['ぐっ…年は取りたくないもんだ'],
+  allyDown:['下がっておれ、ここはわしが支える'],lowhp:['この程度で砲は止まらん'],awaken:['全砲門、開け！ 本領を見せてやる！'],
+  respawn:['さて、もう一仕事だ'],costover:['戦力が尽きかけておる…慎重にいくぞ'],win:['上出来だ'],lose:['次の戦に活かすとしよう']}},
+ {name:'レイ・クロウ',title:'孤高の剣士',hair:'#1a1a22',style:'sleek',eye:'#d1243f',suit:'#26262e',pitch:.8,rate:1,lines:{
+  hit:['チッ…','小賢しい'],
+  start:['…斬る。それだけだ'],kill:['遅い','終わりだ'],down:['…見誤ったか'],allyDown:['…世話の焼ける'],lowhp:['掠り傷だ'],
+  awaken:['この刃、もはや誰にも見えはしない'],respawn:['次は外さない'],costover:['後がない…だが、それでいい'],win:['当然の結果だ'],lose:['…この借りは返す']}},
+ {name:'ミミ・ツチヤ',title:'元気な整備士',hair:'#e07a2e',style:'twin',eye:'#3a8a3a',suit:'#b07a46',pitch:1.6,rate:1.2,lines:{
+  hit:['きゃあっ！','いったーい！'],
+  start:['整備は完璧！ みんな、がんばろー！'],kill:['やったー！ 当たった当たった！'],down:['うわーん、修理費がー！'],allyDown:['大丈夫!? すぐ援護するから！'],
+  lowhp:['装甲ボロボロ…まだ動くよね!?'],awaken:['出力全開！ 今日の私はひと味違うよ！'],respawn:['応急修理完了！ いってきます！'],
+  costover:['戦力ゲージがピンチ…慎重にいこ！'],win:['勝ったー！ 帰ったらお祝いだね！'],lose:['うう…次はもっといい機体に仕上げるもん']}},
+ {name:'ジン・アカツキ',title:'武人',hair:'#2a1a10',style:'band',eye:'#a03010',suit:'#b02a1a',pitch:.9,rate:1.05,lines:{
+  hit:['ぐぬっ！','まだまだ！'],
+  start:['アカツキ・ジン、推して参る！'],kill:['一刀両断！','見切った！'],down:['不覚…！'],allyDown:['仲間の仇、この刃で取る！'],lowhp:['この程度、傷のうちに入らぬ！'],
+  awaken:['我が魂よ、燃え上がれ！'],respawn:['再び戦場へ！'],costover:['退路なし…ならば前へ出るのみ！'],win:['見事な戦いであった'],lose:['修行が足りぬ…']}},
+ {name:'セラ・ヴァイス',title:'冷静な狙撃手',hair:'#d9e4f2',style:'long',eye:'#7a4ad9',suit:'#3a3a7a',pitch:1.2,rate:1,lines:{
+  hit:['被弾…！','やるわね'],
+  start:['射線を確保。作戦開始'],kill:['目標、沈黙','計算通りね'],down:['…被弾。離脱するわ'],allyDown:['僚機ロスト。カバーに入る'],lowhp:['損傷率七割…まだ撃てる'],
+  awaken:['リミッター解除。一機も逃さない'],respawn:['再展開完了'],costover:['コストオーバー。被弾は許されない'],win:['任務完了'],lose:['データは取れた。次は勝つ']}},
+];
+function portrait(i){const p=PILOTS[i],H=p.hair,S=p.skin||'#f3d2b8',E=p.eye,U=p.suit;let back='',front='',extra='';
+  switch(p.style){
+   case'spiky':front=`<path d="M22 50 L24 24 L36 30 L40 10 L52 24 L60 8 L66 26 L78 16 L78 50 Q72 32 50 34 Q30 32 22 50Z" fill="${H}"/>`;break;
+   case'old':front=`<path d="M24 46 Q26 20 50 19 Q74 20 76 46 Q72 30 50 31 Q30 30 24 46Z" fill="${H}"/>`;extra=`<path d="M30 66 Q50 96 70 66 Q68 84 50 88 Q32 84 30 66Z" fill="${H}"/><path d="M38 68 Q50 62 62 68 Q50 71 38 68Z" fill="${H}"/><path d="M33 48 L45 50" stroke="#8a2a2a" stroke-width="1.6"/>`;break;
+   case'sleek':front=`<path d="M22 54 Q18 16 52 15 Q82 17 78 48 L70 34 Q56 32 47 42 Q40 54 30 64Z" fill="${H}"/>`;break;
+   case'twin':back=`<ellipse cx="15" cy="62" rx="11" ry="17" fill="${H}"/><ellipse cx="85" cy="62" rx="11" ry="17" fill="${H}"/>`;front=`<path d="M24 48 Q24 18 50 18 Q76 18 76 48 L69 36 L61 44 L53 34 L45 44 L37 34 L30 44Z" fill="${H}"/>`;break;
+   case'band':front=`<path d="M23 46 Q24 17 50 17 Q76 17 77 46 Q66 30 50 30 Q34 30 23 46Z" fill="${H}"/>`;extra=`<rect x="22" y="34" width="56" height="7" fill="#d9261c"/><path d="M76 36 L92 30 L90 44Z" fill="#d9261c"/>`;break;
+   case'long':back=`<path d="M20 42 Q16 104 26 112 L74 112 Q84 104 80 42Z" fill="${H}"/>`;front=`<path d="M22 54 Q22 16 50 16 Q78 16 78 52 Q70 32 58 28 Q48 42 32 46Z" fill="${H}"/>`;break;}
+  return `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">${back}<path d="M10 120 Q14 94 50 92 Q86 94 90 120Z" fill="${U}"/><path d="M40 92 L50 104 L60 92Z" fill="#e8ecf2"/>
+  <rect x="42" y="74" width="16" height="20" fill="${S}"/><ellipse cx="50" cy="55" rx="26" ry="31" fill="${S}"/>
+  <path d="M33 49 L45 47 M55 47 L67 49" stroke="#3a2a20" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="39" cy="57" rx="4.6" ry="5.8" fill="${E}"/><ellipse cx="61" cy="57" rx="4.6" ry="5.8" fill="${E}"/><circle cx="40.5" cy="55" r="1.6" fill="#fff"/><circle cx="62.5" cy="55" r="1.6" fill="#fff"/>
+  <path d="M50 60 L48 67 L51 67" stroke="#c79a80" stroke-width="1.4" fill="none"/><path d="M44 74 Q50 77 56 74" stroke="#7a4a3a" stroke-width="2" fill="none" stroke-linecap="round"/>${front}${extra}</svg>`}
+const MELEE_DEF={lungeMax:.8,induct:24,adv:6,boost:8};
+const SMELEE=[['Shield Rush',hit({dmg:85,down:3,kd:true,kb:12,up:4})],['Shoulder Tackle',hit({dmg:120,down:5,kd:true,kb:16,up:3})],['Rising Slash',hit({dmg:80,down:3,kd:true,kb:4,up:14})],
+  ['Drill Dash',hit({dmg:75,down:2.5,stun:1.1,kb:6})],['Flame Rush',hit({dmg:110,down:3,kd:true,kb:14,up:9})],['Rifle Strike',hit({dmg:70,down:3,kd:true,kb:13,up:5})]];
+MECHS.forEach((d,i)=>{d.sm={name:SMELEE[i][0],h:SMELEE[i][1]}});
+
+// アリーナ（中心xyz・サイズ）
+const BOXES=[[0,20,90,180,40,2],[0,20,-90,180,40,2],[90,20,0,2,40,180],[-90,20,0,2,40,180],[0,12,0,10,24,10]];
+for(const s of [-1,1])BOXES.push([25*s,5,20*s,8,10,14],[-25*s,5,20*s,8,10,14],[48*s,7,0,6,14,6],[0,3,34*s,20,6,3],[32*s,4,48*s,12,8,10],[-32*s,4,48*s,12,8,10],[65*s,9,-60*s,10,18,10]);
+const BX=BOXES.map(b=>({x:b[0],y:b[1],z:b[2],hx:b[3]/2,hy:b[4]/2,hz:b[5]/2}));
+
+// ================= 3D =================
+const $=s=>document.querySelector(s);
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+const TOUCH=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window;if(TOUCH)document.body.classList.add("touch");
+renderer.setPixelRatio(Math.min(devicePixelRatio,TOUCH?1.5:2));
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8fb0cc);scene.fog=new THREE.Fog(0x8fb0cc,110,300);
+const cam=new THREE.PerspectiveCamera(60,1,.1,600);cam.position.set(0,40,-80);
+scene.add(new THREE.HemisphereLight(0xdfeeff,0x3a3f44,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(40,80,-30);scene.add(sun);
+function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const CONEG=new THREE.CylinderGeometry(0,1,1,12),BOXG=new THREE.BoxGeometry(1,1,1),SPHG=new THREE.SphereGeometry(1,12,8),CYLG=new THREE.CylinderGeometry(1,1,1,20);
+const matC={};
+const lit=c=>matC['l'+c]||(matC['l'+c]=new THREE.MeshLambertMaterial({color:c}));
+const flat=c=>matC['b'+c]||(matC['b'+c]=new THREE.MeshBasicMaterial({color:c}));
+function part(parent,geo,mat,p,s,r){const m=new THREE.Mesh(geo,mat);m.position.set(...p);m.scale.set(...s);if(r)m.rotation.set(...r);parent.add(m);return m}
+// 地面
+part(scene,BOXG,lit(0x6b786b),[0,-.5,0],[180,1,180]);
+const grid=new THREE.GridHelper(180,9,0xdde4ea,0xdde4ea);grid.position.y=.02;scene.add(grid);
+for(const b of BX){const tall=b.hy>6;part(scene,BOXG,lit(b.hy>=20?0x4d5466:tall?0x606778:0x9da3b3),[b.x,b.y,b.z],[b.hx*2,b.hy*2,b.hz*2])}
+
+function buildModel(type,tc){
+  const d=MECHS[type],g=new THREE.Group(),tilt=new THREE.Group(),b=new THREE.Group();
+  g.add(tilt);tilt.add(b);b.scale.setScalar(d.scale);
+  const B=lit(d.body),A=lit(d.acc),D=lit(0x383a40),T=flat(tc),sh=d.shape;
+  const P=(p,s,mt,r)=>part(b,BOXG,mt,p,s,r);
+  P([-.38,.75,0],[.48,1.4,.6],B);P([.38,.75,0],[.48,1.4,.6],B);
+  P([-.38,.1,.12],[.55,.22,.9],A);P([.38,.1,.12],[.55,.22,.9],A);
+  P([0,1.5,0],[1,.4,.7],D);P([0,2.15,0],[1.45,1,.95],B);P([0,2.25,.48],[.9,.4,.1],A);P([0,2.25,.54],[.3,.22,.05],T);
+  if(sh==='dome'){part(b,SPHG,B,[0,2.95,0],[.4,.34,.4]);P([0,2.98,.36],[.5,.1,.06],T)}
+  else{P([0,2.92,.02],[.55,.5,.55],B);P([0,2.97,.3],[.45,.12,.04],T)}
+  P([-1,2.45,0],[.6,.5,.75],A);P([1,2.45,0],[.6,.5,.75],A);P([-1,1.75,0],[.36,1,.42],B);P([1,1.75,0],[.36,1,.42],B);
+  P([0,2.2,-.65],[.95,.85,.4],D);
+  if(sh==='v'){P([-.17,3.22,.25],[.06,.45,.06],A,[0,0,-.6]);P([.17,3.22,.25],[.06,.45,.06],A,[0,0,.6]);P([-1.05,1.35,.65],[.24,.3,1.7],D);P([1.28,1.7,.1],[.14,1.2,.85],A)}
+  if(sh==='heavy'){for(const x of[-.75,.75])part(b,CYLG,D,[x,3.0,.15],[.2,1.6,.2],[Math.PI/2,0,0]);P([-1.05,1.3,.7],[.42,.42,1.5],D);P([1.05,1.3,.5],[.3,.3,1],D)}
+  if(sh==='wing'){for(const x of[-1,1])P([.9*x,2.7,-.95],[.12,1.8,.55],A,[.45,0,.5*x]);P([0,3.3,.2],[.07,.55,.07],A,[.35,0,0]);P([-1.1,1.2,.5],[.08,.1,1.6],lit(0xdddddd));P([1.1,1.2,.5],[.08,.1,1.6],lit(0xdddddd))}
+  if(sh==='dome'){part(b,CONEG,D,[1,1.1,.5],[.3,1.1,.3],[Math.PI/2,0,0]);P([-1.05,1.4,.6],[.3,.3,1.1],D)}
+  if(sh==='knight'){P([0,3.35,0],[.08,.6,.55],A);P([.45,2.5,-.95],[.12,2.6,.12],lit(0xcfcfcf),[0,0,.3]);P([-1.05,1.4,.5],[.2,.3,.9],D);P([1.28,1.7,.1],[.16,1.4,.9],A)}
+  if(sh==='sniper'){P([-1.05,1.35,1.2],[.18,.22,3.2],D);for(const x of[-1,1])P([.45*x,2.75,-.95],[.1,.9,.5],A,[.3,0,0]);P([0,3.2,0],[.06,.3,.3],A)}
+  const thr=[-.3,.3].map(x=>part(b,SPHG,flat(0x80d9ff),[x,2,-1.35],[.13,.13,.45]));
+  const halo=part(b,CYLG,flat(0xffd933),[0,3.7,0],[.7,.02,.7]);halo.visible=false;
+  return{g,tilt,body:b,thr,halo}}
+function buildMech(m){
+  if(m.g)scene.remove(m.g);
+  const o=buildModel(m.type,TEAMC[m.team]);part(o.g,CYLG,flat(TEAMC[m.team]),[0,.04,0],[1.3,.01,1.3]);
+  m.g=o.g;m.tilt=o.tilt;m.body=o.body;m.thr=o.thr;m.halo=o.halo;m.vType=m.type;m.vTeam=m.team;scene.add(m.g);
+}
+
+// エフェクト
+const fx=[];
+function burst(p,col,r,life=.35){const mat=new THREE.MeshBasicMaterial({color:col,transparent:true});const s=part(scene,SPHG,mat,[p.x,p.y,p.z],[r*.3,r*.3,r*.3]);fx.push({o:s,t:0,life,s0:r*.3,s1:r,mat})}
+function explosion(p,r){burst(p,0xff8c26,r,.5);burst(p,0xfff299,r*.6,.3)}
+function slashFx(m,stage){const d=MECHS[m.type];const f=fwd(m.yaw);const mat=new THREE.MeshBasicMaterial({color:d.melee.col,transparent:true});
+  const s=part(scene,BOXG,mat,[m.pos.x+f.x*1.8,m.pos.y+1.7*d.scale,m.pos.z+f.z*1.8],[4,.12,1.2],[0,m.yaw,stage%2?.6:-.6]);fx.push({o:s,t:0,life:.18,mat,slash:1})}
+function tickFx(dt){for(let i=fx.length-1;i>=0;i--){const e=fx[i];e.t+=dt;const k=Math.min(1,e.t/e.life);
+  if(!e.slash)e.o.scale.setScalar(e.s0+(e.s1-e.s0)*Math.sqrt(k));e.mat.opacity=1-k*k;
+  if(k>=1){scene.remove(e.o);e.mat.dispose();fx.splice(i,1)}}}
+
+// ================= ユーティリティ =================
+const fwd=y=>V(Math.sin(y),0,Math.cos(y));
+const yawOf=v=>Math.atan2(v.x,v.z);
+const angDiff=(a,b)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
+const now=()=>performance.now()/1000;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const aim=m=>V(m.pos.x,m.pos.y+1.7*MECHS[m.type].scale,m.pos.z);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ================= 状態 =================
+const mechs=new Map();
+const net={mode:'none',isHost:false,peer:null,conn:null,conns:[],code:'',myId:0,nextId:1,nextPid:1};
+const G={phase:'lobby',phaseEnd:0,remain:0,winner:-1,cost:[CFG.teamCost,CFG.teamCost]};
+const respawns=[];
+const getM=id=>mechs.get(id);
+const me=()=>mechs.get(net.myId);
+
+function newMech(id,team,type,name,bot){
+  const d=MECHS[type];
+  const m={id,team,type,name,bot,own:false,pos:V(0,0,team?70:-70),vel:V(),yaw:team?Math.PI:0,netPos:V(),netYaw:0,
+    hp:d.hp,dead:false,inv:false,awake:false,gauge:0,boost:d.boostMax,oh:false,st:'n',stT:0,ammo:[0,0,0],cd:[0,0,0],rlt:[0,0,0],
+    burst:{left:0,slot:0,t:0,hom:false},mel:{stage:0,lunge:false,q:false,done:false,tgt:0,hit:new Set()},tgt:0,stepSeq:0,grounded:true,airT:0,
+    landDur:.1,rootDur:0,stunDur:0,dir:V(0,0,1),downGround:false,boosting:false,downPose:false,downBlend:0,
+    downVal:0,combo:1,lastHit:0,invUntil:0,awakeEnd:0,brain:bot?newBrain():null,tag:null};
+  resetLocal(m);mechs.set(id,m);buildMech(m);
+  const t=document.createElement('div');t.innerHTML='<div></div><div class="bar"><i></i></div>';$('#tags').append(t);m.tag=t;
+  return m;
+}
+function removeMech(id){const m=mechs.get(id);if(!m)return;scene.remove(m.g);m.tag.remove();mechs.delete(id)}
+function resetLocal(m){const d=MECHS[m.type];m.st='n';m.stT=0;m.vel.set(0,0,0);m.boost=d.boostMax;m.oh=false;m.burst.left=0;
+  for(let i=0;i<3;i++){m.ammo[i]=d.w[i].max;m.cd[i]=0;m.rlt[i]=0}}
+
+// ================= 入力 =================
+const K={},KP={};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(!K[e.code])KP[e.code]=true;K[e.code]=true;if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>{K[e.code]=false});
+addEventListener('blur',()=>{for(const k in K)K[k]=false});
+const held=(...c)=>c.some(k=>K[k]),press=(...c)=>c.some(k=>KP[k]);
+const T={x:0,y:0,on:false,held:{},pr:{}},tp=k=>!!T.pr[k];let stepSide=1;
+const CB={set:new Set(),t:0};const CB_WIN=.06; // 同時押しの受付時間（秒）
+const tapT=[-1,-1,-1,-1],tapH=[0,0,0,0];let jumpTap=-1,dashByJump=false,padPrev=[];
+function readInput(){
+  const i={move:V(),jumpP:false,jumpH:false,dashP:false,dashH:false,stepP:false,stepDir:null,shoot:false,melee:false,sub:false,sp:false,sw:false,aw:false};
+  let x=0,y=0;if(held('KeyW','ArrowUp'))y++;if(held('KeyS','ArrowDown'))y--;if(held('KeyD','ArrowRight'))x++;if(held('KeyA','ArrowLeft'))x--;
+  let pad=null;try{pad=[...(navigator.getGamepads?navigator.getGamepads():[])].find(p=>p)}catch(e){}
+  const pb=n=>!!(pad&&pad.buttons[n]&&pad.buttons[n].pressed),pp=n=>pb(n)&&!padPrev[n];
+  if(!x&&!y&&pad&&Math.hypot(pad.axes[0],pad.axes[1])>.25){x=pad.axes[0];y=-pad.axes[1]}
+  if(T.on){x=T.x;y=T.y}
+  const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
+  const f=V();cam.getWorldDirection(f);f.y=0;f.normalize();const r=V(-f.z,0,f.x);
+  i.move.addScaledVector(r,x).addScaledVector(f,y);
+  const t=now(),hs=[y>.6,y<-.6,x<-.6,x>.6],dirs=[[0,1],[0,-1],[-1,0],[1,0]];
+  for(let k=0;k<4;k++){if(hs[k]&&!tapH[k]){if(t-tapT[k]<.25){i.stepP=true;i.stepDir=V().addScaledVector(r,dirs[k][0]).addScaledVector(f,dirs[k][1]);tapT[k]=-1}else tapT[k]=t}tapH[k]=hs[k]}
+  // A/B/C の押下を少しだけ溜めて、同時押しをまとめて判定する
+  const pA=press('KeyJ')||pp(2)||tp('a'),pB=press('KeyK')||pp(3)||tp('b'),pC=press('Space','KeyL')||pp(0)||tp('c');
+  if(pA||pB||pC){if(!CB.set.size)CB.t=t;if(pA)CB.set.add('a');if(pB)CB.set.add('b');if(pC)CB.set.add('c')}
+  let cA=false,cB=false,cC=false;
+  if(CB.set.size&&(t-CB.t>=CB_WIN||CB.set.size===3)){const S=CB.set;
+    if(S.size===3)i.aw=true;else if(S.has('a')&&S.has('b'))i.sub=true;else if(S.has('a')&&S.has('c'))i.sp=true;else if(S.has('b')&&S.has('c'))i.smelee=true;
+    else{cA=S.has('a');cB=S.has('b');cC=S.has('c')}CB.set.clear()}
+  i.jumpH=(held('Space','KeyL')||pb(0)||!!T.held.c)&&!CB.set.has('c')||(held('Space','KeyL')||pb(0)||!!T.held.c)&&t-CB.t>CB_WIN;
+  if(cC){if(t-jumpTap<.25){i.dashP=true;dashByJump=true;jumpTap=-1}else{i.jumpP=true;jumpTap=t}}
+  if(!i.jumpH)dashByJump=false;
+  if(press('ShiftLeft','ShiftRight')||tp('dash'))i.dashP=true;
+  i.dashH=held('ShiftLeft','ShiftRight')||!!T.held.dash||(dashByJump&&i.jumpH);
+  i.shoot=cA;i.melee=cB;
+  i.sub=i.sub||press('KeyU')||pp(5)||tp('sub');i.sp=i.sp||press('KeyI')||pp(7)||tp('sp');i.smelee=i.smelee||press('KeyH')||pp(4)||tp('smelee');
+  i.sw=press('Semicolon','Tab','KeyN')||pp(1)||tp('d');i.aw=i.aw||press('KeyO')||pp(6)||tp('aw');
+  if(tp('step')){i.stepP=true;i.stepDir=i.move.lengthSq()>.04?i.move.clone():r.clone().multiplyScalar(stepSide*=-1)}
+  padPrev=pad?pad.buttons.map(b=>b.pressed):[];
+  return i;
+}
+
+// ================= 機体の挙動（自分が動かす機体：自機・ホストならCPUも） =================
+const spdMul=m=>m.awake?CFG.awSpd:1;
+function canBoost(m){return !m.oh&&m.boost>0}
+function useBoost(m,a){m.boost-=a*(m.awake?CFG.awBoost:1);if(m.boost<=0){if(!m.oh&&m.id===net.myId)sfx('overheat');m.boost=0;m.oh=true}}
+function faceDir(m,dir,dt,rate){if(dir.x*dir.x+dir.z*dir.z<1e-4)return;const want=Math.atan2(dir.x,dir.z),d=angDiff(m.yaw,want),mx=(rate||MECHS[m.type].turn)*Math.PI/180*dt;m.yaw+=Math.max(-mx,Math.min(mx,d))}
+function toTgt(m,t){t=t||getM(m.tgt);if(!t)return null;const v=t.pos.clone().sub(m.pos);v.y=0;return v}
+function faceTgtNow(m,t){const v=toTgt(m,t);if(v&&v.lengthSq()>.01)m.yaw=yawOf(v)}
+function faceTgt(m,dt,t){const v=toTgt(m,t);if(v)faceDir(m,v,dt)}
+function endNeutral(m){m.stT=0;if(m.grounded){m.st='land';m.landDur=m.oh?.6:.1}else m.st='n'}
+const isEnemy=(a,b)=>b&&a!==b&&a.team!==b.team;
+const validT=(m,t)=>t&&isEnemy(m,t)&&!t.dead;
+
+function tickOwned(m,inp,dt){
+  const d=MECHS[m.type];
+  if(m.dead){m.boosting=false;return}
+  // ロックオン
+  let t=getM(m.tgt);
+  if(!validT(m,t)){t=null;let best=1e9;for(const o of mechs.values())if(validT(m,o)){const dd=o.pos.distanceToSquared(m.pos);if(dd<best){best=dd;t=o}}}
+  if(inp.sw){const list=[...mechs.values()].filter(o=>validT(m,o)).sort((a,b)=>a.id-b.id);if(list.length){const k=list.indexOf(t);t=list[(k+1)%list.length]}}
+  m.tgt=t?t.id:0;
+  // 弾数
+  const rm=m.awake?CFG.awReload:1;
+  for(let k=0;k<3;k++){const w=d.w[k];m.cd[k]-=dt;if(m.ammo[k]>=w.max){m.ammo[k]=w.max;continue}
+    if(w.rlEmpty){if(m.ammo[k]<1){m.rlt[k]+=dt*rm;if(m.rlt[k]>=w.rl){m.ammo[k]=w.max;m.rlt[k]=0}}}else m.ammo[k]=Math.min(w.max,m.ammo[k]+dt*rm/w.rl)}
+  if(inp.aw&&!m.awake&&m.gauge>=CFG.awMin)sendHost({t:'awake',id:m.id});
+  m.stT+=dt;const g=m.grounded;
+  ({n:stNormal,dash:stDash,step:stStep,shoot:stShoot,melee:stMelee,stun:stStun,down:stDown,land:stLand})[m.st](m,inp,dt,g);
+  tickBurst(m,dt);
+  const wasG=m.grounded;physMove(m,dt);
+  if(!m.grounded)m.airT+=dt;
+  if(m.grounded&&!wasG&&m.airT>.15&&(m.st==='n'||m.st==='shoot')){m.st='land';m.stT=0;m.landDur=m.oh?.6:.15;if(m.id===net.myId)sfx('land')}
+  if(m.grounded)m.airT=0;
+  m.boosting=m.st==='dash'||m.st==='step'||(m.st==='melee'&&m.mel.lunge)||(m.st==='n'&&!m.grounded&&m.vel.y>1&&inp.jumpH);
+  m.downPose=m.st==='down';
+}
+function common(m,inp){
+  if(inp.stepP&&canBoost(m)){startStep(m,inp.stepDir);return true}
+  if(inp.dashP&&canBoost(m)){startDash(m,inp);return true}
+  if(inp.smelee){startMelee(m,true);return true}
+  if(inp.melee){startMelee(m);return m.st==='melee'}
+  const b=m.st;if(inp.shoot)fire(m,0);if(inp.sub)fire(m,1);if(inp.sp)fire(m,2);return m.st!==b;
+}
+function stNormal(m,inp,dt,g){
+  if(common(m,inp))return;const d=MECHS[m.type],s=spdMul(m);
+  if(g){m.vel.x=inp.move.x*d.walk*s;m.vel.z=inp.move.z*d.walk*s;m.vel.y=-2;if(inp.jumpP&&canBoost(m)){m.vel.y=d.rise*s;useBoost(m,d.jumpC)}}
+  else{const tx=inp.move.x*d.air*s,tz=inp.move.z*d.air*s,dx=tx-m.vel.x,dz=tz-m.vel.z,l=Math.hypot(dx,dz),mx=22*dt;
+    if(l>mx){m.vel.x+=dx/l*mx;m.vel.z+=dz/l*mx}else{m.vel.x=tx;m.vel.z=tz}
+    if(inp.jumpH&&canBoost(m)){m.vel.y=Math.min(d.rise*s,m.vel.y+70*dt);useBoost(m,d.riseC*dt)}else m.vel.y-=CFG.grav*dt}
+  faceDir(m,inp.move,dt);
+}
+function startStep(m,dir){dir.y=0;if(dir.lengthSq()<.01)return;const d=MECHS[m.type];m.st='step';m.stT=0;m.dir.copy(dir).normalize();useBoost(m,d.stepC);m.stepSeq++;if(m.id===net.myId)sfx('step');
+  m.vel.copy(m.dir).multiplyScalar(d.step*spdMul(m));faceTgtNow(m)}
+function stStep(m,inp,dt,g){const d=MECHS[m.type],k=Math.min(1,m.stT/d.stepT),sp=d.step*spdMul(m)*(1-.5*k);
+  m.vel.set(m.dir.x*sp,g?-2:0,m.dir.z*sp);faceTgt(m,dt);
+  if(inp.shoot)fire(m,0,true);if(inp.sub)fire(m,1,true);if(inp.sp)fire(m,2,true);
+  if(k>.5){if(inp.smelee)return startMelee(m,true);if(inp.melee)return startMelee(m);if(inp.dashP&&canBoost(m))return startDash(m,inp);if(inp.stepP&&canBoost(m))return startStep(m,inp.stepDir)}
+  if(k>=1)endNeutral(m)}
+function startDash(m,inp){m.st='dash';m.stT=0;if(inp.move.lengthSq()>.01)m.dir.copy(inp.move).normalize();else{const v=toTgt(m);m.dir.copy(v&&v.lengthSq()>.01?v.normalize():fwd(m.yaw))}useBoost(m,4)}
+function stDash(m,inp,dt,g){const d=MECHS[m.type];
+  if(!inp.dashH||m.oh)return endNeutral(m);
+  if(inp.stepP&&m.stT>.1&&canBoost(m))return startStep(m,inp.stepDir);
+  if(inp.smelee)return startMelee(m,true);if(inp.melee)return startMelee(m);
+  if(inp.move.lengthSq()>.01){const a=yawOf(m.dir),b=yawOf(inp.move),df=angDiff(a,b),mx=d.turnD*Math.PI/180*dt;m.dir.copy(fwd(a+Math.max(-mx,Math.min(mx,df))))}
+  const sp=d.dash*spdMul(m);m.vel.set(m.dir.x*sp,g?-2:m.vel.y+Math.sign(-m.vel.y)*Math.min(Math.abs(m.vel.y),60*dt),m.dir.z*sp);
+  useBoost(m,d.dashC*dt);faceDir(m,m.dir,dt);
+  if(inp.shoot)fire(m,0);if(inp.sub)fire(m,1);if(inp.sp)fire(m,2)}
+function stShoot(m,inp,dt,g){const h=Math.hypot(m.vel.x,m.vel.z),nh=Math.max(0,h-70*dt);if(h>0){m.vel.x*=nh/h;m.vel.z*=nh/h}
+  m.vel.y=g?-2:Math.max(-3,m.vel.y-40*dt);faceTgt(m,dt);
+  if(m.stT>.1){if(inp.dashP&&canBoost(m))return startDash(m,inp);if(inp.stepP&&canBoost(m))return startStep(m,inp.stepDir);if(inp.melee)return startMelee(m)}
+  if(inp.sub)fire(m,1);if(inp.sp)fire(m,2);
+  if(m.stT>=m.rootDur)endNeutral(m)}
+function stLand(m,inp,dt){m.vel.set(0,-2,0);if(m.stT>=m.landDur){m.boost=MECHS[m.type].boostMax;m.oh=false;m.st='n';m.stT=0}}
+function stStun(m,inp,dt,g){const h=Math.hypot(m.vel.x,m.vel.z),nh=Math.max(0,h-18*dt);if(h>0){m.vel.x*=nh/h;m.vel.z*=nh/h}
+  m.vel.y=g?-2:m.vel.y-CFG.grav*.4*dt;if(m.stT>=m.stunDur)endNeutral(m)}
+function stDown(m,inp,dt,g){
+  if(!m.downGround){const h=Math.hypot(m.vel.x,m.vel.z),nh=Math.max(0,h-6*dt);if(h>0){m.vel.x*=nh/h;m.vel.z*=nh/h}m.vel.y-=CFG.grav*dt;if(g&&m.stT>.25){m.downGround=true;m.stT=0}}
+  else{m.vel.set(0,-2,0);if(m.stT>=CFG.lie){sendHost({t:'getup',id:m.id});m.boost=MECHS[m.type].boostMax;m.oh=false;m.st='n';m.stT=0}}}
+// 格闘
+function startMelee(m,sp){const d=MECHS[m.type],t=getM(m.tgt);m.st='melee';m.stT=0;Object.assign(m.mel,{lunge:true,stage:0,q:false,tgt:0,sp:!!sp});
+  if(t&&!t.dead&&t.pos.distanceTo(m.pos)<=MELEE_DEF.induct*(sp?1.3:1))m.mel.tgt=t.id;m.boost=Math.max(0,m.boost-MELEE_DEF.boost*(m.awake?CFG.awBoost:1));m.burst.left=0}
+function meleeStage(m,s){Object.assign(m.mel,{lunge:false,stage:s,q:false,done:false});m.mel.hit.clear();m.stT=0;const t=getM(m.mel.tgt);if(t)faceTgtNow(m,t);sendHost({t:'slash',id:m.id,s:m.mel.sp?3:s})}
+function stMelee(m,inp,dt,g){const d=MECHS[m.type],ml=d.melee,t=getM(m.mel.tgt);
+  if(m.mel.lunge){let dir=fwd(m.yaw);if(t&&!t.dead){const v=t.pos.clone().sub(m.pos);const dist=v.length();if(dist<=ml.reach)return meleeStage(m,0);dir=v.divideScalar(Math.max(.01,dist))}
+    m.vel.copy(dir).multiplyScalar(ml.lunge*spdMul(m)*(m.mel.sp?1.35:1));if(g&&m.vel.y<0)m.vel.y=-2;faceDir(m,dir,dt*3);
+    if(inp.stepP&&canBoost(m))return startStep(m,inp.stepDir);if(inp.dashP&&canBoost(m))return startDash(m,inp);
+    if(m.stT>=MELEE_DEF.lungeMax)meleeStage(m,0);return}
+  const k=Math.min(1,m.stT/ml.stage),f=fwd(m.yaw);m.vel.set(f.x*MELEE_DEF.adv*(1-k),g?-2:0,f.z*MELEE_DEF.adv*(1-k));
+  if(t&&!t.dead)faceTgt(m,dt,t);
+  if(!m.mel.done&&m.stT>=ml.delay){m.mel.done=true;
+    const c=m.pos.clone().add(f.clone().multiplyScalar(ml.reach*.55));c.y+=1.6*d.scale;
+    for(const o of mechs.values()){if(!isEnemy(m,o)||o.dead||o.inv||m.mel.hit.has(o.id))continue;
+      const oc=aim(o);if(oc.distanceTo(c)<ml.reach*.75+1){m.mel.hit.add(o.id);sendHost({t:'mhit',id:m.id,tg:o.id,s:m.mel.stage,sp:m.mel.sp?1:0})}}}
+  if(inp.melee)m.mel.q=true;
+  if(m.mel.done){if(inp.stepP&&canBoost(m))return startStep(m,inp.stepDir);if(inp.dashP&&canBoost(m))return startDash(m,inp)}
+  if(m.stT>=ml.stage){if(m.mel.q&&!m.mel.sp&&m.mel.stage+1<ml.hits.length)meleeStage(m,m.mel.stage+1);else{m.st='shoot';m.rootDur=.25;m.stT=0}}}
+// 射撃
+function fire(m,slot,noRoot){const d=MECHS[m.type],w=d.w[slot];
+  if(m.cd[slot]>0||m.ammo[slot]<1||m.burst.left>0)return false;
+  m.ammo[slot]-=1;m.cd[slot]=w.cd;
+  const t=getM(m.tgt);let ang=0;const v=toTgt(m);if(v&&v.lengthSq()>.01)ang=Math.abs(angDiff(m.yaw,yawOf(v)))*180/Math.PI;
+  faceTgtNow(m);
+  Object.assign(m.burst,{slot,left:w.shots,t:0,hom:!!(t&&t.pos.distanceTo(m.pos)<=d.lock)});tickBurst(m,0);
+  let root=w.root;if(ang>100&&m.st!=='step')root=Math.max(root,.35);
+  if(!noRoot&&root>0){m.st='shoot';m.stT=0;m.rootDur=root}return true}
+function tickBurst(m,dt){const b=m.burst;if(b.left<=0)return;const d=MECHS[m.type],w=d.w[b.slot];b.t-=dt;let n=0;
+  while(b.left>0&&b.t<=0&&n++<32){const f=fwd(m.yaw),r=V(-f.z,0,f.x),t=getM(m.tgt);
+    const o=m.pos.clone().addScaledVector(f,1.8).addScaledVector(r,.6);o.y+=1.6*d.scale;
+    const a=t?aim(t):o.clone().addScaledVector(f,50);const dir=a.sub(o).normalize();
+    sendHost({t:'fire',id:m.id,s:b.slot,o:o.toArray(),d:dir.toArray(),tg:b.hom&&t?t.id:0});
+    b.left--;b.t+=w.bi;if(w.bi<=0)b.t=0}}
+// 地形との当たり
+function physMove(m,dt){const d=MECHS[m.type],r=.9*d.scale,h=3.2*d.scale,py=m.pos.y;
+  m.pos.addScaledVector(m.vel,dt);m.grounded=false;
+  if(m.pos.y<=0){m.pos.y=0;if(m.vel.y<0)m.vel.y=0;m.grounded=true}
+  if(m.pos.y+h>60){m.pos.y=60-h;if(m.vel.y>0)m.vel.y=0}
+  for(const b of BX){const dx=Math.abs(m.pos.x-b.x)-(b.hx+r),dz=Math.abs(m.pos.z-b.z)-(b.hz+r);if(dx>=0||dz>=0)continue;
+    const top=b.y+b.hy,bot=b.y-b.hy;if(m.pos.y>=top||m.pos.y+h<=bot)continue;
+    if(py>=top-.05){m.pos.y=top;if(m.vel.y<0)m.vel.y=0;m.grounded=true}
+    else if(py+h<=bot+.05){m.pos.y=bot-h;if(m.vel.y>0)m.vel.y=0}
+    else if(dx>dz)m.pos.x=b.x+Math.sign(m.pos.x-b.x||1)*(b.hx+r);else m.pos.z=b.z+Math.sign(m.pos.z-b.z||1)*(b.hz+r)}
+  for(const o of mechs.values()){if(o===m||o.dead)continue;const dx=m.pos.x-o.pos.x,dz=m.pos.z-o.pos.z,dl=Math.hypot(dx,dz),min=1.7;
+    if(dl<min&&dl>.001&&Math.abs(m.pos.y-o.pos.y)<3){m.pos.x+=dx/dl*(min-dl);m.pos.z+=dz/dl*(min-dl)}}}
+
+// ================= CPU =================
+function newBrain(){return{dec:0,strafe:1,pref:25,shoot:1,jump:0,dashT:0,dashing:false}}
+function botInput(m,dt){const B=m.brain,i={move:V(),jumpP:false,jumpH:false,dashP:false,dashH:false,stepP:false,stepDir:null,shoot:false,melee:false,sub:false,sp:false,sw:false,aw:false};
+  const t=getM(m.tgt);if(!t)return i;const v=t.pos.clone().sub(m.pos);v.y=0;const dist=v.length(),f=dist>.01?v.divideScalar(dist):fwd(m.yaw),r=V(-f.z,0,f.x);
+  if((B.dec-=dt)<=0){B.dec=rnd(.8,2.2);B.strafe=Math.random()<.5?-1:1;B.pref=rnd(14,34)}
+  i.move.copy(r).multiplyScalar(B.strafe);if(dist>B.pref+5)i.move.addScaledVector(f,1.2);else if(dist<B.pref-5)i.move.sub(f);if(i.move.length()>1)i.move.normalize();
+  if(!B.dashing&&m.boost>50&&Math.random()<dt*.7){B.dashing=true;B.dashT=rnd(.4,1.1);i.dashP=true}
+  if(B.dashing){i.dashH=true;if((B.dashT-=dt)<=0)B.dashing=false}
+  if(m.grounded&&Math.random()<dt*.9){i.jumpP=true;B.jump=rnd(.2,.8)}if(B.jump>0){i.jumpH=true;B.jump-=dt}
+  if(m.boost>15&&Math.random()<dt*5&&projs.some(p=>p.tg===m.id&&p.hom&&p.pos.distanceTo(m.pos)<20)){i.stepP=true;i.stepDir=r.clone().multiplyScalar(Math.random()<.5?-1:1)}
+  if(dist<=MECHS[m.type].lock&&(B.shoot-=dt)<=0){const x=Math.random();if(x<.6)i.shoot=true;else if(x<.82)i.sub=true;else i.sp=true;B.shoot=rnd(.5,1.6)}
+  if(dist<15&&m.st!=='melee'&&Math.random()<dt*1.3){if(Math.random()<.3)i.smelee=true;else i.melee=true}if(m.st==='melee'&&Math.random()<dt*10)i.melee=true;
+  if(m.gauge>=70&&(m.hp/MECHS[m.type].hp<.4||Math.random()<dt*.05))i.aw=true;
+  return i}
+
+// ================= 弾 =================
+const projs=[];
+function makeProj(pid,sid,slot,o,dir,tg,auth){const s=getM(sid);if(!s)return;const w=MECHS[s.type].w[slot];
+  const p={pid,sid,team:s.team,w,pos:V(...o),vel:V(...dir).normalize().multiplyScalar(w.spd),life:w.life,tg,hom:false,seq:0,auth};
+  const t=getM(tg);if(t&&w.hom>0){p.hom=true;p.seq=t.stepSeq}
+  const g=new THREE.Group();part(g,SPHG,flat(w.col),[0,0,-w.len*.5],[w.wid/2,w.wid/2,w.len/2]);part(g,SPHG,flat(0xffffff),[0,0,-w.len*.45],[w.wid/4,w.wid/4,w.len*.45]);
+  g.position.copy(p.pos);scene.add(g);p.g=g;projs.push(p);shotSfx(w,p.pos)}
+function delProj(p,fxOn,at){scene.remove(p.g);const k=projs.indexOf(p);if(k>=0)projs.splice(k,1);
+  if(fxOn){if(p.w.exp>0){explosion(at,p.w.exp);sfx('exp',at)}else{burst(at,p.w.col,Math.max(.8,p.w.wid*3),.2);sfx('pop',at)}}}
+function inBox(q,pad){for(const b of BX)if(Math.abs(q.x-b.x)<b.hx+pad&&Math.abs(q.y-b.y)<b.hy+pad&&Math.abs(q.z-b.z)<b.hz+pad)return true;return q.y<0}
+function tickProjs(dt){for(let i=projs.length-1;i>=0;i--){const p=projs[i];if(!p)continue;p.life-=dt;
+  if(p.life<=0){if(p.auth&&p.w.exp>0)impact(p,p.pos.clone(),null);else delProj(p,p.w.exp>0,p.pos);continue}
+  if(p.hom){const t=getM(p.tg);if(!t||t.dead||t.stepSeq!==p.seq)p.hom=false;else{const to=aim(t).sub(p.pos);if(to.dot(p.vel)<=0)p.hom=false;else{
+    const cur=p.vel.clone().normalize(),want=to.normalize(),a=Math.acos(Math.max(-1,Math.min(1,cur.dot(want)))),mx=p.w.hom*Math.PI/180*dt;
+    if(a>1e-4)p.vel.copy(cur.lerp(want,Math.min(1,mx/a)).normalize().multiplyScalar(p.w.spd))}}}
+  const step=p.vel.clone().multiplyScalar(dt),n=Math.max(1,Math.ceil(step.length()/1)),sub=step.divideScalar(n);let done=false;
+  for(let s=0;s<n&&!done;s++){p.pos.add(sub);
+    if(inBox(p.pos,.1)){if(p.auth)impact(p,p.pos.clone(),null);else delProj(p,true,p.pos);done=true;break}
+    if(p.auth)for(const o of mechs.values()){if(o.team===p.team||o.dead||o.inv)continue;const d=MECHS[o.type],y0=o.pos.y+.4*d.scale,y1=o.pos.y+2.9*d.scale,cy=Math.max(y0,Math.min(y1,p.pos.y));
+      if(Math.hypot(p.pos.x-o.pos.x,p.pos.y-cy,p.pos.z-o.pos.z)<p.w.hr+.9*d.scale){impact(p,p.pos.clone(),o);done=true;break}}}
+  if(!done){p.g.position.copy(p.pos);p.g.lookAt(p.pos.clone().add(p.vel))}}}
+
+// ================= ホスト側の判定 =================
+const hostT=()=>now();
+function dmgOn(){return G.phase==='lobby'||G.phase==='battle'}
+function impact(p,at,direct){const w=p.w,a=getM(p.sid),fl=V(p.vel.x,0,p.vel.z).normalize(),knock=fl.multiplyScalar(w.kb);knock.y=w.kd?7:1;
+  if(w.exp>0){for(const o of mechs.values())if(o.team!==p.team&&aim(o).distanceTo(at)<w.exp+1)applyHit(o,a,w.dmg,w.down,w.kd,w.stun,knock,aim(o))}
+  else if(direct)applyHit(direct,a,w.dmg,w.down,w.kd,w.stun,knock,at);
+  delProj(p,true,at);bcast({t:'pend',pid:p.pid,p:at.toArray()},false)}
+function addGauge(m,v){if(!m.awake&&!m.dead)m.gauge=Math.min(100,m.gauge+v)}
+function applyHit(v,a,dmg,down,kd,stun,knock,at){
+  if(!v||v.dead||v.inv||!dmgOn())return;
+  if(a&&a.awake)dmg*=CFG.awDmg;dmg*=v.combo;v.combo=Math.max(CFG.comboMin,v.combo-CFG.comboStep);
+  const amt=Math.max(1,Math.round(dmg));v.hp=Math.max(0,v.hp-amt);v.lastHit=hostT();v.downVal+=down;
+  if(a&&a!==v)addGauge(a,amt*CFG.gDealt);addGauge(v,amt*CFG.gTaken);
+  bcast({t:'fx',k:'hit',p:at.toArray()});
+  if(v.hp<=0){v.dead=true;v.inv=false;v.awake=false;v.downVal=0;v.combo=1;bcast({t:'dead',id:v.id,by:a?a.id:0});onKilled(v);sendWorld();return}
+  kd=kd||v.downVal>=CFG.downTh;if(kd){v.downVal=0;v.combo=1;v.inv=true;v.invUntil=hostT()+4}
+  bcast({t:'react',id:v.id,kd,stun,k:knock.toArray()});sendWorld()}
+function onKilled(v){
+  if(G.phase==='battle'){G.cost[v.team]=Math.max(0,G.cost[v.team]-MECHS[v.type].cost);if(G.cost[v.team]<=0)return endMatch(1-v.team);respawns.push({id:v.id,at:hostT()+CFG.respawn,full:false})}
+  else if(G.phase==='lobby')respawns.push({id:v.id,at:hostT()+1.5,full:true})}
+function spawnPose(team,self,idx){
+  const pts=[-14,0,14].map(x=>V(x,0,team?70:-70));let best=pts[0];
+  if(idx!=null)best=pts[idx%3];else{let bs=-1e9;for(const p of pts){let near=1000;for(const o of mechs.values()){if(o===self||o.dead)continue;const d=o.pos.distanceTo(p);if(o.team!==team)near=Math.min(near,d);else if(d<3)near-=30}const s=near+Math.random()*2;if(s>bs){bs=s;best=p}}}
+  return{p:best.clone(),y:team?Math.PI:0}}
+function respawnM(m,hp,prot,pose){m.hp=hp;m.dead=false;m.downVal=0;m.combo=1;m.inv=prot>0;m.invUntil=hostT()+prot;bcast({t:'resp',id:m.id,p:pose.p.toArray(),y:pose.y})}
+function placeAll(){const c=[0,0];for(const m of mechs.values()){m.gauge=0;m.awake=false;respawnM(m,MECHS[m.type].hp,0,spawnPose(m.team,m,c[m.team]++))}respawns.length=0}
+function startMatch(){const c=[0,0];for(const m of mechs.values())c[m.team]++;if(!c[0]||!c[1])return'両チームに1機以上必要です（CPUを追加）';
+  G.cost=[CFG.teamCost,CFG.teamCost];G.winner=-1;placeAll();G.phase='countdown';G.phaseEnd=hostT()+CFG.countdown;sendWorld();return''}
+function endMatch(w){G.winner=w;G.phase='result';G.phaseEnd=hostT()+CFG.result;sendWorld()}
+function addBot(team){if(G.phase!=='lobby'||mechs.size>=CFG.maxPlayers)return;const id=net.nextId++;const m=newMech(id,team,Math.floor(Math.random()*MECHS.length),'CPU-'+id,true);m.own=true;
+  const pz=spawnPose(team,m);m.pos.copy(pz.p);m.yaw=pz.y;sendWorld()}
+function hostTick(dt){const t=hostT();
+  for(const m of mechs.values()){if(m.inv&&t>m.invUntil)m.inv=false;if(m.awake&&t>m.awakeEnd)m.awake=false;if(m.downVal>0&&t-m.lastHit>CFG.downDecay){m.downVal=0;m.combo=1}}
+  if(G.phase==='countdown'&&t>=G.phaseEnd){G.phase='battle';sendWorld()}
+  if(G.phase==='battle'){const c=[0,0];for(const m of mechs.values())c[m.team]++;if(!c[0]&&c[1])endMatch(1);else if(!c[1]&&c[0])endMatch(0)}
+  if(G.phase==='result'&&t>=G.phaseEnd){G.phase='lobby';placeAll();sendWorld()}
+  for(let i=respawns.length-1;i>=0;i--){const r=respawns[i],m=getM(r.id);if(!m){respawns.splice(i,1);continue}if(t<r.at)continue;respawns.splice(i,1);if(!m.dead)continue;
+    const d=MECHS[m.type];let hp=d.hp;if(!r.full&&G.cost[m.team]<d.cost)hp=Math.max(1,Math.round(d.hp*G.cost[m.team]/d.cost));respawnM(m,hp,CFG.protect,spawnPose(m.team,m))}
+  G.remain=G.phaseEnd-t}
+
+// ================= 通信 =================
+// ホストが全判定を持つ。各プレイヤーは自機の位置を送り、射撃・格闘ヒットはイベントとしてホストへ。
+function sendHost(msg){if(net.isHost)hostMsg(msg,null);else if(net.conn&&net.conn.open)net.conn.send(msg)}
+function bcast(msg,self=true){if(!net.isHost)return;for(const c of net.conns)if(c.open)c.send(msg);if(self)clientMsg(msg)}
+function worldMsg(){return{t:'world',ph:G.phase,re:G.phaseEnd-hostT(),w:G.winner,c:G.cost,code:net.code,
+  m:[...mechs.values()].map(m=>[m.id,m.team,m.type,m.name,m.bot?1:0,+m.pos.x.toFixed(2),+m.pos.y.toFixed(2),+m.pos.z.toFixed(2),+m.yaw.toFixed(3),m.hp,m.dead?1:0,m.inv?1:0,m.awake?1:0,Math.round(m.gauge),m.boosting?1:0,m.downPose?1:0,m.stepSeq,m.tgt])}}
+function sendWorld(){if(net.isHost&&net.conns.length)bcast(worldMsg(),false)}
+function hostMsg(msg,c){
+  const m=getM(msg.id);
+  if(c&&m&&msg.t!=='hello'&&m.conn!==c)return; // 他人の機体は操作させない
+  switch(msg.t){
+  case'hello':{if(mechs.size>=CFG.maxPlayers){c.send({t:'full'});return}
+    const cnt=[0,0];for(const o of mechs.values())cnt[o.team]++;const team=cnt[0]<=cnt[1]?0:1,id=net.nextId++;
+    const nm=newMech(id,team,Math.max(0,Math.min(MECHS.length-1,msg.type|0)),String(msg.name||'Pilot').slice(0,16),false);nm.conn=c;c.mid=id;
+    const pz=spawnPose(team,nm);nm.pos.copy(pz.p);nm.yaw=pz.y;nm.netPos.copy(nm.pos);nm.netYaw=nm.yaw;
+    c.send({t:'welcome',id});c.send(worldMsg());bcast({t:'resp',id,p:pz.p.toArray(),y:pz.y});break}
+  case'st':if(m&&m.conn){m.netPos.set(msg.p[0],msg.p[1],msg.p[2]);m.netYaw=msg.y;m.boosting=!!msg.b;m.downPose=!!msg.d;m.stepSeq=msg.sq;m.tgt=msg.tg}break;
+  case'fire':{if(!m||m.dead)return;const w=MECHS[m.type].w[msg.s];if(!w)return;const list=[];
+    for(let k=0;k<w.pel;k++){const d=V(...msg.d);if(w.pel>1){d.applyAxisAngle(V(0,1,0),(-w.spread/2+w.spread*k/(w.pel-1))*Math.PI/180);d.y+=rnd(-.05,.05)}
+      const pid=net.nextPid++;makeProj(pid,m.id,msg.s,msg.o,d.toArray(),msg.tg,true);list.push([pid,m.id,msg.s,msg.o,d.toArray(),msg.tg])}
+    bcast({t:'proj',l:list},false);break}
+  case'mhit':{const t=getM(msg.tg),ml=MECHS[m.type].melee,h=msg.sp?MECHS[m.type].sm.h:ml.hits[msg.s];if(!t||!h||t.pos.distanceTo(m.pos)>ml.reach*3+4)return;
+    const k=t.pos.clone().sub(m.pos);k.y=0;k.normalize().multiplyScalar(h.kb);k.y=h.up;applyHit(t,m,h.dmg,h.down,h.kd,h.stun,k,aim(t));break}
+  case'slash':bcast({t:'slash',id:msg.id,s:msg.s});break;
+  case'getup':if(m)m.invUntil=hostT()+.6;break;
+  case'awake':{if(!m||m.awake||m.dead||m.gauge<CFG.awMin)return;m.awakeEnd=hostT()+CFG.awBase+CFG.awExtra*m.gauge/100;m.gauge=0;m.awake=true;m.downVal=0;m.combo=1;
+    m.inv=true;m.invUntil=Math.max(m.invUntil,hostT()+.5);bcast({t:'awaken',id:m.id});sendWorld();break}
+  case'cfg':if(m&&G.phase==='lobby'){if(msg.type!=null){m.type=((msg.type|0)%MECHS.length+MECHS.length)%MECHS.length;m.hp=MECHS[m.type].hp}if(msg.team!=null)m.team=msg.team?1:0;
+    if(msg.bot!=null){const b=getM(msg.bot);if(b&&b.bot)b.team=1-b.team}sendWorld()}break;
+  }}
+function clientMsg(msg){
+  switch(msg.t){
+  case'welcome':net.myId=msg.id;break;
+  case'full':status('部屋が満員です');break;
+  case'world':{G.phase=msg.ph;G.remain=msg.re;G.winner=msg.w;G.cost=msg.c;net.code=msg.code;const seen=new Set();
+    for(const a of msg.m){const [id,team,type,name,bot,x,y,z,yaw,hp,dead,inv,aw,ga,bo,dp,sq,tg]=a;seen.add(id);
+      let m=getM(id);if(!m){m=newMech(id,team,type,name,!!bot);m.pos.set(x,y,z);m.yaw=yaw}
+      if(m.type!==type){m.type=type;if(id===net.myId)resetLocal(m)}m.team=team;m.name=name;m.hp=hp;m.dead=!!dead;m.inv=!!inv;m.awake=!!aw;m.gauge=ga;
+      if(id!==net.myId){m.netPos.set(x,y,z);m.netYaw=yaw;m.boosting=!!bo;m.downPose=!!dp;m.stepSeq=sq;m.tgt=tg}}
+    for(const id of [...mechs.keys()])if(!seen.has(id))removeMech(id);break}
+  case'proj':for(const l of msg.l)makeProj(l[0],l[1],l[2],l[3],l[4],l[5],false);break;
+  case'pend':{const p=projs.find(q=>q.pid===msg.pid);if(p)delProj(p,true,V(...msg.p));break}
+  case'fx':if(msg.k==='hit'){const p=V(...msg.p);burst(p,0xffffff,.8,.15);burst(p,0xffe680,1.4,.25);sfx('hit',p)}break;
+  case'slash':{const m=getM(msg.id);if(m){slashFx(m,msg.s);sfx('swing',m.pos)}break}
+  case'dead':{const m=getM(msg.id);if(m){m.dead=true;explosion(aim(m),4);sfx('boom',aim(m));if(m.own){m.st='n';m.vel.set(0,0,0);m.burst.left=0}
+    const k=getM(msg.by),my=me();feed(k,m);
+    if(my&&G.phase==='battle'){if(k&&k!==m)say(k,'kill');say(m,'down');if(m!==my&&m.team===my.team)say(my,'allyDown')}}break}
+  case'react':{const m=getM(msg.id);if(m&&G.phase==='battle'&&msg.kd&&!m.dead&&Math.random()<.35)say(m,'hit');if(!m||!m.own||m.dead)break;try{if(m.id===net.myId&&navigator.vibrate)navigator.vibrate(msg.kd?60:25)}catch(_){}m.burst.left=0;m.mel.lunge=false;
+    if(msg.kd){m.st='down';m.stT=0;m.downGround=false;m.vel.set(...msg.k);m.vel.y+=4}else{m.st='stun';m.stT=0;m.stunDur=msg.stun;m.vel.set(...msg.k)}break}
+  case'resp':{const m=getM(msg.id);if(!m)break;m.dead=false;m.lowSaid=false;m.pos.set(...msg.p);m.netPos.set(...msg.p);m.yaw=m.netYaw=msg.y;if(m.own)resetLocal(m);
+    if(m===me()&&G.phase==='battle'){if(G.cost[m.team]<MECHS[m.type].cost){say(m,'costover');banner('COST OVER',1.6)}else say(m,'respawn')}break}
+  case'awaken':{const m=getM(msg.id);if(!m)break;m.awake=true;burst(aim(m),0xffd933,5,.5);cutin(m);
+    if(m.own){const d=MECHS[m.type];m.boost=d.boostMax;m.oh=false;for(let k=0;k<3;k++)m.ammo[k]=d.w[k].max;if(m.st==='stun'||m.st==='down'){m.st='n';m.stT=0;m.vel.set(0,6,0)}}break}
+  }}
+
+function status(s){$('#status').textContent=s}
+function getName(){const n=$('#nameIn').value.trim()||'Pilot';try{localStorage.setItem('exa.name',n)}catch(e){}return n.slice(0,16)}
+let myType=0;try{$('#nameIn').value=localStorage.getItem('exa.name')||'';myType=+(localStorage.getItem('exa.mech')||0)%MECHS.length}catch(e){}
+function enterGame(){document.body.classList.add('ingame');$('#title').style.display='none';$('#hud').style.display='block';$('#leave').style.display='block'}
+function startHost(code){net.isHost=true;net.code=code||'SOLO';const id=net.nextId++;net.myId=id;const m=newMech(id,0,myType,getName(),false);m.own=true;
+  const pz=spawnPose(0,m,0);m.pos.copy(pz.p);m.yaw=pz.y;enterGame()}
+const randCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+const noOnline='オンライン接続できませんでした。\nこのプレビュー画面では通信が制限されています。HTMLファイルをGitHub Pages等に置いて開いてください。';
+const voiceSet=()=>{voiceOn=$('#voiceIn').checked;try{localStorage.setItem('exa.voice',voiceOn?1:0)}catch(e){}};
+$('#voiceIn').checked=true;try{if(localStorage.getItem('exa.voice')==='0')$('#voiceIn').checked=false}catch(e){}
+$('#soloBtn').onclick=()=>{getName();voiceSet();openSelect(()=>{startHost(null);addBot(0);addBot(1);addBot(1)})};
+$('#hostBtn').onclick=()=>{getName();voiceSet();openSelect(hostOnline)};
+function hostOnline(){if(typeof Peer==='undefined')return status(noOnline);status('部屋を作成中...');
+  const code=randCode();let p;try{p=new Peer('exarena-'+code)}catch(e){return status(noOnline)}
+  const to=setTimeout(()=>{status(noOnline);try{p.destroy()}catch(e){}},10000);
+  p.on('open',()=>{clearTimeout(to);net.peer=p;net.mode='online';startHost(code)});
+  p.on('connection',c=>{c.on('open',()=>net.conns.push(c));c.on('data',d=>hostMsg(d,c));
+    c.on('close',()=>{net.conns=net.conns.filter(x=>x!==c);if(c.mid){removeMech(c.mid);sendWorld()}})});
+  p.on('error',e=>{clearTimeout(to);status('エラー: '+e.type+'\n'+noOnline)})}
+$('#joinBtn').onclick=()=>{const code=$('#codeIn').value.trim().toUpperCase();if(!code)return status('ルームコードを入れてください');getName();voiceSet();openSelect(()=>joinOnline(code))};
+function joinOnline(code){
+  if(typeof Peer==='undefined')return status(noOnline);status('接続中...');let p;try{p=new Peer()}catch(e){return status(noOnline)}
+  const to=setTimeout(()=>{status('接続できませんでした。コードを確認してください。\n（プレビュー画面ではオンライン不可）');try{p.destroy()}catch(e){}},12000);
+  p.on('open',()=>{const c=p.connect('exarena-'+code,{reliable:true});net.conn=c;net.peer=p;
+    c.on('open',()=>{clearTimeout(to);net.mode='online';net.code=code;c.send({t:'hello',name:getName(),type:myType});enterGame()});
+    c.on('data',clientMsg);c.on('close',()=>{alertMsg='ホストとの接続が切れました'})});
+  p.on('error',e=>{clearTimeout(to);status('エラー: '+e.type+(e.type==='peer-unavailable'?'（部屋が見つかりません）':'\n'+noOnline))})}
+$('#leave').onclick=()=>location.reload();
+async function goLandscape(){try{const el=document.documentElement;if(!document.fullscreenElement&&el.requestFullscreen)await el.requestFullscreen({navigationUI:'hide'})}catch(e){}
+  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}}
+$('#fsBtn').onclick=()=>{auInit();goLandscape()};
+
+
+
+
+// ================= サウンド（すべてWeb Audioでその場で合成。外部音源なし） =================
+const AU={ctx:null,master:null,bgm:null,se:null,noise:null,boostG:null,muted:false,bgmVol:.45,seVol:.8,last:{},song:null,want:null,step:0,next:0};
+try{const v=JSON.parse(localStorage.getItem('exa.audio')||'{}');if(v.b!=null)AU.bgmVol=v.b;if(v.s!=null)AU.seVol=v.s;AU.muted=!!v.m}catch(e){}
+function auSave(){try{localStorage.setItem('exa.audio',JSON.stringify({b:AU.bgmVol,s:AU.seVol,m:AU.muted}))}catch(e){}}
+function auApply(){if(!AU.ctx)return;AU.master.gain.value=AU.muted?0:1;AU.bgm.gain.value=AU.bgmVol;AU.se.gain.value=AU.seVol}
+function auInit(){
+  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});return}
+  try{AU.ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  const c=AU.ctx;AU.master=c.createGain();const comp=c.createDynamicsCompressor();AU.master.connect(comp);comp.connect(c.destination);
+  AU.bgm=c.createGain();AU.bgm.connect(AU.master);AU.se=c.createGain();AU.se.connect(AU.master);auApply();
+  const buf=c.createBuffer(1,c.sampleRate,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=buf;
+  // ブースト音（鳴らしっぱなしで音量だけ変える）
+  const n=c.createBufferSource();n.buffer=buf;n.loop=true;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=.8;
+  AU.boostG=c.createGain();AU.boostG.gain.value=0;n.connect(f);f.connect(AU.boostG);AU.boostG.connect(AU.se);n.start();
+  AU.next=c.currentTime+.1;setInterval(seqTick,25);
+  try{if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch(e){}
+}
+addEventListener('pointerdown',auInit,true);addEventListener('keydown',auInit,true);
+const mf=n=>440*2**((n-69)/12);
+function tone(type,f0,f1,dur,vol,t,dest){const c=AU.ctx;t=t||c.currentTime;const o=c.createOscillator(),g=c.createGain();o.type=type;
+  o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(dest||AU.se);o.start(t);o.stop(t+dur+.02)}
+function nz(dur,vol,ft,f0,f1,q,t,dest){const c=AU.ctx;t=t||c.currentTime;const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;
+  f.type=ft;f.Q.value=q||1;f.frequency.setValueAtTime(f0,t);if(f1!==f0)f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f);f.connect(g);g.connect(dest||AU.se);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+const SFX={
+  beam:v=>{tone('sawtooth',1900,300,.2,.22*v);tone('square',950,220,.14,.08*v)},
+  gun:v=>{nz(.05,.35*v,'highpass',2500,2500);tone('square',240,110,.05,.1*v)},
+  missile:v=>{nz(.4,.28*v,'bandpass',700,2600,2);tone('sawtooth',160,320,.3,.06*v)},
+  heavy:v=>{tone('sawtooth',520,70,.7,.3*v);nz(.6,.3*v,'lowpass',2500,250);tone('sine',90,40,.6,.4*v)},
+  exp:v=>{nz(.6,.55*v,'lowpass',1400,90);tone('sine',130,40,.5,.5*v)},
+  boom:v=>{nz(1.1,.7*v,'lowpass',1800,60);tone('sine',110,30,1,.6*v);nz(.3,.3*v,'highpass',3000,800)},
+  pop:v=>tone('triangle',900,300,.06,.08*v),
+  hit:v=>{tone('square',650,180,.09,.22*v);nz(.12,.35*v,'bandpass',2200,900,1)},
+  swing:v=>nz(.2,.35*v,'bandpass',500,3200,3),
+  step:v=>nz(.16,.3*v,'bandpass',1600,380,1.5),
+  land:v=>{tone('sine',95,45,.14,.35*v);nz(.08,.15*v,'lowpass',600,200)},
+  overheat:v=>{tone('square',210,140,.35,.18*v);tone('square',214,141,.35,.12*v)},
+  alert:v=>{const t=AU.ctx.currentTime;tone('square',880,880,.07,.14*v,t);tone('square',880,880,.07,.14*v,t+.12)},
+  incoming:v=>tone('square',1400,1400,.05,.12*v),
+  beep:v=>tone('sine',880,880,.14,.25*v),
+  go:v=>{tone('sine',1320,1320,.45,.3*v);tone('triangle',660,660,.45,.2*v)},
+  awaken:v=>{const t=AU.ctx.currentTime;[57,61,64,69,73].forEach((n,i)=>tone('sawtooth',mf(n),mf(n),.6,.09*v,t+i*.05));nz(.8,.3*v,'bandpass',300,6000,2);tone('sine',60,200,.5,.3*v)},
+  select:v=>tone('triangle',660,990,.07,.15*v),
+  ok:v=>{const t=AU.ctx.currentTime;tone('triangle',784,784,.1,.18*v,t);tone('triangle',1175,1175,.18,.18*v,t+.08)},
+  blip:(v,f)=>tone('square',f,f,.035,.05*v),
+};
+function sfx(name,pos,arg){if(!AU.ctx||AU.ctx.state!=='running')return;const t=AU.ctx.currentTime;if(AU.last[name]&&t-AU.last[name]<.035)return;AU.last[name]=t;
+  let v=1;if(pos){const d=pos.distanceTo(cam.position);v=Math.max(.12,Math.min(1,1-(d-15)/140))}try{SFX[name](v,arg)}catch(e){}}
+function shotSfx(w,pos){sfx(w.len>=7||w.wid>=1.2?'heavy':w.trail?'missile':(w.shots>1||w.dmg<30)?'gun':'beam',pos)}
+function chatter(len,pi){if(!AU.ctx)return;const base=[520,300,420,760,380,600][pi]||500;for(let i=0;i<Math.min(len,16);i++)setTimeout(()=>sfx('blip',null,base*(.9+Math.random()*.25)),i*55)}
+
+// ---- BGM（オリジナル曲。16分音符単位のシーケンサー） ----
+const SONGS={
+  lobby:{bpm:96,prog:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]},
+  battle:{bpm:146,prog:[[50,53,57],[46,50,53],[48,52,55],[45,49,52]],
+    mel:[74,-1,77,-1,81,-1,79,77,76,-1,74,-1,76,77,79,-1,77,-1,74,-1,70,-1,72,74,76,-1,73,-1,69,-1,-1,-1]},
+  pinch:{bpm:158,prog:[[52,55,59],[48,52,55],[50,53,57],[47,51,54]],
+    mel:[76,79,83,-1,81,79,78,-1,76,-1,79,-1,81,83,84,-1,83,-1,79,76,74,-1,76,79,78,-1,75,-1,71,-1,74,75]},
+};
+function kick(t){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.14);
+  g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(AU.bgm);o.start(t);o.stop(t+.2)}
+function seqTick(){const c=AU.ctx;if(!c||c.state!=='running')return;
+  if(AU.want!==AU.song&&AU.step%16===0){AU.song=AU.want;AU.step=0}
+  const S=SONGS[AU.song];if(!S){AU.next=c.currentTime+.05;return}
+  const sp=60/S.bpm/4;
+  while(AU.next<c.currentTime+.12){const t=AU.next,st=AU.step,bar=(st>>4)%4,k=st%16,ch=S.prog[bar],B=AU.bgm;
+    if(AU.song==='lobby'){
+      if(k===0)ch.forEach(n=>tone('triangle',mf(n),mf(n),sp*15,.05,t,B));
+      if(k%2===0){const n=ch[(k/2)%3]+(k>=8?12:0)+12;tone('sine',mf(n),mf(n),sp*1.8,.06,t,B)}
+      if(k%4===2)nz(.03,.04,'highpass',8000,8000,1,t,B);
+      if(k===0||k===8)tone('sine',mf(ch[0]-24),mf(ch[0]-24),sp*7,.12,t,B);
+    }else{
+      const pin=AU.song==='pinch';
+      if(k%8===0||(pin&&k===10)||(!pin&&bar%2&&k===14))kick(t);
+      if(k===4||k===12){nz(.14,.22,'bandpass',1900,1200,.8,t,B);tone('triangle',220,160,.08,.1,t,B)}
+      if(k%2===0||pin)nz(.025,pin?.06:.05,'highpass',7500,7500,1,t,B);
+      if(k%2===0){const n=ch[0]-24+((k%8===6)?12:0);tone('sawtooth',mf(n),mf(n),sp*1.7,.09,t,B)}
+      {const n=ch[k%3]+12;tone('square',mf(n),mf(n),sp*.8,.022,t,B)}
+      const m=S.mel[(st%32)];if(m>0){tone('square',mf(m),mf(m),sp*1.8,.05,t,B);tone('sawtooth',mf(m)*1.005,mf(m)*1.005,sp*1.8,.025,t,B)}
+      if(k===0&&bar===0)nz(.8,.06,'highpass',5000,9000,1,t,B);
+    }
+    AU.step++;AU.next+=sp}}
+function jingle(win){if(!AU.ctx)return;const t=AU.ctx.currentTime+.05,B=AU.bgm;
+  const seq=win?[[67,0],[72,.15],[76,.3],[79,.45],[84,.6]]:[[69,0],[65,.25],[62,.5],[57,.8]];
+  seq.forEach(([n,dt])=>{tone('square',mf(n),mf(n),win?.5:.7,.08,t+dt,B);tone('triangle',mf(n-12),mf(n-12),.6,.08,t+dt,B)})}
+
+// ================= 通信ウィンドウ・覚醒カットイン・撃墜ログ =================
+let voiceOn=true,commT=0,bannerTxt='',bannerUntil=0;
+const pick=a=>a[Math.random()*a.length|0];
+let JV=[];function loadVoices(){try{JV=speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang))}catch(e){}}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+const FEM=[3,5];// 女性パイロット
+function voiceFor(pi){if(!JV.length)return null;const f=FEM.includes(pi);
+  const re=f?/kyoko|haruka|nanami|ayumi|sayaka|mizuki|o-ren|female|女性/i:/otoya|ichiro|keita|hattori|daichi|naoki|male|男性/i;
+  const cand=JV.filter(v=>re.test(v.name));const pool=cand.length?cand:JV;return pool[pi%pool.length]}
+function speak(text,pi,urgent){if(!voiceOn||!window.speechSynthesis)return;try{if(urgent||speechSynthesis.pending)speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/[…]/g,'、'));u.lang='ja-JP';const v=voiceFor(pi);if(v)u.voice=v;u.pitch=PILOTS[pi].pitch;u.rate=PILOTS[pi].rate;u.volume=Math.max(.2,AU.seVol);speechSynthesis.speak(u)}catch(e){}}
+// セリフは順番待ちにして、1つずつ最後まで表示・読み上げする
+const commQ=[];let holdUntil=0;
+function say(m,key){if(!m||!PILOTS[m.type].lines[key])return;const line=pick(PILOTS[m.type].lines[key]);
+  if(commQ.some(q=>q.m===m&&q.key===key))return;commQ.push({m,key,line,team:m.team});while(commQ.length>3)commQ.shift()}
+function commTick(t){if(t<holdUntil)return;if(commT&&t<commT)return;
+  if(!commQ.length){if(commT){$('#comm').classList.remove('on');commT=0}return}
+  const q=commQ.shift(),m=q.m,p=PILOTS[m.type],c=$('#comm'),my=me();chatter(q.line.length,m.type);
+  c.querySelector('.pt').innerHTML=portrait(m.type);c.querySelector('b').textContent=p.name+(m.bot?'':'（'+m.name+'）')+(my&&m.team!==my.team?' ─ 敵':'');
+  c.querySelector('p').textContent='「'+q.line+'」';c.style.borderLeftColor=hexc(TEAMC[q.team]);c.classList.add('on');
+  commT=t+Math.max(1.8,q.line.length*.16/p.rate+.6);speak(q.line,m.type)}
+function cutin(m){const c=$('#cut'),p=PILOTS[m.type],my=me(),ally=my&&m.team===my.team,line=pick(p.lines.awaken);
+  c.querySelector('.bd').style.background=`linear-gradient(90deg,${hexc(TEAMC[m.team])},#0b1726 75%)`;
+  c.querySelector('.pf').innerHTML=portrait(m.type);c.querySelector('h3').textContent=ally?'AWAKENING!':'ENEMY AWAKENING';
+  c.querySelector('p').textContent='「'+line+'」';c.querySelector('small').textContent=p.name+' / '+MECHS[m.type].name;
+  c.classList.remove('go');void c.offsetWidth;c.classList.add('go');clearTimeout(cutin.t);cutin.t=setTimeout(()=>c.classList.remove('go'),1750);
+  sfx('awaken');speak(line,m.type,true);chatter(line.length,m.type);holdUntil=now()+1.8}
+const feedL=[];
+function feed(k,v){feedL.push({h:`<span style="color:${hexc(TEAMC[k?k.team:1-v.team])}">${esc(k?k.name:'—')}</span> ▶ <span style="color:${hexc(TEAMC[v.team])}">${esc(v.name)}</span>`,t:now()+4});drawFeed()}
+function drawFeed(){const t=now();while(feedL.length&&(feedL[0].t<t||feedL.length>4))feedL.shift();$('#feed').innerHTML=feedL.map(f=>'<div>'+f.h+'</div>').join('')}
+function banner(t,sec){bannerTxt=t;bannerUntil=now()+sec}
+
+// ================= 機体セレクト =================
+const pv={r:null,scene:null,cam:null,model:null,type:-1};
+let selType=0,selDone=null;
+const maxOf=f=>Math.max(...MECHS.map(f));
+const fireP=d=>d.w.reduce((a,w)=>a+w.dmg*w.shots*w.pel*Math.min(w.max,6)/Math.max(1,w.rl),0);
+const meleeP=d=>d.melee.hits.reduce((a,h)=>a+h.dmg,0);
+function openSelect(cb){selDone=cb;selType=myType;$('#sel').style.display='block';
+  if(!pv.r){const cv=$('#pvc');pv.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});pv.r.setPixelRatio(Math.min(devicePixelRatio,TOUCH?1.5:2));
+    pv.scene=new THREE.Scene();pv.scene.add(new THREE.HemisphereLight(0xdfeeff,0x223344,.9));const l=new THREE.DirectionalLight(0xffffff,.8);l.position.set(5,8,6);pv.scene.add(l);
+    pv.cam=new THREE.PerspectiveCamera(35,1,.1,100);pv.cam.position.set(0,2.6,9.5);pv.cam.lookAt(0,1.7,0)}
+  $('#cards').innerHTML=MECHS.map((d,i)=>`<div class="cd" data-i="${i}" role="button" tabindex="0"><i>${d.cost}</i><div class="pt">${portrait(i)}</div><b>${esc(d.name)}</b></div>`).join('');
+  $('#cards').querySelectorAll('.cd').forEach(c=>c.onclick=()=>pickSel(+c.dataset.i));pickSel(selType)}
+function pickSel(i){if(i!==selType)sfx('select');selType=i;const d=MECHS[i],p=PILOTS[i];
+  $('#cards').querySelectorAll('.cd').forEach(c=>c.classList.toggle('on',+c.dataset.i===i));
+  const st=[['耐久',d.hp/maxOf(x=>x.hp)],['機動',d.dash/maxOf(x=>x.dash)],['射撃',fireP(d)/maxOf(fireP)],['格闘',meleeP(d)/maxOf(meleeP)],['ロック距離',d.lock/maxOf(x=>x.lock)]];
+  $('#pvInfo .pt').innerHTML=portrait(i);
+  $('#pvInfo .tx').innerHTML=`<span class="cost">COST ${d.cost}</span><h3>${esc(d.name)}</h3><div>${esc(p.name)} — ${esc(p.title)}</div>
+    <div class="st">${st.map(([n,v])=>`<span>${n}</span><div class="bar"><i style="width:${Math.round(v*100)}%;background:var(--hot)"></i></div>`).join('')}</div>`;
+  $('#wlist').innerHTML=`${esc(d.desc)}<br>${['射撃','サブ','特射'].map((n,k)=>`<b>${n}</b> ${esc(d.w[k].name)}`).join('　')}　<b>格闘</b> ${esc(d.melee.name)}（${d.melee.hits.length}段）<br>HP ${d.hp}`}
+function closeSelect(ok){$('#sel').style.display='none';if(ok)sfx('ok');if(ok){myType=selType;try{localStorage.setItem('exa.mech',myType)}catch(e){}}const cb=selDone;selDone=null;if(ok&&cb)cb(selType)}
+$('#selOk').onclick=()=>closeSelect(true);$('#selBack').onclick=()=>closeSelect(false);
+addEventListener('keydown',e=>{if($('#sel').style.display!=='block')return;const n=MECHS.length;
+  if(e.code==='ArrowRight'||e.code==='KeyD')pickSel((selType+1)%n);if(e.code==='ArrowLeft'||e.code==='KeyA')pickSel((selType+n-1)%n);
+  if(e.code==='ArrowDown'||e.code==='KeyS')pickSel((selType+3)%n);if(e.code==='ArrowUp'||e.code==='KeyW')pickSel((selType+n-3)%n);
+  if(e.code==='Enter'||e.code==='KeyJ')closeSelect(true);if(e.code==='Escape')closeSelect(false)});
+function tickPreview(dt){if($('#sel').style.display!=='block')return;const cv=$('#pvc'),w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==Math.floor(w*pv.r.getPixelRatio())||cv.height!==Math.floor(h*pv.r.getPixelRatio())){pv.r.setSize(w,h,false);pv.cam.aspect=w/Math.max(1,h);pv.cam.updateProjectionMatrix()}
+  if(pv.type!==selType){if(pv.model)pv.scene.remove(pv.model.g);pv.model=buildModel(selType,TEAMC[0]);pv.model.thr.forEach(t=>t.visible=true);pv.scene.add(pv.model.g);pv.type=selType;pv.model.g.position.y=-.4}
+  pv.model.g.rotation.y+=dt*.8;pv.r.render(pv.scene,pv.cam)}
+
+// ================= タッチ操作 =================
+{const st=$('#stick'),kn=$('#knob'),ki=kn.firstChild;let pid=null,ox=0,oy=0;const R=55;
+  st.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;ox=e.clientX;oy=e.clientY;kn.style.left=ox+'px';kn.style.top=oy+'px';kn.style.display='block';T.on=true;T.x=T.y=0;try{st.setPointerCapture(pid)}catch(_){}e.preventDefault()});
+  st.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;let dx=e.clientX-ox,dy=e.clientY-oy;const l=Math.hypot(dx,dy);if(l>R){dx*=R/l;dy*=R/l}
+    ki.style.transform=`translate(${dx}px,${dy}px)`;T.x=dx/R;T.y=-dy/R});
+  const up=e=>{if(e.pointerId!==pid)return;pid=null;T.on=false;T.x=T.y=0;kn.style.display='none';ki.style.transform=''};
+  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  $('#tb').querySelectorAll('button').forEach(b=>{const k=b.dataset.b;
+    b.addEventListener('pointerdown',e=>{T.held[k]=true;T.pr[k]=true;b.classList.add('on');try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}try{b.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+    const off=()=>{T.held[k]=false;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('contextmenu',e=>e.preventDefault())})}
+addEventListener('touchstart',()=>{if(!document.body.classList.contains('touch'))document.body.classList.add('touch')},{passive:true,once:true});
+
+// ================= ロビーUI =================
+let lobbyKey='',lmsg='',alertMsg='';
+function setMyMech(t){const m=me();if(!m)return;myType=t;try{localStorage.setItem('exa.mech',myType)}catch(e){}
+  if(net.isHost){m.type=myType;m.hp=MECHS[myType].hp;resetLocal(m);sendWorld()}else sendHost({t:'cfg',id:m.id,type:myType})}
+function drawLobby(){const box=$('#lobby'),m=me();if(G.phase!=='lobby'||!m){box.style.display='none';lobbyKey='';return}
+  box.style.display='block';const key=JSON.stringify([...mechs.values()].map(o=>[o.id,o.team,o.type,o.name]))+lmsg+net.code+box.className;if(key===lobbyKey)return;lobbyKey=key;
+  const d=MECHS[m.type],H=net.isHost;
+  box.innerHTML=`<h2 style="display:flex;align-items:center;gap:8px"><span style="flex:1">${net.mode==='online'?'ルームコード <b>'+esc(net.code)+'</b>':'ロビー'}</span><button id="lmin" style="min-height:32px;padding:2px 10px;font-size:12px">${box.classList.contains('min')?'開く':'たたむ'}</button></h2>
+  ${[...mechs.values()].map(o=>`<div class="pl"><i style="background:#${TEAMC[o.team].toString(16)}"></i><span>${esc(o.name)}${o.bot?' [CPU]':''}${o===m?'（あなた）':''}</span><span>${esc(MECHS[o.type].name)} ${MECHS[o.type].cost}</span>${H&&o.bot?`<button data-bt="${o.id}">チーム</button>`:''}</div>`).join('')}
+  <div id="mechSel"><div class="pt" style="width:48px;height:58px;flex:none;overflow:hidden">${portrait(m.type)}</div><div style="text-align:left">${esc(d.name)}<br><small>${esc(PILOTS[m.type].name)} / COST ${d.cost}</small></div><button id="mp">機体選択</button></div>
+  <div id="mdesc">${esc(d.desc)}</div>
+  <div class="row"><button id="tsw">チーム変更（今: ${TEAMN[m.team]}）</button></div>
+  ${H?`<div class="row"><button id="ba">+CPU BLUE</button><button id="bb2">+CPU RED</button><button id="br">CPU削除</button></div>
+  <div class="row"><button id="go" style="background:#b8336a;border-color:#ff5ad9;font-weight:700">バトル開始</button></div>`:'<div>ホストの開始を待っています...（ロビー中は自由に試し撃ちできます）</div>'}
+  <div id="lmsg">${esc(lmsg)}</div>`;
+  $('#mp').onclick=()=>openSelect(setMyMech);$('#lmin').onclick=()=>{box.classList.toggle('min');lobbyKey=''};
+  $('#tsw').onclick=()=>{if(H){m.team=1-m.team;sendWorld()}else sendHost({t:'cfg',id:m.id,team:1-m.team})};
+  if(H){$('#ba').onclick=()=>addBot(0);$('#bb2').onclick=()=>addBot(1);
+    $('#br').onclick=()=>{for(const o of [...mechs.values()])if(o.bot)removeMech(o.id);sendWorld()};
+    $('#go').onclick=()=>{lmsg=startMatch()};
+    box.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{const o=getM(+b.dataset.bt);if(o){o.team=1-o.team;sendWorld()}})}}
+
+// ================= HUD =================
+const hexc=c=>'#'+c.toString(16).padStart(6,'0');
+const wpEl=$('#wp');wpEl.innerHTML=[0,1,2].map(k=>`<div class="w"><span id="wn${k}"></span><b id="wa${k}"></b></div><div class="bar"><i id="wr${k}" style="background:#ccc"></i></div>`).join('')+'<div class="w" style="margin-top:6px"><span id="wm"></span></div>';
+const v2=V();let lastInc=0,wasLocked=false,lastCount=0;
+function toScreen(p){v2.copy(p).project(cam);if(v2.z>1)return null;return[(v2.x+1)/2*innerWidth,(1-v2.y)/2*innerHeight]}
+function drawHUD(){const m=me();if(!m)return;const d=MECHS[m.type];
+  for(let i=0;i<2;i++){const team=i?1-m.team:m.team,el=i?$('#cB'):$('#cA');
+    el.innerHTML=`${i?'ENEMY':'ALLY'} ${TEAMN[team]} ${G.cost[team]}/${CFG.teamCost}<div class="bar"><i style="width:${G.cost[team]/CFG.teamCost*100}%;background:${hexc(TEAMC[team])}"></i></div>`}
+  $('#mname').textContent=d.name+' / '+PILOTS[m.type].name;
+  const al2=[...mechs.values()].find(o=>o!==m&&o.team===m.team);$('#ally').textContent=al2?`相方 ${al2.name}（${MECHS[al2.type].name}）HP ${al2.dead?'---':al2.hp}`:'';const hf=m.hp/d.hp,hp=$('#hp');hp.textContent=m.dead?'---':m.hp;hp.style.color=hf>.5?'#fff':hf>.25?'#ffcc4d':'#ff4d4d';
+  const ready=m.gauge>=CFG.awMin;$('#awl').textContent=m.awake?'AWAKENED!':ready?'AWAKEN READY [O]':'AWAKEN';
+  const ab=$('#awb');ab.style.width=(m.awake?100:m.gauge)+'%';ab.style.background=m.awake||ready?'#ffd23f':'#8c8c4d';
+  $('#bl').textContent=m.oh?'OVERHEAT':'BOOST';const bb=$('#bb');bb.style.width=m.boost/d.boostMax*100+'%';bb.style.background=m.oh?'#ff4033':'#4dd9ff';
+  const keys=TOUCH?['射撃','射+格','射+跳']:['J','J+K / U','J+L / I'];for(let k=0;k<3;k++){const w=d.w[k],a=Math.floor(m.ammo[k]);$('#wn'+k).textContent=`[${keys[k]}] ${w.name}`;const wa=$('#wa'+k);wa.textContent=a;wa.style.color=a?'#fff':'#ff4d4d';
+    $('#wr'+k).style.width=(a>=w.max?1:w.rlEmpty?(a>=1?1:m.rlt[k]/w.rl):m.ammo[k]%1)*100+'%'}
+  $('#wm').textContent=TOUCH?`格闘 ${d.melee.name} / 格+跳 ${d.sm.name}`:`[K] ${d.melee.name}  [K+L / H] ${d.sm.name}`;
+  // レティクル
+  const t=getM(m.tgt),ret=$('#ret');const sp=t&&!t.dead&&!m.dead?toScreen(aim(t)):null;
+  if(sp){const dist=t.pos.distanceTo(m.pos),red=dist<=d.lock,c=red?'#ff2626':'#33ff4d';ret.style.display='block';ret.style.left=sp[0]+'px';ret.style.top=sp[1]+'px';ret.style.borderColor=c;
+    const s=ret.firstChild;s.textContent=Math.round(dist)+'m';s.style.color=c}else ret.style.display='none';
+  // 名前タグ
+  for(const o of mechs.values()){const el=o.tag;const p=o!==m&&!o.dead?toScreen(V(o.pos.x,o.pos.y+4.3*MECHS[o.type].scale,o.pos.z)):null;
+    if(!p){el.style.display='none';continue}el.style.display='block';el.style.left=p[0]+'px';el.style.top=p[1]+'px';
+    el.firstChild.textContent=o.name;el.style.color=hexc(TEAMC[o.team]);const bi=el.querySelector('i');bi.style.width=o.hp/MECHS[o.type].hp*100+'%';bi.style.background=hexc(TEAMC[o.team])}
+  // 警告
+  let locked=false;for(const o of mechs.values())if(isEnemy(o,m)&&!o.dead&&o.tgt===m.id&&o.pos.distanceTo(m.pos)<=MECHS[o.type].lock)locked=true;
+  const t0=now();const inc=projs.some(p=>p.tg===m.id&&p.hom&&p.pos.distanceTo(m.pos)<35),al=$('#alert');
+  if(inc&&t0-lastInc>.28){lastInc=t0;sfx('incoming')}if(locked&&!m.dead&&!wasLocked)sfx('alert');wasLocked=locked&&!m.dead;
+  if(alertMsg){al.textContent=alertMsg;al.style.color='#ffd23f'}
+  else if(inc){al.textContent=(performance.now()/160|0)%2?'!! INCOMING !!':'';al.style.color='#ff5ad9'}
+  else if(locked&&!m.dead){al.textContent='ALERT';al.style.color='#ffd23f'}else al.textContent=m.inv&&!m.dead?'INVULNERABLE':'';
+  // 中央表示
+  const big=$('#big');
+  if(bannerUntil>now())big.innerHTML=`<span style="color:#ff4d4d">${bannerTxt}</span>`;
+  else if(G.phase==='countdown'){const c=Math.max(1,Math.ceil(G.remain));if(c!==lastCount){lastCount=c;sfx('beep')}big.innerHTML='READY '+c}
+  else if(G.phase==='battle'&&goUntil>now())big.innerHTML='GO!';
+  else if(G.phase==='result'){const w=G.winner===m.team;big.innerHTML=`<span style="color:${w?'#ffd23f':'#9aa'}">${w?'WIN':'LOSE'}</span><small>${Math.max(0,Math.ceil(G.remain))} 秒後にロビーへ</small>`}
+  else if(m.dead)big.innerHTML='<small>DESTROYED — 再出撃待ち...</small>';else big.innerHTML=''}
+
+// ================= カメラ =================
+let cf=V(0,0,1),look=V();
+function camTick(dt){const m=me();
+  if(!m){const t=now()*.08;cam.position.lerp(V(Math.sin(t)*75,38,Math.cos(t)*75),1-Math.exp(-2*dt));cam.lookAt(0,0,0);return}
+  const d=MECHS[m.type],pv=V(m.pos.x,m.pos.y+2.6*d.scale,m.pos.z),t=getM(m.tgt);
+  let f=t&&!t.dead?t.pos.clone().sub(m.pos):fwd(m.yaw);f.y=0;if(f.lengthSq()<.01)f=cf.clone();f.normalize();
+  cf.lerp(f,1-Math.exp(-6*dt)).normalize();
+  const want=pv.clone().addScaledVector(cf,-9);want.y+=3.2;
+  // 壁めり込み防止
+  const dir=want.clone().sub(pv),len=dir.length();dir.normalize();let ok=len;
+  for(let s=.5;s<=len;s+=.5)if(inBox(pv.clone().addScaledVector(dir,s),.3)){ok=s-.5;break}
+  want.copy(pv).addScaledVector(dir,Math.max(1.5,ok));
+  cam.position.lerp(want,1-Math.exp(-10*dt));
+  const lk=t&&!t.dead?pv.clone().addScaledVector(cf,6).lerp(aim(t),.45):pv.clone().addScaledVector(cf,12);
+  look.lerp(lk,1-Math.exp(-8*dt));cam.lookAt(look)}
+
+// ================= メインループ =================
+let last=now(),netT=0,goUntil=0,lastPhase='';
+function frame(){requestAnimationFrame(frame);const t=now(),dt=Math.min(.05,t-last);last=t;
+  const ctl=G.phase==='lobby'||G.phase==='battle';
+  if(G.phase!==lastPhase){const my0=me();if(G.phase==='battle'){goUntil=t+1;say(my0,'start');const pt=my0&&[...mechs.values()].find(o=>o!==my0&&o.team===my0.team);if(pt)say(pt,'start');sfx('go')}if(G.phase==='countdown')lastCount=0;if(G.phase==='result'&&my0){say(my0,G.winner===my0.team?'win':'lose');jingle(G.winner===my0.team)}lastPhase=G.phase}
+  {const mm=me();if(mm&&G.phase==='battle'&&!mm.dead&&!mm.lowSaid&&mm.hp/MECHS[mm.type].hp<.3){mm.lowSaid=true;say(mm,'lowhp')}}
+  commTick(t);
+  if(feedL.length&&feedL[0].t<t)drawFeed();
+  tickPreview(dt);
+  {const mm=me();AU.want=G.phase==='battle'?(mm&&G.cost[mm.team]<=MECHS[mm.type].cost?'pinch':'battle'):(G.phase==='countdown'||G.phase==='result')?null:'lobby';
+   if(AU.boostG){const on=mm&&mm.boosting&&!mm.dead;AU.boostG.gain.setTargetAtTime(on?.16:0,AU.ctx.currentTime,.04)}}
+  const my=me();if(my)my.own=true;
+  for(const m of mechs.values()){
+    if(m.own){const inp=!ctl?readInputNull():m.bot?botInput(m,dt):readInput();tickOwned(m,inp,dt)}
+    else{m.pos.lerp(m.netPos,1-Math.exp(-15*dt));m.yaw+=angDiff(m.yaw,m.netYaw)*(1-Math.exp(-15*dt))}
+    if(m.vType!==m.type||m.vTeam!==m.team)buildMech(m);
+    m.g.visible=!m.dead;m.g.position.copy(m.pos);m.g.rotation.y=m.yaw;
+    m.downBlend+=((m.downPose?1:0)-m.downBlend)*Math.min(1,dt*6);m.tilt.rotation.x=-1.4*m.downBlend;
+    m.body.visible=!(m.inv&&!m.downPose&&(t*10|0)%2);
+    for(const th of m.thr){th.visible=m.boosting;th.scale.z=.45*(.85+Math.random()*.4)}
+    m.halo.visible=m.awake;if(m.awake)m.halo.rotation.y+=dt*6}
+  if(!ctl)readInput();
+  tickProjs(dt);tickFx(dt);
+  if(net.isHost)hostTick(dt);else G.remain-=dt;
+  netT+=dt;if(netT>.05){netT=0;
+    if(net.isHost)sendWorld();
+    else if(my&&net.conn&&net.conn.open)net.conn.send({t:'st',id:my.id,p:[+my.pos.x.toFixed(2),+my.pos.y.toFixed(2),+my.pos.z.toFixed(2)],y:+my.yaw.toFixed(3),b:my.boosting?1:0,d:my.downPose?1:0,sq:my.stepSeq,tg:my.tgt})}
+  camTick(dt);drawLobby();drawHUD();renderer.render(scene,cam);
+  for(const k in KP)KP[k]=false;for(const k in T.pr)T.pr[k]=false}
+const readInputNull=()=>({move:V(),stepDir:null});
+{const b=$('#bgmV'),e=$('#seV'),mu=$('#mute');b.value=AU.bgmVol;e.value=AU.seVol;
+ b.oninput=()=>{AU.bgmVol=+b.value;auApply();auSave()};e.oninput=()=>{AU.seVol=+e.value;auApply();auSave();auInit();sfx('select')};
+ const ml=()=>mu.textContent=AU.muted?'音 OFF':'音 ON';ml();mu.onclick=()=>{AU.muted=!AU.muted;auInit();auApply();auSave();ml()}}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
