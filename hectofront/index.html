@@ -554,11 +554,11 @@ const TY={
 const SIGHT={A:420,H:450,P:450,M:380,S:620,L:600,C:600,N:400},RADAR=480,BRADAR=520;
 const SQN='ABCDE',TORD='AHSLPM',BASEC={A:30,H:40,P:35,M:45,S:40,L:40},UPT={A:'A',H:'H',P:'P',M:'M',S:'S',L:'S'},BUDGET=2000,MAXU=50,MAXSQ=50;
 const WPN={
-  A:[{wn:'マシンガン',wd:'標準の連射火器',c:0},{wn:'ショットガン',wd:'射程は短いが5発を同時に撃つ',p:800,ammo:30,rng:180,rof:1,dmg:6,pel:5,spr:.4},{wn:'バズーカ',wd:'爆風で巻き込み、拠点に強い',p:1500,ammo:10,rng:300,keep:200,rof:2.4,dmg:26,sp:45,bm:2.5,ps:480,spr:.05}],
+  A:[{wn:'マシンガン',wd:'標準の連射火器',c:0},{wn:'ショットガン',wd:'射程は短いが5発を同時に撃つ',p:800,ammo:30,rng:180,rof:1,dmg:6,pel:5,spr:.4},{wn:'バズーカ',wd:'爆風で巻き込み、拠点に強い',p:1500,ammo:10,rng:300,keep:200,rof:2.4,dmg:26,sp:45,bm:2.5,ps:480,spr:.05},{wn:'実体剣',wd:'大きな実体剣で斬り込む白兵戦装備。格闘の威力が約3.3倍になり、届く間合いも広い。射撃は護身用の小口径だけ。持てるのは腕力のあるガルドン系だけで、ほかの機体はマシンガンになる',p:1200,sw:1,dmg:4,ammo:60,rng:200}],
   H:[{wn:'連射砲＋ロケット',wd:'連射砲に加え約5秒ごとにロケット2発',c:0,rk:5,ammo2:8},{wn:'ガトリング',wd:'射程は少し短いが弾幕が厚い。ロケットなし',p:1200,ammo:420,rof:.12,dmg:6.2,rng:360,keep:300,spr:.15},{wn:'ロケットランチャー',wd:'連射砲は遅いがロケットを約2.5秒ごとに撃つ',p:1200,rof:.6,rk:2.5,ammo:110,ammo2:16},{wn:'ミサイルランチャー',wd:'狙った敵へ少し誘導するミサイルを約2秒ごとに撃つ。何かに当たると爆発する。連射砲とロケットは持たない。持てる機体はバスティオ、ストライダ、テンペスタだけで、ほかの機体は連射砲＋ロケットになる',p:1600,ammo:16,rng:460,keep:380,rof:2.1,dmg:30,sp:42,bm:2,ps:430,spr:.04,hm:1}],
   P:[{wn:'修理装置',wd:'近くの味方を修理する。レーダー480。弾薬パック3個',c:0,heal:24,radar:480,packs:3},{wn:'広域レーダー',wd:'探知と射程強化の範囲が720に広がる。修理なし。弾薬パック2個',p:1000,radar:720,packs:2},{wn:'補給装置',wd:'弾薬パックを10個持ち、弾の減った味方に渡す。周囲の味方の射撃間隔も短くする。修理なし',p:1200,radar:480,supply:300,packs:10},{wn:'リペアポッド',wd:'設置型のポッドを2基持つ。ポッドは約40秒のあいだ周囲190の味方を修理し、弾も回復する。敵から優先して狙われる。哨戒系（リレイア）は持てない',p:1400,radar:480,pods:2}],
   M:[{wn:'迫撃砲',wd:'射程950。近距離260以内は撃てない',c:0},{wn:'長距離砲',wd:'射程1250で威力も高いが装填が遅い。420以内は撃てない',p:1800,ammo:8,rng:1250,keep:1050,min:420,dmg:80,sp:95,rof:8}],
-  S:[{wn:'単発型ライフル',wd:'高威力の一撃。動く敵には外しやすい',c:0},{wn:'照射型ビーム',wd:'低威力のビームを当て続ける。射程は少し短い',c:0,beam:1,rng:560,keep:500,rof:.15,dmg:4.5,ps:0,bm:.5,spr:0,ammo:300}],
+  S:[{wn:'単発型ライフル',wd:'高威力の一撃。動く敵には外しやすい',c:0},{wn:'照射型ビーム',wd:'低威力のビームを当て続ける。射程は少し短い',c:0,beam:1,rng:560,keep:500,rof:.15,dmg:4.5,ps:0,bm:.5,spr:0,ammo:300},{wn:'ライフル＋ピストル',wd:'単発型ライフルに加えて連射できるピストルを持つ。230以内に近づかれるとピストルで応戦する。ライフルの弾は少し減る',p:900,ammo:11,pis:1}],
   L:[{wn:'照射型ビーム',wd:'低威力のビームを当て続ける',c:0}]};/* L is the in-battle form of a sniper carrying the beam; loadouts only use S */
 function defLd(){const sq=[];for(let s=0;s<5;s++)sq.push({A:[4,0],H:[2,0],P:[1,0],M:[1,0],S:[2,s&1],L:[0,0]});return normLd({sq,up:{A:[0,0],H:[0,0],P:[0,0],M:[0,0],S:[0,0]},cmd:[0,0],pos:[1,1,0,2,2]})}
 /* pos[q] = own base (0 本部, 1 北拠点, 2 南拠点) squad q starts at; squads sharing a base line up side by side */
@@ -649,8 +649,10 @@ const rspOf=c=>Math.round((6+c/20)*10)/10;
 FR.H[0].ml=1;FR.H[2].ml=1;FR.H[7].ml=1;FR.H[3].fx='mp';FR.H[5].fx='mp';FR.H[4].fx='hc';
 FR.P[1].ln='scout';FR.P[4].ln='scout';FR.P[1].wok=[1];FR.P[4].wok=[1];FR.P[2].ln='rep';FR.P[5].ln='rep';FR.P[2].wok=[0,2,3];FR.P[5].wok=[0,2,3];
 const FXN={mp:'ミサイルポッド',hc:'ヘリオスカノン'},HC={chg:2.6,dur:2,cd:5,rng:480,w:22,dps:75,bdps:95,chgC:1.8,durC:2.2,rngC:640,wC:28,dpsC:170,bdpsC:260},POD={hp:170,life:40,r:190,heal:11,am:9},HMT=1.15;/* HMT: how fast a missile can turn, rad/s */
-function frW(t,f,w){const fr=FR[t]&&FR[t][f|0];if(!fr)return w;if(t==='H'&&w===3&&!fr.ml)return 0;if(fr.wok&&fr.wok.indexOf(w)<0)return fr.wok[0];return w}
-{const D=(t,f,x)=>{FR[t][f].fd+=x};
+function frW(t,f,w){const fr=FR[t]&&FR[t][f|0];if(!fr)return w;if(t==='A'&&w===3&&!fr.sw)return 0;if(t==='H'&&w===3&&!fr.ml)return 0;if(fr.wok&&fr.wok.indexOf(w)<0)return fr.wok[0];return w}
+/* sw: strong enough to swing the solid sword. bar: carries a barrier generator (nothing gets through for 4 s once armour drops below 60%; 32 s to recharge). fsh: a fixed shield that covers the whole machine. */
+FR.A[1].sw=1;FR.A[5].sw=1;FR.P[5].bar=1;FR.M[4].bar=1;FR.H[1].fsh=150;FR.M[1].fsh=170;const BAR={t:4,cd:32,at:.6};
+{const D=(t,f,x)=>{FR[t][f].fd+=x};D('A',1,'。実体剣を持てる');D('A',5,'。実体剣を持てる');D('P',5,'。バリア発生器を固定装備し、装甲が6割を切ると4秒間すべての攻撃を防ぐ（再使用まで32秒）');D('M',4,'。バリア発生器を固定装備し、装甲が6割を切ると4秒間すべての攻撃を防ぐ（再使用まで32秒）');D('H',1,'。全身を覆う大型シールドを固定装備し、どの方向からの攻撃も盾が6割受け止める');D('M',1,'。全身を覆う大型シールドを固定装備し、どの方向からの攻撃も盾が6割受け止める');
 D('H',0,'。ミサイルランチャーを持てる');D('H',2,'。ミサイルランチャーを持てる');D('H',7,'。ミサイルランチャーを持てる');
 D('H',3,'。両肩にミサイルポッドを固定装備し、約4.5秒ごとに誘導ミサイル4発を撃つ（固定装備は外せず、ロケットの代わりになる）');D('H',5,'。背中にミサイルポッドを固定装備し、約4.5秒ごとに誘導ミサイル4発を撃つ（固定装備は外せず、ロケットの代わりになる）');
 D('H',6,'。両肩にミサイルポッドを固定装備する（外せない）。保有は1機まで');D('H',4,'。大口径の照射ビーム砲「ヘリオスカノン」を固定装備。チャージに約2.6秒かかるが、照射中の2秒間は射線上の敵すべてにダメージを与え続ける（固定装備は外せず、ロケットの代わりになる）');
@@ -659,8 +661,8 @@ D('P',2,'。修理の系統で、修理装置・補給装置・リペアポッ�
 function fuseDef(t,a,b){const A=FR[t][a],B=FR[t][b];if(!A||!B||A.fz||B.fz||a===b)return null;const m=k=>Math.round(((A[k]+B[k])/2*1.05+Math.abs(A[k]-B[k])*.15)*100)/100,h=x=>Math.ceil(x.length/2);
   return{fn:A.fn.slice(0,h(A.fn))+B.fn.slice(B.fn.length-h(B.fn)),fd:A.fn+'と'+B.fn+'の合成機。両方の長所を受け継ぎ、平均より少し高い性能を持つ。外見は'+A.fn+'を受け継ぐ',hp:m('hp'),spd:m('spd'),um:m('um'),rng:m('rng'),si:m('si'),p:Math.round((A.p+B.p)*.7),sc:(A.sc+B.sc)/2,mdl:A.mdl|0,vis:a,sh:Math.max(SHM[STY[t][a]|0],SHM[STY[t][b]|0]),fz:1}}
 FR.L=FR.S;
-function applyFrame(T,t,v,fz){let f=(FR[t]&&FR[t][v|0])||null;if(!f)return T;if(f.fz){const z=fz&&fz[t==='L'?'S':t];f=(z&&fuseDef(t,z[0],z[1]))||f}T.cost=f.cost|0;T.rsp=rspOf(f.cost|0);T.fv=f.vis!==undefined?f.vis:v|0;T.tf=f.tf|0;if(T.shieldHp)T.shieldHp=Math.round(T.shieldHp*(f.sh!==undefined?f.sh:STY[t]?SHM[STY[t][T.fv]|0]:1));T.mdl=f.mdl|0;T.fn=f.fn;T.sc=f.sc;T.hp=Math.round(T.hp*f.hp);T.spd*=f.spd;if(T.bspd)T.bspd*=f.spd;T.rng*=f.rng;if(T.keep)T.keep*=f.rng;if(T.min)T.min*=1;if(T.sight)T.sight*=f.si;if(T.radar)T.radar*=f.si;T.fsi=f.si;T.fum=f.um;return T}
-function mkT(ld,t,w,v){w=frW(t,v,w);const T=applyFrame(Object.assign({},TY[t],WPN[t][w]),t,v,ld&&ld.fz),u=ld.up[UPT[t]],fx=FR[t][v|0]&&FR[t][v|0].fx;if(fx){T.fx=fx;T.rk=0;if(fx==='mp'){T.mp=4.5;T.ammo2=6}else{T.hc=1;T.ammo2=5}}T.um=(1+.05*u[1])*(T.fum||1);T.hp=Math.round(T.hp*(1+u[0]/15));T.dmg=T.dmg*T.um;if(T.heal)T.heal*=T.um;return T}/* upgrade points run 0..9: +6.7% armour and +5% firepower each */
+function applyFrame(T,t,v,fz){let f=(FR[t]&&FR[t][v|0])||null;if(!f)return T;if(f.fz){const z=fz&&fz[t==='L'?'S':t];f=(z&&fuseDef(t,z[0],z[1]))||f}T.cost=f.cost|0;T.rsp=rspOf(f.cost|0);T.fv=f.vis!==undefined?f.vis:v|0;T.tf=f.tf|0;if(T.shieldHp)T.shieldHp=Math.round(T.shieldHp*(f.sh!==undefined?f.sh:STY[t]?SHM[STY[t][T.fv]|0]:1));T.mdl=f.mdl|0;T.fn=f.fn;T.sc=f.sc;T.hp=Math.round(T.hp*f.hp);T.spd*=f.spd;if(T.bspd)T.bspd*=f.spd;T.rng*=f.rng;if(T.keep)T.keep*=f.rng;if(T.min)T.min*=1;if(T.sight)T.sight*=f.si;if(T.radar)T.radar*=f.si;T.fsi=f.si;T.fum=f.um;T.bar=f.bar|0;if(f.fsh){T.shieldHp=f.fsh;T.fsh=1}return T}
+function mkT(ld,t,w,v){w=frW(t,v,w);const T=applyFrame(Object.assign({},TY[t],WPN[t][w]),t,v,ld&&ld.fz),u=ld.up[UPT[t]],fx=FR[t][v|0]&&FR[t][v|0].fx;if(T.sw)T.spd*=1.08;if(fx){T.fx=fx;T.rk=0;if(fx==='mp'){T.mp=4.5;T.ammo2=6}else{T.hc=1;T.ammo2=5}}T.um=(1+.05*u[1])*(T.fum||1);T.hp=Math.round(T.hp*(1+u[0]/15));T.dmg=T.dmg*T.um;if(T.heal)T.heal*=T.um;return T}/* upgrade points run 0..9: +6.7% armour and +5% firepower each */
 const COST={dep:0,art:150,ship:250,nuke:800,ace:250};const CMD_CD=45;/* the commander mech is free to field; losing it starts this many seconds of cooldown */const ACE_CD=45;/* seconds before another ace can be called after one is lost */
 /* supply ship: called in for CP; squads respawn from it and ammo refills near it until it is destroyed */
 const SHIP={hp:2500,r:55,sup:210,arr:6,cd:40,aa:230};
@@ -749,7 +751,7 @@ const WTY={A:['マシンガン','ショットガン','バズーカ','サブマ�
 const wName=(q,i,sec)=>sec?(CW[q][i].w2||CK[q].w2):CW[q][i].wn;
 function wAllow(k,f,q,i,sec){if(!CW[q]||!CW[q][i])return false;{const fr0=FR[k]&&FR[k][f|0],n0=wName(q,i,sec);if(n0==='ミサイルランチャー')return k==='H'&&!!(fr0&&fr0.ml);if(sec&&k==='P'&&fr0&&fr0.ln==='scout')return q==='P'&&i===2;if(n0==='リペアポッド')return k==='P';if(sec&&k==='P'&&fr0&&fr0.ln==='rep'&&n0==='修理パルス（広域レーダー）')return false}if(q===k&&i===0)return true;const nm=wName(q,i,sec);if(nm===wName(k,0,sec))return true;if(q!==k&&WTY[k].indexOf(nm)<0)return false;const fr=FR[k]&&FR[k][f|0],mk=fr&&fr.fz?0:(STY[k][f|0]|0);return WBAN[mk].indexOf(nm)<0}
 function wDec(k,w){w|=0;if(w>=1000){const p=WPL[(w-1000)&15],q=WPL[(w-1000)>>4];if(p&&q&&wOk(k,p[0],q[0]))return[p[0],p[1],q[0],q[1]];w=0}if(!CW[k][w])w=0;return[k,w,k,w]}
-function rearmFull(u){u.hc=0;u.hb=0;u.pods=u.T.pods||0;u.fl=0;u.am=u.T.ammo||0;u.am2=u.T.ammo2||0;u.shd=u.T.shieldHp||0;u.packs=u.T.packs||0;u.rearm=false}
+function rearmFull(u){u.bar=0;u.barCd=0;u.hc=0;u.hb=0;u.pods=u.T.pods||0;u.fl=0;u.am=u.T.ammo||0;u.am2=u.T.ammo2||0;u.shd=u.T.shieldHp||0;u.packs=u.T.packs||0;u.rearm=false}
 function cmdT(k,ld,w,v){k=CK[k]?k:'H';const d=wDec(k,w);if(!wAllow(k,v,d[0],d[1],0)){d[0]=k;d[1]=0}if(!wAllow(k,v,d[2],d[3],1)){d[2]=k;d[3]=0;for(let i=0;i<CW[k].length;i++)if(wAllow(k,v,k,i,1)){d[3]=i;break}}const PW=Object.assign({},CW[d[0]][d[1]]),SW=CW[d[2]][d[3]],sec={w2:CK[d[2]].w2,ammo2:CK[d[2]].ammo2||0,sk:d[2]};for(const f of SECF){delete PW[f];if(SW[f]!==undefined)sec[f]=SW[f]}{const fx=k==='H'&&FR.H[v|0]&&FR.H[v|0].fx;if(fx){sec.fx=fx;sec.sk='H';sec.w2=FXN[fx];if(fx==='mp'){sec.mp=1;sec.ammo2=6;sec.g2=4}else{sec.hc=1;sec.ammo2=3;sec.g2=9}}}
   const T=applyFrame(Object.assign({},TY.C,{ammo2:0},CK[k],PW,sec),k,v,ld&&ld.fz),u=(ld&&ld.cmd)||[0,0];T.um=(1+.05*u[1])*(T.fum||1);T.hp=Math.round(T.hp*(1+u[0]/15));if(T.shieldHp)T.shieldHp=Math.round(T.shieldHp*(1+u[0]/15));T.dmg*=T.um;return T}
 function cmdMk(v,team){const c=v.cm[team];return c.kind==='S'&&wDec('S',c.wv)[1]===1?'L':c.kind}/* model used for a commander */
@@ -791,7 +793,7 @@ function calcVis(S){const U=S.units;
 function pointVis(v,team,x,y){for(const o of v.units)if(o.alive&&o.team===team&&hyp(o.x-x,o.y-y)<Math.max(o.T.radar||0,o.T.sight||SIGHT[o.type]))return true;
   for(const b of v.bases)if(b.alive&&b.team===team&&hyp(b.x-x,b.y-y)<BRADAR)return true;return false}
 function healTarget(v,u){let best=null,bf=.999;for(const a of v.units)if(a.alive&&a.team===u.team&&a!==u){const f=a.hp/a.max;if(f<bf&&hyp(a.x-u.x,a.y-u.y)<230){bf=f;best=a}}return best}
-function hitUnit(S,e,d,team,sx,sy){if(e.shd>0&&sx!==undefined){const dx=sx-e.x,dy=sy-e.y,l=hyp(dx,dy);if(l>0&&(Math.cos(e.a)*dx+Math.sin(e.a)*dy)/l>.5){const ab=Math.min(e.shd,d*.6);e.shd-=ab;d-=ab;if(e.shd<=0){e.shd=0;FXH.boom(e.x+Math.cos(e.a)*10,e.y+Math.sin(e.a)*10,14)}}}e.hp-=d;if(e.hp<=0&&e.alive)kill(S,e,team)}
+function hitUnit(S,e,d,team,sx,sy){if(e.bar>0)return;if(e.T.bar&&!(e.barCd>0)&&e.hp-d<e.max*BAR.at){e.bar=BAR.t;e.barCd=BAR.cd;addFx(S,e.x,e.y,9);return}if(e.shd>0&&sx!==undefined){const dx=sx-e.x,dy=sy-e.y,l=hyp(dx,dy);if(e.T.fsh||(l>0&&(Math.cos(e.a)*dx+Math.sin(e.a)*dy)/l>.5)){const ab=Math.min(e.shd,d*.6);e.shd-=ab;d-=ab;if(e.shd<=0){e.shd=0;FXH.boom(e.x+Math.cos(e.a)*10,e.y+Math.sin(e.a)*10,14)}}}e.hp-=d;if(e.hp<=0&&e.alive)kill(S,e,team)}
 function turnTo(a,b,m){let d=b-a;d=Math.atan2(Math.sin(d),Math.cos(d));return a+clamp(d,-m,m)}
 function lockPick(units,u,a,R){let b=null,bs=.4;for(const e of units){if(!e.alive||e.team===u.team||e.seen===false)continue;const dx=e.x-u.x,dy=e.y-u.y,d=hyp(dx,dy);if(d>R||d<20)continue;let da=Math.abs(Math.atan2(dy,dx)-a)%TAU;if(da>Math.PI)da=TAU-da;if(da<bs){bs=da;b=e}}return b}/* the enemy closest to the line of aim */
 function missile(S,u,ang,tg,dmg,sp,ps,rng,pc){const c=Math.cos(ang),s=Math.sin(ang),r=TY[u.type].r,x=u.x+c*r,y=u.y+s*r;S.projs.push({x,y,px:x,py:y,vx:c*ps,vy:s*ps,life:rng*1.15/ps,team:u.team,dmg,sp,bm:2,k:'R',w:'m',z:u.z||0,pc:pc|0,hm:tg?tg.i:-1})}
@@ -844,7 +846,8 @@ function aiUnit(S,u,T){
   if(u.fl){u.z=Math.min(FLZ,(u.z||0)+150*DT)}else if(u.jw>0&&u.jf>0){u.z=Math.min(u.jw+8,u.z+120*DT);u.jf-=32*DT}else{if(u.z>0)u.z=Math.max(0,u.z-170*DT);else if(u.jf<100)u.jf=Math.min(100,u.jf+14*DT)}
   if(l>0){const sp=(u.fl?T.spd*1.8:T.spd*slowAt(u.x,u.y))*DT;u.x+=mx/l*sp;u.y+=my/l*sp;pushOut(u,S.bases);if(!tg)u.a=Math.atan2(my,mx)}
   if(tg){u.a=Math.atan2(tg.y-u.y,tg.x-u.x);if(u.hb>0)u.a=turnTo(a0,u.a,.5*DT);
-    if((u.type==='A'||u.type==='E')&&u.tg&&dT<(u.type==='E'?54:36)){if(u.cd2<=0){u.cd2=.8;u.alt^=1;u.slT=.24;FXH.boom((u.x+tg.x)/2,(u.y+tg.y)/2,12);hitUnit(S,tg,u.type==='E'?90:18,u.team,u.x,u.y)}}
+    if(T.pis&&u.tg&&dT<230&&u.cd3<=0){u.cd3=.2;shoot(S,u,{r:T.r,ps:800,rng:260,dmg:4*(T.um||1),sp:0,bm:.5},u.a+(Math.random()-.5)*.1,'A')}
+    if((u.type==='A'||u.type==='E')&&u.tg&&dT<(u.type==='E'?54:T.sw?52:36)){if(u.cd2<=0){u.cd2=T.sw?.65:.8;u.alt^=1;u.slT=.24;FXH.boom((u.x+tg.x)/2,(u.y+tg.y)/2,T.sw?18:12);hitUnit(S,tg,u.type==='E'?90:T.sw?60*(T.um||1):18,u.team,u.x,u.y)}}
     else if(inR&&u.cd<=0&&u.am>0&&!(u.hb>0)){u.am--;
       if(u.type==='M'){mortar(S,u,T,tg);u.cd=T.rof*(.85+Math.random()*.3);u.shot=(u.shot+1)&3}
       else if(u.type==='L'){u.cd=T.rof;u.beamT=.25;u.shot=(u.shot+1)&3;if(u.tg)hitUnit(S,tg,T.dmg,u.team,u.x,u.y);else hitBase(S,tg,T.dmg*T.bm,u.team)}
@@ -986,7 +989,7 @@ function step(S){
     if(S.tick%10===t)for(let q=0;q<5;q++){const o=S.orders[t][q];if(!o.wp||!o.wp.length)continue;let n=0,k=0;for(let i=0;i<50;i++){const u=U[t*NPT+i];if(u.alive&&u.sq===q){n++;if(hyp(u.x-o.x,u.y-o.y)<210)k++}}if(n&&k*2>=n){const w=o.wp.shift();o.x=w[0];o.y=w[1]}}}
   for(const u of U){
     if(!u.alive){if(u.sq>=0){if(u.dm&&u.resp>4)u.resp=4;u.resp-=DT;if(u.resp<=0){if(u.dm){u.x=u.hx;u.y=u.hy;u.hp=u.max;u.alive=true;u.z=0;u.resp=0}else respawn(S,u)}}continue}
-    const ox=u.x,oy=u.y;u.cd-=u.sb?DT*1.3:DT;u.cd2-=DT;u.cd3-=DT;if(u.beamT>0)u.beamT-=DT;if(u.slT>0)u.slT-=DT;if(u.healT>0)u.healT-=DT;
+    const ox=u.x,oy=u.y;if(u.bar>0)u.bar-=DT;if(u.barCd>0)u.barCd-=DT;u.cd-=u.sb?DT*1.3:DT;u.cd2-=DT;u.cd3-=DT;if(u.beamT>0)u.beamT-=DT;if(u.slT>0)u.slT-=DT;if(u.healT>0)u.healT-=DT;
     if(u.T.ammo&&(u.am<u.T.ammo||u.am2<(u.T.ammo2||0)||u.shd<(u.T.shieldHp||0)||u.packs<(u.T.packs||0)||u.pods<(u.T.pods||0)))if(supplyAt(S,u.team,u.x,u.y,SUPR)){if(u.T.pods)u.pods=Math.min(u.T.pods,u.pods+u.T.pods*DT/20);u.am=Math.min(u.T.ammo,u.am+u.T.ammo*DT/2);if(u.T.ammo2)u.am2=Math.min(u.T.ammo2,u.am2+u.T.ammo2*DT/3);if(u.T.shieldHp)u.shd=Math.min(u.T.shieldHp,u.shd+u.T.shieldHp*DT/3);if(u.T.packs)u.packs=Math.min(u.T.packs,u.packs+u.T.packs*DT/4)}
     if(u.type==='N')carrierStep(S,u);else if(u.type==='C'&&!S.ai[u.team])pilotStep(S,u);else if(S.train)dummyStep(S,u);else aiUnit(S,u,u.T);
     u.vx=(u.x-ox)/DT;u.vy=(u.y-oy)/DT}
@@ -1061,7 +1064,7 @@ function snapshot(){
   return{role:'h',code,g:guestPeer,ph:S.winner>=0?'end':'play',gid,sg:STG,ld:[encLd(S.ld[0]),encLd(S.ld[1])],k:S.tick,u:encU(S),
     sh:S.ships.map(q=>q?[q.x|0,q.y|0,q.alive?Math.max(1,Math.ceil(q.hp)):0,Math.ceil(Math.max(0,q.t)*10),q.seen?1:0]:0),sc:[Math.ceil(Math.max(0,S.shipCd[0])),Math.ceil(Math.max(0,S.shipCd[1]))],ac:[Math.ceil(Math.max(0,S.aceCd[0])),Math.ceil(Math.max(0,S.aceCd[1]))],ao:S.aceOrd.map(q=>q?[q.x|0,q.y|0]:0),
     b:S.bases.map(b=>b.alive?Math.max(1,b.hp|0):0),bg:S.bases.map(b=>b.shot|((((b.a/TAU*64)|0)%64+64)%64<<2)),
-    pd:S.pods.reduce((a,q)=>(a.push(q.x|0,q.y|0,q.team,Math.ceil(q.hp),q.seen?1:0),a),[]),hb:S.units.reduce((a,u)=>(u.alive&&(u.hb>0||u.hc>0)&&a.push(u.i,u.hb>0?99:Math.min(98,u.hc*30|0)),a),[]),cp:[S.cp[0]|0,S.cp[1]|0],o,ow,cm:S.cm.map((c,t)=>{const u=S.units[t*NPT+50];return[c.life,Math.max(0,c.cd*10|0),Math.max(0,c.gcd*10|0),c.kind,Math.floor(u.am),Math.floor(u.am2),Math.ceil(u.shd),c.pk|0,c.pkn|0,c.wv|0,Math.max(0,Math.ceil(c.ml*20)),c.fv|0]}),st,fx,ms,nk:S.nk.map(n=>n?[n.st+1,n.x|0,n.y|0,n.px|0,n.py|0,Math.max(0,n.t*10|0)]:[0]),w:S.winner,kl:S.kills};
+    br:S.units.reduce((a,u)=>(u.alive&&u.bar>0&&a.push(u.i),a),[]),pd:S.pods.reduce((a,q)=>(a.push(q.x|0,q.y|0,q.team,Math.ceil(q.hp),q.seen?1:0),a),[]),hb:S.units.reduce((a,u)=>(u.alive&&(u.hb>0||u.hc>0)&&a.push(u.i,u.hb>0?99:Math.min(98,u.hc*30|0)),a),[]),cp:[S.cp[0]|0,S.cp[1]|0],o,ow,cm:S.cm.map((c,t)=>{const u=S.units[t*NPT+50];return[c.life,Math.max(0,c.cd*10|0),Math.max(0,c.gcd*10|0),c.kind,Math.floor(u.am),Math.floor(u.am2),Math.ceil(u.shd),c.pk|0,c.pkn|0,c.wv|0,Math.max(0,Math.ceil(c.ml*20)),c.fv|0]}),st,fx,ms,nk:S.nk.map(n=>n?[n.st+1,n.x|0,n.y|0,n.px|0,n.py|0,Math.max(0,n.t*10|0)]:[0]),w:S.winner,kl:S.kills};
 }
 function cosU(u,x,y,ang){const T=u.T,n=T.pel||1;for(let j=0;j<n;j++){const a=ang+(n>1?(Math.random()-.5)*T.spr:0),c=Math.cos(a),s=Math.sin(a);G.projs.push({x:x+c*T.r,y:y+s*T.r,vx:c*T.ps,vy:s*T.ps,life:T.rng*1.1/T.ps,team:u.team,k:T.sp?'R':u.type})}}
 function cosProj(x,y,ang,k,team){const T=TY[k],c=Math.cos(ang),s=Math.sin(ang);G.projs.push({x:x+c*T.r,y:y+s*T.r,vx:c*T.ps,vy:s*T.ps,life:T.rng*1.1/T.ps,team,k})}
@@ -1078,6 +1081,7 @@ function onSnap(d){
     if(p.al[i]&&!c.al[i])FXH.boom(p.x[i],p.y[i],u.type==='C'||u.type==='E'?46:24)}
   if(Array.isArray(d.b))for(let i=0;i<6;i++){const b=G.bases[i],hp=+d.b[i]||0;b.hp=hp;b.alive=hp>0}
   G.pods=[];if(Array.isArray(d.pd))for(let i=0;i+4<d.pd.length;i+=5)G.pods.push({x:+d.pd[i]||0,y:+d.pd[i+1]||0,team:d.pd[i+2]?1:0,hp:+d.pd[i+3]||0,max:POD.hp,seen:!!d.pd[i+4],alive:true,pod:true});
+  for(const u of G.units)u.bar=0;if(Array.isArray(d.br))for(const i of d.br){const u=G.units[i|0];if(u)u.bar=.3}
   for(const u of G.units)u.hb=u.hc=0;if(Array.isArray(d.hb))for(let i=0;i+1<d.hb.length;i+=2){const u=G.units[d.hb[i]|0];if(u){if(d.hb[i+1]>=99)u.hb=.3;else u.hc=Math.max(.03,d.hb[i+1]/30)}}
   if(Array.isArray(d.ao))for(let t=0;t<2;t++){const q=d.ao[t];G.aceOrd[t]=Array.isArray(q)?{x:+q[0]||0,y:+q[1]||0}:null}
   if(Array.isArray(d.sh))for(let t=0;t<2;t++){const q=d.sh[t];G.ships[t]=Array.isArray(q)?{x:+q[0]||0,y:+q[1]||0,hp:+q[2]||0,max:SHIP.hp,team:t,t:(q[3]|0)/10,alive:!(q[3]|0)&&q[2]>0,seen:!!q[4],ship:true,name:'補給艦'}:null}if(Array.isArray(d.sc))G.shipCd=[+d.sc[0]||0,+d.sc[1]||0];if(Array.isArray(d.ac))G.aceCd=[+d.ac[0]||0,+d.ac[1]||0];
@@ -1277,7 +1281,7 @@ function eqW(t){const n=[0,0,0,0];for(const q of myLd.sq)n[q[t][1]]+=q[t][0];let
 function typeRows(t,w,f){w=frW(t,f,w);const T0=applyFrame(Object.assign({},TY[t],WPN[t][w]),t,f),T=mkT(myLd,t,w,f),u=save.up[UPT[t]];T0.um=T0.fum||1;T0.dmg*=T0.um;if(T0.heal)T0.heal*=T0.um;
   const sh=X=>(t==='M'?X.dmg/X.rof:X.dmg*(X.pel||1)/X.rof),dps=X=>sh(X)+(X.rk?2*TY.R.dmg*(X.um||1)/X.rk:0),bd=X=>sh(X)*X.bm+(X.rk?2*TY.R.dmg*(X.um||1)*TY.R.bm/X.rk:0),see=Math.max(T.radar||0,SIGHT[t]);
   const rows=[['装甲',T0.hp,T.hp,400],['速度',T0.spd,T.spd,130],['射程',T0.rng,T.rng,1300],['火力／秒',dps(T0),dps(T),80],['対拠点火力／秒',bd(T0),bd(T),160],['索敵範囲',see,see,720]];
-  rows.push(['弾数',T0.ammo,T.ammo,420]);if(T.ammo2&&!T.fx)rows.push(['ロケット弾',T0.ammo2,T.ammo2,16]);if(T.shieldHp)rows.push(['盾の耐久',T0.shieldHp,T.shieldHp,120]);if(T.packs)rows.push(['弾薬パック',T0.packs,T.packs,10]);if(T.mp)rows.push(['ミサイルポッド（4発×回数）',T.ammo2,T.ammo2,10]);if(T.hc)rows.push(['ヘリオスカノン（回数）',T.ammo2,T.ammo2,10]);if(T.pods)rows.push(['リペアポッド',T.pods,T.pods,4]);
+  rows.push(['弾数',T0.ammo,T.ammo,420]);if(T.ammo2&&!T.fx)rows.push(['ロケット弾',T0.ammo2,T.ammo2,16]);if(T.shieldHp)rows.push(['盾の耐久',T0.shieldHp,T.shieldHp,120]);if(T.packs)rows.push(['弾薬パック',T0.packs,T.packs,10]);if(T.mp)rows.push(['ミサイルポッド（4発×回数）',T.ammo2,T.ammo2,10]);if(T.hc)rows.push(['ヘリオスカノン（回数）',T.ammo2,T.ammo2,10]);if(T.pods)rows.push(['リペアポッド',T.pods,T.pods,4]);if(T.sw)rows.push(['実体剣の威力',60,Math.round(60*T.um),80]);if(T.pis)rows.push(['ピストル（近距離・連射）',20,Math.round(20*T.um),80]);if(T.bar)rows.push(['バリア（秒）',BAR.t,BAR.t,10]);
   if(T.heal)rows.push(['修理／秒',T0.heal*2,T.heal*2,100]);
   return rows}
 function statRows(t,w,f){const e=eqW(t),u=save.up[UPT[t]],df=w!==e||f>0;
@@ -1619,7 +1623,7 @@ function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'�
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
 /* shown small in the corner of every screen; raise it with every published change */
-const VERSION='v0.67　2026-12-16';$('ver').textContent=VERSION;
+const VERSION='v0.68　2026-12-16';$('ver').textContent=VERSION;
 let aceV=null,aceUp=false,supWas=false,bsV=null,lockIn=false,gachaLog=[];const bsAl=[];let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
@@ -1949,6 +1953,7 @@ function draw(){
     if((u.hp<u.max&&z>.45)||u.type==='C'||u.type==='N'||u.type==='E'){const big=u.type==='C'||u.type==='E',w=(big?40:24)*k,h=3*k,y=u.y-(big?32:20)*k;ctx.fillStyle='#22313a';ctx.fillRect(u.x-w/2,y,w,h);ctx.fillStyle=u.hp/u.max>.35?'#6fd08c':'#ff6a4d';ctx.fillRect(u.x-w/2,y,w*clamp(u.hp/u.max,0,1),h)}}
   for(const q of (v.pods||[])){if(q.alive===false||!(q.team===ME||!fog||q.seen))continue;const r=Math.max(9,7*k);if(q.team===ME){ctx.strokeStyle='rgba(111,208,140,.35)';ctx.lineWidth=1.5*k;ctx.beginPath();ctx.arc(q.x,q.y,POD.r,0,TAU);ctx.stroke()}
     ctx.fillStyle='#0b1216';ctx.strokeStyle=COL[q.team];ctx.lineWidth=2.5*k;ctx.beginPath();ctx.arc(q.x,q.y,r,0,TAU);ctx.fill();ctx.stroke();ctx.strokeStyle='#6fd08c';ctx.beginPath();ctx.moveTo(q.x-r*.55,q.y);ctx.lineTo(q.x+r*.55,q.y);ctx.moveTo(q.x,q.y-r*.55);ctx.lineTo(q.x,q.y+r*.55);ctx.stroke()}
+  for(const u of v.units){if(!u.alive||hid(u)||!(u.bar>0))continue;ctx.strokeStyle='#f2b33d';ctx.fillStyle='rgba(242,179,61,.18)';ctx.lineWidth=2.5*k;ctx.beginPath();for(let j=0;j<=6;j++){const an=j/6*TAU+performance.now()/900;ctx.lineTo(u.x+Math.cos(an)*24,u.y+Math.sin(an)*24)}ctx.fill();ctx.stroke()}
   for(const u of v.units){if(!u.alive||hid(u)||!(u.hb>0||u.hc>0))continue;const cm=u.type==='C',c=Math.cos(u.a),sn=Math.sin(u.a);
     if(u.hb>0){const L=hcLen(u,cm?HC.rngC:HC.rng),wd=cm?HC.wC:HC.w;ctx.lineCap='round';ctx.globalAlpha=.5;ctx.strokeStyle=u.team?'#ff8a66':'#7fd0ff';ctx.lineWidth=wd;ctx.beginPath();ctx.moveTo(u.x+c*12,u.y+sn*12);ctx.lineTo(u.x+c*L,u.y+sn*L);ctx.stroke();ctx.globalAlpha=.95;ctx.strokeStyle='#fff';ctx.lineWidth=wd*.34;ctx.stroke();ctx.globalAlpha=1;ctx.lineCap='butt'}
     else{const f=Math.min(1,u.hc/(cm?HC.chgC:HC.chg));ctx.fillStyle=u.team?'rgba(255,170,140,.85)':'rgba(160,225,255,.85)';ctx.beginPath();ctx.arc(u.x+c*16,u.y+sn*16,(3+9*f)*Math.max(1,k*.6),0,TAU);ctx.fill()}}
@@ -2382,7 +2387,7 @@ const gravis=v=>()=>{const[R,a]=mk();
     a([6,6,7],[-6,37.6,13.2],'frame',0,{bv:.8});a([40,7.4,7.4],[9,40.4,13.2],'gun',0,X(16,{pf:[[0,.8],[.1,1],[.45,1],[.5,.8],[.9,.8],[1,1.05]]}));for(const x of [-4,2,8])a([1.4,9,9],[x,40.4,13.2],'armor2',0,X(16));for(const x of [16,20,24])a([.8,7,7],[x,40.4,13.2],'accent',0,X(16));
     a([3.4,9.6,9.6],[28.4,40.4,13.2],'armor2',0,X(16,{pf:[[0,.8],[1,1]]}));a([.8,6.4,6.4],[30.3,40.4,13.2],'glow',0,X(16));a([10,3.4,4],[2,45,13.2],'armor2',0,{bv:.6});a([1.6,2.2,2.2],[7.6,45.4,13.2],'glow',0,X(8));
     a([8,10,10],[-14.4,33,-2],'armor2',0,{bv:1.2});a([9,9,6],[-14.4,33,-9],'gun',0,Z(14));for(const y of [29,31.5,34,36.5])a([5,.6,13],[-19,y,-2],'frame',0);a([1.6,1.6,14],[-11,39,5],'accent',0,Z(8));a([1.6,8,1.6],[-11,36,-3],'accent',0,CY(8))}
-  else{a([.5,6,.5],[-3,38.6,-4],'accent',0,CY(6));for(const sg of [-1,1])for(const y of [32.6,35.4])a([1,1.6,1.6],[2.3,y,sg*8.6],'accent',0,X(8))}
+  else{for(const sg of [-1,1]){a([13,17,1.6],[1,22,sg*19.4],'armor2',sg<0?3:4,{bv:.8,bx:.75});a([8,11,.8],[1,22.6,sg*20.4],'accent',sg<0?3:4,{bx:.75});a([2,2,5],[.4,24,sg*16.6],'frame',sg<0?3:4)}a([.5,6,.5],[-3,38.6,-4],'accent',0,CY(6));for(const sg of [-1,1])for(const y of [32.6,35.4])a([1,1.6,1.6],[2.3,y,sg*8.6],'accent',0,X(8))}
   R.hip=17.2;R.sh=29.6;R.hand=[8.3,22,13.6];return R};BESP.H[1]=gravis(0);BESP.H[4]=gravis(1);
 /* ---- Strider: Mistral's light heavy-gunner. Tall reverse-joint legs under a narrow wedge body, a long-barrelled gun carried like a lance, a fin of a head. The assault type adds a booster pack and two missile boxes fixed on the back. ---- */
 const strider=v=>()=>{const[R,a]=mk();
@@ -2954,6 +2959,7 @@ function render3(v,dt){
     {const cmd=u.type==='C',ml=cmd?v.cm[u.team].ml||0:0,sl=cmd?ml:u.slT||0;if(sl>0){const D=cmd?MLT:.24,q=1-sl/D,R=cmd?92:46,h=(cmd?40:26)+(u.z||0);
       for(let j=0;j<(cmd?5:3);j++){const a2=u.a-1.25+2.5*Math.max(0,q-j*.09),f=1-j*.19,x0=u.x+Math.cos(a2)*(cmd?16:9),y0=u.y+Math.sin(a2)*(cmd?16:9);if(u.team)ln(x0,y0,u.x+Math.cos(a2)*R,u.y+Math.sin(a2)*R,h,cmd?4.5:2.6,1*f,.45*f,.3*f);else ln(x0,y0,u.x+Math.cos(a2)*R,u.y+Math.sin(a2)*R,h,cmd?4.5:2.6,.45*f,1*f,.85*f)}}}
     if(u.i===ME*NPT+50){const st=u.hb>0?2:u.hc>0?1:0;if(st!==t.hcWas){if(st===1)SND.play('gcharge');else if(st===2)SND.play('boom');t.hcWas=st}}
+    if(u.bar>0){const r0=performance.now()/900;for(let lv=0;lv<2;lv++)for(let j=0;j<6;j++){const a1=j/6*TAU+r0,a2=(j+1)/6*TAU+r0,rr=26;ln(u.x+Math.cos(a1)*rr,u.y+Math.sin(a1)*rr,u.x+Math.cos(a2)*rr,u.y+Math.sin(a2)*rr,(u.z||0)+10+lv*26,2.4,1,.75,.25)}}
     if(u.hb>0||u.hc>0){const cm=u.type==='C',c=Math.cos(u.a),sn=Math.sin(u.a),hh=(u.z||0)+(cm?52:44),R=u.team?1:.45,Gc=u.team?.5:.85,B=u.team?.35:1;
       if(u.hb>0){const L=hcLen(u,cm?HC.rngC:HC.rng),wd=(cm?HC.wC:HC.w)*(.9+.15*Math.sin(performance.now()/40)),x0=u.x+c*14,y0=u.y+sn*14,x1=u.x+c*L,y1=u.y+sn*L;ln(x0,y0,x1,y1,hh,wd,R,Gc,B);ln(x0,y0,x1,y1,hh,wd*.45,1,1,1);
         if(fxOn){const f=Math.random();emit3(t,x0+(x1-x0)*f,hh,y0+(y1-y0)*f,(Math.random()-.5)*30,10+Math.random()*20,(Math.random()-.5)*30,.4,9,-14,R,Gc,B,.8,1);emit3(t,x1,hh,y1,(Math.random()-.5)*70,20+Math.random()*50,(Math.random()-.5)*70,.5,16,-18,1,.9,.7,.9,1)}}
