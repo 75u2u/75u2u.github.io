@@ -6,7 +6,7 @@
 <title>EX Arena PoC</title>
 <meta name="claude:search" content="ブラウザで遊べる2on2コスト制ロボット対戦ゲームの試作。機体セレクト、パイロットのセリフ、覚醒カットイン、スマホのタッチ操作があり、ブーストダッシュ・ステップ・射撃・格闘・覚醒で戦う。CPU相手にすぐ遊べ、ルームコードで友達とオンライン対戦もできる。3Dアリーナでチーム戦力ゲージを削り合うアクションゲーム。">
 <style>
-:root{--ink:#eef6ff;--dim:#9fb3c8;--a:#3fa9ff;--b:#ff4d4d;--hot:#ffd23f;--pink:#ff5ad9}
+:root{--vw:1vw;--vh:1vh;--ink:#eef6ff;--dim:#9fb3c8;--a:#3fa9ff;--b:#ff4d4d;--hot:#ffd23f;--pink:#ff5ad9}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d1b2a;color:var(--ink);font:15px/1.45 "Noto Sans JP",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -28,15 +28,19 @@ canvas{display:block}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1}
 #status{min-height:22px;color:var(--hot);margin-top:8px;white-space:pre-wrap}
 body.touch .keys{display:none}
+body.rot{position:fixed;left:0;top:0;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+body.rot #title,body.rot #sel,body.rot #lobby{touch-action:pan-x pan-y}
+body.short #title{place-items:start center;padding:8px}body.short #title .card{padding:12px 16px;width:min(620px,100%)}body.short #title h1{font-size:32px}body.short #title p{margin:2px 0 6px}body.short .row{margin:5px 0}body.short #title button{min-height:36px;padding:5px 10px}
+#ver{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:8px;font-size:12px;color:var(--dim);text-align:right;line-height:1.4;pointer-events:none}
 body:not(.touch) #fsRow{display:none}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;color:var(--dim);margin-top:14px}
 .keys b{color:var(--ink);font-weight:600}
 </style>
-<div id="title"><div class="card">
+<div id="title"><div id="ver"></div><div class="card">
   <h1>EX <span>ARENA</span></h1>
   <p>2on2 コスト制ロボット対戦 — ブラウザ版 PoC</p>
   <div class="row"><input id="nameIn" maxlength="16" placeholder="パイロット名"></div>
-  <div class="row" id="fsRow"><button id="fsBtn">全画面・横向きで遊ぶ</button></div>
+  <div class="row" id="fsRow"><button id="fsBtn">全画面で遊ぶ</button></div>
   <div class="row"><button id="soloBtn">CPU と対戦（すぐ遊べる）</button></div>
   <div class="row"><button id="hostBtn">オンライン部屋を作る</button></div>
   <div class="row"><input id="codeIn" maxlength="6" placeholder="ルームコード"><button id="joinBtn">コードで参加</button></div>
@@ -59,14 +63,14 @@ body:not(.touch) #fsRow{display:none}
 #hud{position:fixed;inset:0;pointer-events:none;display:none}
 #hud .p{position:absolute;background:rgba(4,10,18,.6);border-radius:8px;padding:8px 12px}
 .bar{height:10px;background:rgba(0,0,0,.6);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:50%}
-#costs{left:50%;top:10px;transform:translateX(-50%);display:flex;gap:24px;width:min(640px,94vw)}
+#costs{left:50%;top:10px;transform:translateX(-50%);display:flex;gap:24px;width:min(640px,calc(94*var(--vw)))}
 #costs>div{flex:1;font-size:13px}
 #me{left:12px;bottom:12px;width:250px}
 #hp{font:800 48px/1 "Arial Black",Impact,sans-serif}
 #wp{right:12px;bottom:12px;width:260px;font-size:13px}
 #wp .w{display:flex;justify-content:space-between;margin-top:4px}#wp .w b{font-size:18px}
 #wp .bar{height:4px}
-#boostBox{left:50%;bottom:14px;transform:translateX(-50%);width:min(420px,60vw);text-align:center;font-size:13px}
+#boostBox{left:50%;bottom:14px;transform:translateX(-50%);width:min(420px,calc(60*var(--vw)));text-align:center;font-size:13px}
 #boostBox .bar{height:14px}
 #alert{left:0;right:0;top:64px;text-align:center;font:800 26px/1 sans-serif;background:none!important}
 #big{left:0;right:0;top:32%;text-align:center;font:900 72px/1 "Arial Black",Impact,sans-serif;background:none!important;text-shadow:0 4px 18px #000}
@@ -98,12 +102,12 @@ body:not(.touch) #fsRow{display:none}
 <style>
 #feed{position:absolute;right:12px;top:64px;width:260px;font-size:13px;text-align:right}
 #feed div{background:rgba(4,10,18,.65);border-radius:4px;padding:2px 8px;margin-bottom:3px;display:inline-block;clear:both;float:right}
-#comm{position:absolute;left:12px;bottom:172px;display:flex;gap:10px;align-items:center;width:min(380px,70vw);background:rgba(4,10,18,.78);border-left:4px solid var(--a);border-radius:6px;padding:6px 10px;opacity:0;transform:translateX(-20px);transition:opacity .2s,transform .2s}
+#comm{position:absolute;left:12px;bottom:172px;display:flex;gap:10px;align-items:center;width:min(380px,calc(70*var(--vw)));background:rgba(4,10,18,.78);border-left:4px solid var(--a);border-radius:6px;padding:6px 10px;opacity:0;transform:translateX(-20px);transition:opacity .2s,transform .2s}
 #comm.on{opacity:1;transform:none}
 #comm .pt{flex:none;width:54px;height:64px;overflow:hidden;border-radius:4px;background:#1b2f48}
 #comm b{font-size:12px;color:var(--dim);font-weight:600}#comm p{margin:0;font-size:15px;font-weight:700}
 #rot{display:none;position:fixed;inset:0;z-index:9;background:rgba(4,10,18,.94);place-items:center;text-align:center;font-size:18px;font-weight:700;pointer-events:auto;padding:20px}
-@media (orientation:portrait){body.touch.ingame #rot{display:grid}}
+
 /* 覚醒カットイン */
 #cut{position:fixed;inset:0;pointer-events:none;display:none;z-index:6;overflow:hidden}
 #cut.go{display:block}
@@ -113,13 +117,13 @@ body:not(.touch) #fsRow{display:none}
 #cut .pf{position:absolute;right:6%;bottom:22%;height:62%;aspect-ratio:5/6;animation:pf 1.7s cubic-bezier(.2,.8,.2,1) forwards;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
 #cut .pf svg{width:100%;height:100%}
 #cut .tx{position:absolute;left:6%;top:36%;width:60%;animation:tx 1.7s cubic-bezier(.2,.8,.2,1) forwards}
-#cut .tx h3{margin:0;font:900 clamp(34px,8vw,84px)/1 "Arial Black",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35);font-style:italic}
-#cut .tx p{margin:6px 0 0;font-size:clamp(15px,2.6vw,24px);font-weight:800;color:#fff}
-#cut .tx small{display:block;font-size:clamp(12px,1.8vw,16px);color:rgba(255,255,255,.85)}
+#cut .tx h3{margin:0;font:900 clamp(34px,calc(8*var(--vw)),84px)/1 "Arial Black",Impact,sans-serif;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35);font-style:italic}
+#cut .tx p{margin:6px 0 0;font-size:clamp(15px,2.calc(6*var(--vw)),24px);font-weight:800;color:#fff}
+#cut .tx small{display:block;font-size:clamp(12px,1.calc(8*var(--vw)),16px);color:rgba(255,255,255,.85)}
 @keyframes fl{from{opacity:.85}to{opacity:0}}
 @keyframes bd{0%{transform:skewY(-7deg) scaleY(0)}12%{transform:skewY(-7deg) scaleY(1)}85%{transform:skewY(-7deg) scaleY(1);opacity:1}100%{transform:skewY(-7deg) scaleY(0);opacity:0}}
-@keyframes pf{0%{transform:translateX(60vw)}15%{transform:translateX(0)}80%{transform:translateX(-3vw);opacity:1}100%{transform:translateX(-30vw);opacity:0}}
-@keyframes tx{0%{transform:translateX(-60vw)}15%{transform:translateX(0)}80%{transform:translateX(2vw);opacity:1}100%{transform:translateX(30vw);opacity:0}}
+@keyframes pf{0%{transform:translateX(calc(60*var(--vw)))}15%{transform:translateX(0)}80%{transform:translateX(calc(-3*var(--vw)));opacity:1}100%{transform:translateX(calc(-30*var(--vw)));opacity:0}}
+@keyframes tx{0%{transform:translateX(calc(-60*var(--vw)))}15%{transform:translateX(0)}80%{transform:translateX(calc(2*var(--vw)));opacity:1}100%{transform:translateX(calc(30*var(--vw)));opacity:0}}
 @keyframes st{to{background-position:44px 0}}
 </style>
 <div id="cut"><div class="bd"></div><div class="fl"></div><div class="pf"></div><div class="tx"><h3></h3><p></p><small></small></div></div>
@@ -144,8 +148,8 @@ body:not(.touch) #fsRow{display:none}
 .cd b{display:block;font-size:13px;line-height:1.2}.cd i{position:absolute;left:6px;top:4px;font-style:normal;font-size:12px;font-weight:800;color:var(--hot)}
 #wlist{font-size:13px;color:var(--dim);margin:10px 0;line-height:1.7}
 #wlist b{color:var(--ink);font-weight:600}
-@media (max-width:760px),(max-height:520px) and (orientation:landscape){#sel .sw{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:8px;gap:8px}.pv{min-height:240px}#sel h2{font-size:20px}#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.cd .pt{width:40px;height:48px}#pvInfo .pt{width:64px;height:77px}#pvInfo h3{font-size:17px}}
-@media (orientation:portrait) and (max-width:760px){#sel .sw{grid-template-columns:minmax(0,1fr)}.pv{min-height:300px}}
+body.cmp #sel .sw{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:8px;gap:8px}body.cmp .pv{min-height:240px}body.cmp #sel h2{font-size:20px}body.cmp #cards{grid-template-columns:repeat(3,minmax(0,1fr))}body.cmp .cd .pt{width:40px;height:48px}body.cmp #pvInfo .pt{width:64px;height:77px}body.cmp #pvInfo h3{font-size:17px}
+body.gpor #sel .sw{grid-template-columns:minmax(0,1fr)}body.gpor .pv{min-height:300px}
 </style>
 <div id="sel"><div class="sw">
   <div class="pv"><canvas id="pvc"></canvas><div id="pvInfo"><div class="pt"></div><div class="tx"></div></div></div>
@@ -165,17 +169,17 @@ body.touch.ingame #touch{display:block}
 #tb .big{width:80px;height:80px;font-size:15px}#tb .c{width:86px;height:86px;background:rgba(40,110,170,.5)}
 #tb .d{width:62px;height:62px;font-size:12px}#tb .m{width:54px;height:54px;font-size:12px}#tb .aw{background:rgba(200,150,20,.45)}
 #tb small{font-size:9px;font-weight:600;opacity:.8}
-@media (max-height:420px){#tb{transform:scale(.8);transform-origin:right bottom}}
+body.short #tb{transform:scale(.8);transform-origin:right bottom}
 body.touch #wp .bar{display:none}body.touch #wp .w{margin-top:1px}body.touch #wm{font-size:10px}
 #tb button.on{background:rgba(255,210,63,.55)}
 body.touch #me{top:8px;bottom:auto;left:8px;width:180px;padding:6px 10px}body.touch #hp{font-size:28px}
 body.touch #wp{top:54px;bottom:auto;right:8px;width:190px;font-size:11px;padding:6px 10px}body.touch #wp .w b{font-size:14px}
-body.touch #costs{top:6px;width:min(360px,46vw);gap:10px}body.touch #costs>div{font-size:11px}
-body.touch #boostBox{bottom:6px;width:26vw;font-size:11px}
-body.touch #comm{bottom:auto;top:132px;left:8px;width:min(330px,46vw)}body.touch #comm p{font-size:13px}
+body.touch #costs{top:6px;width:min(360px,calc(46*var(--vw)));gap:10px}body.touch #costs>div{font-size:11px}
+body.touch #boostBox{bottom:6px;width:calc(26*var(--vw));font-size:11px}
+body.touch #comm{bottom:auto;top:132px;left:8px;width:min(330px,calc(46*var(--vw)))}body.touch #comm p{font-size:13px}
 body.touch #feed{top:auto;bottom:240px;width:200px;font-size:11px}
 body.touch #big{font-size:48px}
-body.touch #lobby{top:60px;max-height:calc(100vh - 70px)}
+body.touch #lobby{top:60px;max-height:calc(calc(100*var(--vh)) - 70px)}
 body.touch #leave{top:6px;right:6px;min-height:34px;padding:4px 10px}
 #lobby.min>*:not(h2){display:none}
 </style>
@@ -197,7 +201,7 @@ body.touch #leave{top:6px;right:6px;min-height:34px;padding:4px 10px}
 </div>
 
 <style>
-#lobby{position:fixed;left:12px;top:70px;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 230px);overflow:auto;touch-action:pan-y;background:rgba(4,10,18,.82);border:1px solid #2c4c70;border-radius:10px;padding:14px;display:none;z-index:3}
+#lobby{position:fixed;left:12px;top:70px;width:min(440px,calc(calc(100*var(--vw)) - 24px));max-height:calc(calc(100*var(--vh)) - 230px);overflow:auto;touch-action:pan-y;background:rgba(4,10,18,.82);border:1px solid #2c4c70;border-radius:10px;padding:14px;display:none;z-index:3}
 #lobby h2{margin:0 0 8px;font-size:18px}#lobby h2 b{color:var(--hot);font-size:24px;letter-spacing:2px}
 #lobby .pl{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}
 #lobby .pl i{width:12px;height:16px;border-radius:2px;flex:none}
@@ -362,8 +366,18 @@ scene.background=new THREE.Color(0x8fb0cc);scene.fog=new THREE.Fog(0x8fb0cc,110,
 const cam=new THREE.PerspectiveCamera(60,1,.1,600);cam.position.set(0,40,-80);
 scene.add(new THREE.HemisphereLight(0xdfeeff,0x3a3f44,.75));
 const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(40,80,-30);scene.add(sun);
-function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();
+// ---- 横画面表示：スマホを縦に持っていても画面全体を90°回して横画面で表示する ----
+const VERSION='0.7.0',BUILD='2026-12-16';
+$('#ver').innerHTML='EX Arena v'+VERSION+'<br>build '+BUILD+' · オリジナル作品';
+let GW=innerWidth,GH=innerHeight,ROT=false;
+function layout(){const b=document.body,vv=window.visualViewport,W=Math.round(vv?vv.width:innerWidth),H=Math.round(vv?vv.height:innerHeight);
+  ROT=TOUCH&&H>W;GW=ROT?H:W;GH=ROT?W:H;b.classList.toggle('rot',ROT);b.style.width=ROT?GW+'px':'';b.style.height=ROT?GH+'px':'';
+  const r=document.documentElement.style;r.setProperty('--vw',GW/100+'px');r.setProperty('--vh',GH/100+'px');
+  b.classList.toggle('cmp',GW<=760||GH<=520);b.classList.toggle('short',GH<=420);b.classList.toggle('gpor',GH>GW&&GW<=760);
+  renderer.setSize(GW,GH);cam.aspect=GW/GH;cam.updateProjectionMatrix()}
+// 画面座標 → ゲーム座標（回転時は軸を入れ替え）
+const gpt=e=>ROT?[e.clientY,GH-e.clientX]:[e.clientX,e.clientY];
+addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,150));if(window.visualViewport)visualViewport.addEventListener('resize',layout);layout();
 const CONEG=new THREE.CylinderGeometry(0,1,1,12),BOXG=new THREE.BoxGeometry(1,1,1),SPHG=new THREE.SphereGeometry(1,12,8),CYLG=new THREE.CylinderGeometry(1,1,1,20);
 const matC={};
 const lit=c=>matC['l'+c]||(matC['l'+c]=new THREE.MeshLambertMaterial({color:c}));
@@ -1034,8 +1048,8 @@ function tickPreview(dt){if($('#sel').style.display!=='block')return;const cv=$(
 
 // ================= タッチ操作 =================
 {const st=$('#stick'),kn=$('#knob'),ki=kn.firstChild;let pid=null,ox=0,oy=0;const R=55;
-  st.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;ox=e.clientX;oy=e.clientY;kn.style.left=ox+'px';kn.style.top=oy+'px';kn.style.display='block';T.on=true;T.x=T.y=0;try{st.setPointerCapture(pid)}catch(_){}e.preventDefault()});
-  st.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;let dx=e.clientX-ox,dy=e.clientY-oy;const l=Math.hypot(dx,dy);if(l>R){dx*=R/l;dy*=R/l}
+  st.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;[ox,oy]=gpt(e);kn.style.left=(ox-st.offsetLeft)+'px';kn.style.top=(oy-st.offsetTop)+'px';kn.style.display='block';T.on=true;T.x=T.y=0;try{st.setPointerCapture(pid)}catch(_){}e.preventDefault()});
+  st.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const q=gpt(e);let dx=q[0]-ox,dy=q[1]-oy;const l=Math.hypot(dx,dy);if(l>R){dx*=R/l;dy*=R/l}
     ki.style.transform=`translate(${dx}px,${dy}px)`;T.x=dx/R;T.y=-dy/R});
   const up=e=>{if(e.pointerId!==pid)return;pid=null;T.on=false;T.x=T.y=0;kn.style.display='none';ki.style.transform=''};
   st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
@@ -1075,7 +1089,7 @@ const pops=[];
 function popup(p,num,label,col){const el=document.createElement('div');el.style.color=hexc(col);el.innerHTML=(num!==''?esc(num):'')+(label?'<small>'+esc(label)+'</small>':'');$('#pops').append(el);pops.push({el,p:p.clone(),t:0});while(pops.length>14){pops[0].el.remove();pops.shift()}}
 function tickPops(dt){for(let i=pops.length-1;i>=0;i--){const q=pops[i];q.t+=dt;const sp=toScreen(q.p);if(!sp||q.t>.9){if(q.t>.9){q.el.remove();pops.splice(i,1)}else q.el.style.display='none';continue}
   q.el.style.display='block';q.el.style.left=sp[0]+'px';q.el.style.top=(sp[1]-40-q.t*50)+'px';q.el.style.opacity=Math.min(1,(.9-q.t)*4)}}
-function toScreen(p){v2.copy(p).project(cam);if(v2.z>1)return null;return[(v2.x+1)/2*innerWidth,(1-v2.y)/2*innerHeight]}
+function toScreen(p){v2.copy(p).project(cam);if(v2.z>1)return null;return[(v2.x+1)/2*GW,(1-v2.y)/2*GH]}
 function drawHUD(){const m=me();if(!m)return;const d=MECHS[m.type];
   for(let i=0;i<2;i++){const team=i?1-m.team:m.team,el=i?$('#cB'):$('#cA');
     el.innerHTML=`${i?'ENEMY':'ALLY'} ${TEAMN[team]} ${G.cost[team]}/${CFG.teamCost}<div class="bar"><i style="width:${G.cost[team]/CFG.teamCost*100}%;background:${hexc(TEAMC[team])}"></i></div>`}
