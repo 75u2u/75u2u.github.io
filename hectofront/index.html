@@ -634,6 +634,16 @@ for(const t of 'AHPMS')FR[t].push({fn:'合成機',fd:'2機を合成して生み�
 /* retired machines keep their slot (so older saves and loadouts still line up) but are hidden everywhere; anything owned is refunded */
 FR.A[3].gone=1;for(const t of 'AHPMS')FR[t][6].gone=1;FR.P[7].gone=1;FR.M[7].gone=1;FR.A[4].sh=0;FR.A[5].sh=0;/* shields: only Braza (standard) and Garudon (large) carry one */
 const FZ=8,FLZ=85,SHM=[1,1.5,0,0];
+/* Orbis: a small yard that builds one-off machines. One of each can be owned; they outperform the production machines and cost far more to buy and to field. */
+MAKER.push({n:'オルビス工廠',d:'量産をしない小さな工廠。六角形の装甲と細い放熱フィンを持つワンオフ機だけを、1機ずつ手作りする'});
+{const O=(t,f,o)=>{const F=FR[t][f];delete F.gone;Object.assign(F,{mdl:0,uniq:1},o);STY[t][f]=3};
+O('A',3,{fn:'アステリオ',fd:'ワンオフの突破用強襲機。全身を覆う大盾と厚い装甲で正面からの攻撃をほとんど通さず、火力も高い。拠点攻めの先頭に1機いるだけで前線が崩れにくくなる。保有は1機まで',hp:1.6,spd:1.05,um:1.25,rng:1,si:1.1,p:2600,sc:1.12,sh:2.2,cost:600});
+O('A',6,{fn:'ノクティス',fd:'ワンオフの遊撃用強襲機。全機体で最も足が速く、火力も高い。装甲は標準機並みで盾は持たない。敵の後衛や砲撃機を単機で崩す役に。保有は1機まで',hp:1.05,spd:1.42,um:1.35,rng:.95,si:1.25,p:2800,sc:.98,sh:0,cost:620});
+O('H',6,{fn:'タイタニオ',fd:'ワンオフの重火力機。厚い装甲に大型火器を載せ、火力と射程が高い。ミサイルランチャーを持てる',hp:1.6,spd:.95,um:1.3,rng:1.1,si:1.1,p:3200,sc:1.2,ml:1,fx:'mp',cost:680});
+O('S',6,{fn:'ヘリクス',fd:'ワンオフの長距離狙撃機。射程が3割、威力が4割以上伸び、索敵も広い。狙撃機としては装甲も足もある。保有は1機まで',hp:1.1,spd:1.1,um:1.45,rng:1.3,si:1.4,p:3000,sc:1.05,cost:640})}
+/* cost: every machine has one. It follows the price unless set, and it sets how long the machine takes to come back after it is shot down (rspOf). */
+for(const t of 'AHPMS')for(const F of FR[t])if(!F.cost)F.cost=Math.round(F.p/20)*10;
+const rspOf=c=>Math.round((6+c/20)*10)/10;
 /* What a machine is built around. ml: may carry the missile launcher. fx: fixed equipment that cannot be removed ('mp' missile pods, 'hc' the wide beam cannon); it takes the place of the rockets.
    ln: support lineage. 'scout' machines patrol and watch (the wide radar is built in, no repair gear); 'rep' machines repair (no wide radar). */
 FR.H[0].ml=1;FR.H[2].ml=1;FR.H[7].ml=1;FR.H[3].fx='mp';FR.H[5].fx='mp';FR.H[4].fx='hc';
@@ -643,13 +653,13 @@ function frW(t,f,w){const fr=FR[t]&&FR[t][f|0];if(!fr)return w;if(t==='H'&&w===3
 {const D=(t,f,x)=>{FR[t][f].fd+=x};
 D('H',0,'。ミサイルランチャーを持てる');D('H',2,'。ミサイルランチャーを持てる');D('H',7,'。ミサイルランチャーを持てる');
 D('H',3,'。両肩にミサイルポッドを固定装備し、約4.5秒ごとに誘導ミサイル4発を撃つ（固定装備は外せず、ロケットの代わりになる）');D('H',5,'。背中にミサイルポッドを固定装備し、約4.5秒ごとに誘導ミサイル4発を撃つ（固定装備は外せず、ロケットの代わりになる）');
-D('H',4,'。大口径の照射ビーム砲「ヘリオスカノン」を固定装備。チャージに約2.6秒かかるが、照射中の2秒間は射線上の敵すべてにダメージを与え続ける（固定装備は外せず、ロケットの代わりになる）');
+D('H',6,'。両肩にミサイルポッドを固定装備する（外せない）。保有は1機まで');D('H',4,'。大口径の照射ビーム砲「ヘリオスカノン」を固定装備。チャージに約2.6秒かかるが、照射中の2秒間は射線上の敵すべてにダメージを与え続ける（固定装備は外せず、ロケットの代わりになる）');
 D('P',1,'。哨戒・監視の系統で、広域レーダーを固定装備する。修理装置やリペアポッドは積めない');D('P',4,'。哨戒・監視の系統で、広域レーダーを固定装備する。修理装置やリペアポッドは積めない');
 D('P',2,'。修理の系統で、修理装置・補給装置・リペアポッドを積める。広域レーダーは積めない');D('P',5,'。修理の系統で、修理装置・補給装置・リペアポッドを積める。広域レーダーは積めない')}/* FZ: the fused slot; FLZ: cruising height of the flight form *//* shield size by maker: Argo standard, Werner large, Mistral and Corone none */
 function fuseDef(t,a,b){const A=FR[t][a],B=FR[t][b];if(!A||!B||A.fz||B.fz||a===b)return null;const m=k=>Math.round(((A[k]+B[k])/2*1.05+Math.abs(A[k]-B[k])*.15)*100)/100,h=x=>Math.ceil(x.length/2);
   return{fn:A.fn.slice(0,h(A.fn))+B.fn.slice(B.fn.length-h(B.fn)),fd:A.fn+'と'+B.fn+'の合成機。両方の長所を受け継ぎ、平均より少し高い性能を持つ。外見は'+A.fn+'を受け継ぐ',hp:m('hp'),spd:m('spd'),um:m('um'),rng:m('rng'),si:m('si'),p:Math.round((A.p+B.p)*.7),sc:(A.sc+B.sc)/2,mdl:A.mdl|0,vis:a,sh:Math.max(SHM[STY[t][a]|0],SHM[STY[t][b]|0]),fz:1}}
 FR.L=FR.S;
-function applyFrame(T,t,v,fz){let f=(FR[t]&&FR[t][v|0])||null;if(!f)return T;if(f.fz){const z=fz&&fz[t==='L'?'S':t];f=(z&&fuseDef(t,z[0],z[1]))||f}T.fv=f.vis!==undefined?f.vis:v|0;T.tf=f.tf|0;if(T.shieldHp)T.shieldHp=Math.round(T.shieldHp*(f.sh!==undefined?f.sh:STY[t]?SHM[STY[t][T.fv]|0]:1));T.mdl=f.mdl|0;T.fn=f.fn;T.sc=f.sc;T.hp=Math.round(T.hp*f.hp);T.spd*=f.spd;if(T.bspd)T.bspd*=f.spd;T.rng*=f.rng;if(T.keep)T.keep*=f.rng;if(T.min)T.min*=1;if(T.sight)T.sight*=f.si;if(T.radar)T.radar*=f.si;T.fsi=f.si;T.fum=f.um;return T}
+function applyFrame(T,t,v,fz){let f=(FR[t]&&FR[t][v|0])||null;if(!f)return T;if(f.fz){const z=fz&&fz[t==='L'?'S':t];f=(z&&fuseDef(t,z[0],z[1]))||f}T.cost=f.cost|0;T.rsp=rspOf(f.cost|0);T.fv=f.vis!==undefined?f.vis:v|0;T.tf=f.tf|0;if(T.shieldHp)T.shieldHp=Math.round(T.shieldHp*(f.sh!==undefined?f.sh:STY[t]?SHM[STY[t][T.fv]|0]:1));T.mdl=f.mdl|0;T.fn=f.fn;T.sc=f.sc;T.hp=Math.round(T.hp*f.hp);T.spd*=f.spd;if(T.bspd)T.bspd*=f.spd;T.rng*=f.rng;if(T.keep)T.keep*=f.rng;if(T.min)T.min*=1;if(T.sight)T.sight*=f.si;if(T.radar)T.radar*=f.si;T.fsi=f.si;T.fum=f.um;return T}
 function mkT(ld,t,w,v){w=frW(t,v,w);const T=applyFrame(Object.assign({},TY[t],WPN[t][w]),t,v,ld&&ld.fz),u=ld.up[UPT[t]],fx=FR[t][v|0]&&FR[t][v|0].fx;if(fx){T.fx=fx;T.rk=0;if(fx==='mp'){T.mp=4.5;T.ammo2=6}else{T.hc=1;T.ammo2=5}}T.um=(1+.05*u[1])*(T.fum||1);T.hp=Math.round(T.hp*(1+u[0]/15));T.dmg=T.dmg*T.um;if(T.heal)T.heal*=T.um;return T}/* upgrade points run 0..9: +6.7% armour and +5% firepower each */
 const COST={dep:0,art:150,ship:250,nuke:800,ace:250};const CMD_CD=45;/* the commander mech is free to field; losing it starts this many seconds of cooldown */const ACE_CD=45;/* seconds before another ace can be called after one is lost */
 /* supply ship: called in for CP; squads respawn from it and ammo refills near it until it is destroyed */
@@ -735,7 +745,7 @@ const WPL=[];for(const k of CKS)for(let i=0;i<CW[k].length&&!(i===3&&(k==='H'||k
   wOk=(k,pk,sk)=>k==='S'?pk==='S'&&sk==='S':pk!=='S'&&(k==='M'?sk==='M':sk!=='S'&&sk!=='M'),SECF=['w2','ammo2','g2','heal','supply','radar','mmin','mmax','mdmg','msp','mn','mcd','mbm','pod'];
 /* What a commander mech may carry. A type's own standard set is always allowed; other weapons depend on the type (WTY) and on what the maker's frames cannot mount (WBAN, by maker). */
 const WTY={A:['マシンガン','ショットガン','バズーカ','サブマシンガン','格闘','修理パルス'],H:['連射砲','ガトリング','機関砲','バズーカ','マシンガン','ロケット弾','ロケットランチャー','格闘','ミサイルランチャー'],P:['サブマシンガン','マシンガン','ショットガン','修理パルス','補給パルス','修理パルス（広域レーダー）','リペアポッド'],M:['機関砲','連射砲','ガトリング'],S:[]},
-  WBAN=[['ロケットランチャー','補給パルス'],['格闘','サブマシンガン','修理パルス（広域レーダー）'],['バズーカ','ガトリング','機関砲','ロケットランチャー'],['連射砲','機関砲','ロケットランチャー','バズーカ']];
+  WBAN=[['ロケットランチャー','補給パルス'],['格闘','サブマシンガン','修理パルス（広域レーダー）'],['バズーカ','ガトリング','機関砲','ロケットランチャー'],[]];
 const wName=(q,i,sec)=>sec?(CW[q][i].w2||CK[q].w2):CW[q][i].wn;
 function wAllow(k,f,q,i,sec){if(!CW[q]||!CW[q][i])return false;{const fr0=FR[k]&&FR[k][f|0],n0=wName(q,i,sec);if(n0==='ミサイルランチャー')return k==='H'&&!!(fr0&&fr0.ml);if(sec&&k==='P'&&fr0&&fr0.ln==='scout')return q==='P'&&i===2;if(n0==='リペアポッド')return k==='P';if(sec&&k==='P'&&fr0&&fr0.ln==='rep'&&n0==='修理パルス（広域レーダー）')return false}if(q===k&&i===0)return true;const nm=wName(q,i,sec);if(nm===wName(k,0,sec))return true;if(q!==k&&WTY[k].indexOf(nm)<0)return false;const fr=FR[k]&&FR[k][f|0],mk=fr&&fr.fz?0:(STY[k][f|0]|0);return WBAN[mk].indexOf(nm)<0}
 function wDec(k,w){w|=0;if(w>=1000){const p=WPL[(w-1000)&15],q=WPL[(w-1000)>>4];if(p&&q&&wOk(k,p[0],q[0]))return[p[0],p[1],q[0],q[1]];w=0}if(!CW[k][w])w=0;return[k,w,k,w]}
@@ -771,7 +781,7 @@ function shoot(S,u,T,ang,k,ox,oy){const c=Math.cos(ang),s=Math.sin(ang),x=(ox===
   S.projs.push({x,y,px:x,py:y,vx:c*T.ps,vy:s*T.ps,life:T.rng*1.1/T.ps,team:u.team,dmg:T.dmg,sp:T.sp,bm:T.bm,k,w:T.sp>0?'x':T.pel?'p':T.rng>=900?'s':'',z:u.z||0,pc:u.i%NPT===50?1:0});u.shot=(u.shot+1)&3}
 let PK=0;/* 1 while damage dealt by a commander mech is being resolved */
 const STREAK_T=8*30;/* kills within 8 s of the previous one continue the streak */
-function kill(S,e,team){if(PK&&e.team!==team){const k=S.cm[team];k.pk=S.tick-(k.pkT===undefined?-1e9:k.pkT)<=STREAK_T?(k.pk|0)+1:1;k.pkT=S.tick;k.pkn=(k.pkn|0)+1}if(e.type==='C'){S.cm[e.team].pk=0;S.cm[e.team].pkT=-1e9}e.alive=false;e.resp=13;e.tg=e.tb=null;S.kills[team]++;S.cp[team]=Math.min(999,S.cp[team]+(e.type==='C'?KCP.C:e.type==='E'?KCP.E:KCP.u)+(PK&&e.team!==team?KCP.pk:0));if(e.type==='C')S.cm[e.team].cd=CMD_CD;if(e.type==='E')S.aceCd[e.team]=ACE_CD;if(e.type==='N'){const nk=S.nk[e.team];if(nk&&nk.st<2)S.nk[e.team]=null}FXH.boom(e.x,e.y,e.type==='C'||e.type==='E'?46:24)}
+function kill(S,e,team){if(PK&&e.team!==team){const k=S.cm[team];k.pk=S.tick-(k.pkT===undefined?-1e9:k.pkT)<=STREAK_T?(k.pk|0)+1:1;k.pkT=S.tick;k.pkn=(k.pkn|0)+1}if(e.type==='C'){S.cm[e.team].pk=0;S.cm[e.team].pkT=-1e9}e.alive=false;e.resp=e.sq>=0&&e.T.rsp?e.T.rsp:13;e.tg=e.tb=null;S.kills[team]++;S.cp[team]=Math.min(999,S.cp[team]+(e.type==='C'?KCP.C:e.type==='E'?KCP.E:KCP.u)+(PK&&e.team!==team?KCP.pk:0));if(e.type==='C')S.cm[e.team].cd=CMD_CD;if(e.type==='E')S.aceCd[e.team]=ACE_CD;if(e.type==='N'){const nk=S.nk[e.team];if(nk&&nk.st<2)S.nk[e.team]=null}FXH.boom(e.x,e.y,e.type==='C'||e.type==='E'?46:24)}
 function baseDmg(v,t){let d=0,m=0;for(const b of v.bases)if(b.team===t){m+=b.max;d+=b.max-(b.alive?b.hp:0)}return d/m}
 function calcVis(S){const U=S.units;
   for(const e of U){e.seen=false;if(!e.alive)continue;const t=1-e.team;
@@ -1226,7 +1236,7 @@ const MP=t=>BASEC[t]*10,UPP=[1500,3000,5000],fmt=n=>Math.round(n).toLocaleString
 const HT='AHSPM',TLBL={A:'強襲',H:'重撃',S:'狙撃',L:'狙撃',P:'支援',M:'砲撃'},ULBL={A:'強襲',H:'重撃',P:'支援',M:'砲撃',S:'狙撃'};
 function startLd(){const ld=defLd(),n={A:[3,3,3,3,2],H:[1,1,1,1,2],P:[1,1,1,0,0],M:[1,0,1,0,0],S:[0,1,0,2,2],L:[0,0,0,0,0]};for(let q=0;q<5;q++)for(const t of TORD)ld.sq[q][t]=[n[t][q],0];ld.sq[4].S[1]=1;return normLd(ld)}
 function aiLd(n){const ld=defLd(),pat='AHAPASHMAL';for(let q=0;q<5;q++){for(const t of TORD)ld.sq[q][t]=[0,0];const k=Math.min(MAXSQ,(n/5|0)+(q<n%5?1:0));for(let j=0;j<k;j++)ld.sq[q][j<10?pat[j]:'A'][0]++;for(const t of 'AHSPM'){const f=(q*2+t.charCodeAt(0))%FR[t].length;ld.sq[q][t][2]=FR[t][f%FZ].gone?0:f%FZ}}return normLd(ld)}
-let save={v:1,rev:0,funds:1000,own:{A:[14,0,0],H:[6,0,0],P:[3,0,0],M:[2,0,0],S:[5,0,0],L:[0,0,0]},wp:{A:1,H:1,P:1,M:1,S:3,L:1},up:{A:[0,0],H:[0,0],P:[0,0],M:[0,0],S:[0,0]},cmd:{kind:'H',up:[0,0],w:{A:0,H:0,P:0,M:0,S:0},wp:{A:1,H:1,P:1,M:1,S:1},f:{A:0,H:0,P:0,M:0,S:0}},ld:'',games:0,wins:0};
+let save={v:1,rev:0,funds:1000,own:{A:[14,0,0],H:[6,0,0],P:[3,0,0],M:[2,0,0],S:[5,0,0],L:[0,0,0]},wp:{A:1,H:1,P:1,M:1,S:3,L:1},up:{A:[0,0],H:[0,0],P:[0,0],M:[0,0],S:[0,0]},cmd:{kind:'H',up:[0,0],w:{A:0,H:0,P:0,M:0,S:0},wp:{A:1,H:1,P:1,M:1,S:1},f:{A:0,H:0,P:0,M:0,S:0}},ld:'',games:0,wins:0,ov:1};
 for(const t of TORD)while(save.own[t].length<FR[t].length)save.own[t].push(0);
 let edF=0;let curKind='H',myLd=startLd(),edSq=0,store='local',dbDoc=null,saving=false,dirty=false;
 const UNL=4;/* developing a machine costs this many times its unit price; once developed any number can be fielded */
@@ -1237,7 +1247,7 @@ function normSave(o){try{if(!o||typeof o!=='object')return null;const iv=(x,lo,h
   /* fusion was removed in v0.65: a fused machine goes back to the two machines it was made from, and its cost is returned */for(const t of 'AHPMS'){const z=n.fz[t],c=n.own[t][8]|0;if(c>0){if(z)for(const f of z)n.own[t][f]=Math.min(MAXU,n.own[t][f]+c);n.funds+=1000*c}n.own[t][8]=0}n.fz={};
   const um=o.upv===2?1:3;n.upv=2;n.tk=[0,1,2].map(i=>iv(o.tk&&o.tk[i],0,999));if(o.upv!==2)n.tk[0]+=2;/* a couple of tickets to start with */for(const t of 'AHPMS'){const u=o.up&&o.up[t];n.up[t]=[iv((u&&u[0]||0)*um,0,9),iv((u&&u[1]||0)*um,0,9)]}const cq=o.cmd||{};n.cmd={kind:CK[cq.kind]?cq.kind:'H',up:[iv((cq.up&&cq.up[0]||0)*um,0,9),iv((cq.up&&cq.up[1]||0)*um,0,9)],w:{},wp:{}};
   for(const k of CKS){n.cmd.wp[k]=iv(cq.wp&&cq.wp[k],1,15)|1;const wr=Math.floor(+(cq.w&&cq.w[k])||0),w=iv(wr,0,3);n.cmd.w[k]=wr>=1000&&wr<1256&&wDec(k,wr)[0]+wDec(k,wr)[1]+wDec(k,wr)[2]+wDec(k,wr)[3]!==k+'0'+k+'0'?wr:CW[k][w]&&(n.cmd.wp[k]>>w&1)?w:0}
-  n.own.S[0]=Math.min(MAXU,n.own.S[0]+n.own.L[0]);for(const t of 'AHPMS')n.own[t][0]=Math.max(1,n.own[t][0]);for(const t of 'AHPMS')for(let f=0;f<FR[t].length;f++)if(FR[t][f].gone&&n.own[t][f]>0){n.funds+=Math.round(n.own[t][f]*FR[t][f].p/2);n.own[t][f]=0}n.own.L=FR.L.map(()=>0);n.wp.S|=3;n.cmd.f={};for(const k of CKS){const f=iv(cq.f&&cq.f[k],0,FR[k].length-1);n.cmd.f[k]=n.own[k][f]>0?f:0}/* beam snipers used to be a separate type */return n}catch(e){return null}}
+  n.own.S[0]=Math.min(MAXU,n.own.S[0]+n.own.L[0]);for(const t of 'AHPMS')n.own[t][0]=Math.max(1,n.own[t][0]);if(o.ov!==1)for(const q of [['A',3],['A',6],['H',6],['S',6]]){n.funds+=n.own[q[0]][q[1]]*200;n.own[q[0]][q[1]]=0}n.ov=1;for(const t of 'AHPMS')for(let f=0;f<FR[t].length;f++)if(FR[t][f].uniq)n.own[t][f]=Math.min(1,n.own[t][f]);/* slots that once held retired machines now hold the one-off machines */for(const t of 'AHPMS')for(let f=0;f<FR[t].length;f++)if(FR[t][f].gone&&n.own[t][f]>0){n.funds+=Math.round(n.own[t][f]*FR[t][f].p/2);n.own[t][f]=0}n.own.L=FR.L.map(()=>0);n.wp.S|=3;n.cmd.f={};for(const k of CKS){const f=iv(cq.f&&cq.f[k],0,FR[k].length-1);n.cmd.f[k]=n.own[k][f]>0?f:0}/* beam snipers used to be a separate type */return n}catch(e){return null}}
 function clampLd(ld){normLd(ld);let cut=false;for(const t of TORD)for(let v=0;v<FR[t].length;v++){let over=usedOf(ld,t,v)-save.own[t][v];for(let q=4;q>=0&&over>0;q--){const e=ld.sq[q][t],d=Math.min(over,e[3][v]);if(!d)continue;e[3][v]-=d;e[0]-=d;over-=d;cut=true}
   for(const q of ld.sq)if(!(save.wp[t]>>q[t][1]&1))q[t][1]=0}return cut}
 function fzSync(){for(const t of 'AHPMS'){const z=save.fz&&save.fz[t],d=z&&fuseDef(t,z[0],z[1]);Object.assign(FR[t][FZ],d||{gone:1,fn:'合成機',fd:'2機を合成して生み出す機体。ショップの「合成」で作る',hp:1,spd:1,um:1,rng:1,si:1,p:0,sc:1,mdl:0,vis:undefined,sh:undefined},{fz:1});if(!d){if(save.fz)save.fz[t]=null;save.own[t][FZ]=0}}if(myLd)myLd.fz=save.fz}
@@ -1314,10 +1324,10 @@ const PICS={};function picURL(t,f){const id=t+f+(t==='A'||t==='H'||t==='P'||t===
 let compTy='A';
 /* Squad builder: the squad's members as picture cards on top, the hangar below (one type at a time). Tap a hangar card to add one machine. */
 function compRender(px){normLd(myLd);const n=ldCount(myLd),sq=myLd.sq[edSq],N=$(px+'N'),Tb=$(px+'Tabs'),R=$(px+'Rows');if(!N||!Tb||!R)return;
-  N.innerHTML='出撃 <b>'+n+'</b>/'+MAXU+' 機';N.className=n>MAXU||n<1?'over':'';
+  {let c=0;for(const q of myLd.sq)for(const y of 'AHPMS')for(let f=0;f<FR[y].length;f++)c+=(q[y][3][f]|0)*(FR[y][f].cost|0);N.innerHTML='出撃 <b>'+n+'</b>/'+MAXU+' 機　総コスト <b>'+c+'</b>（平均 '+(n?Math.round(c/n):0)+'／再出撃 平均'+(n?rspOf(c/n):0)+'秒）'}N.className=n>MAXU||n<1?'over':'';
   let h='';for(let q=0;q<5;q++){const c=sqCount(myLd.sq[q]);h+='<button type="button" data-sq="'+q+'" class="'+(q===edSq?'on':'')+'">'+SQN[q]+'小隊<small>'+c+'機</small></button>'}Tb.innerHTML=h;
   const card=(y,f,mode)=>{const F=FR[y][f],own=save.own[y][f],inq=sq[y][3][f]|0,free=own-usedOf(myLd,y,f),can=free>0&&n<MAXU,at='data-t="'+y+'" data-f="'+f+'"';
-    return'<div class="mc ty'+y+(inq?' on':'')+(mode&&!can?' no':'')+'"><button type="button" class="mcp" '+at+' data-d="1" aria-label="'+F.fn+'を1機追加"'+(can?'':' disabled')+'><img alt="" src="'+picURL(y,f)+'"><i>'+TLBL[y]+'</i>'+(inq?'<em>×'+inq+'</em>':'')+'</button><b>'+F.fn+'</b><small>'+(mode?'残り '+free+'/'+own:mkN(y,f))+'</small><div class="mcb"><button type="button" '+at+' data-d="-1" aria-label="'+F.fn+'を1機減らす"'+(inq?'':' disabled')+'>−</button><button type="button" '+at+' data-d="1" aria-label="'+F.fn+'を1機追加"'+(can?'':' disabled')+'>＋</button>'+(mode?'<button type="button" class="mx" '+at+' data-d="99" aria-label="'+F.fn+'を残り全部入れる"'+(can?'':' disabled')+'>全部</button>':'')+'</div></div>'};
+    return'<div class="mc ty'+y+(inq?' on':'')+(mode&&!can?' no':'')+'"><button type="button" class="mcp" '+at+' data-d="1" aria-label="'+F.fn+'を1機追加"'+(can?'':' disabled')+'><img alt="" src="'+picURL(y,f)+'"><i>'+TLBL[y]+'</i>'+(inq?'<em>×'+inq+'</em>':'')+'</button><b>'+F.fn+'</b><small>コスト'+F.cost+'　'+(mode?'残り '+free+'/'+own:mkN(y,f))+'</small><div class="mcb"><button type="button" '+at+' data-d="-1" aria-label="'+F.fn+'を1機減らす"'+(inq?'':' disabled')+'>−</button><button type="button" '+at+' data-d="1" aria-label="'+F.fn+'を1機追加"'+(can?'':' disabled')+'>＋</button>'+(mode?'<button type="button" class="mx" '+at+' data-d="99" aria-label="'+F.fn+'を残り全部入れる"'+(can?'':' disabled')+'>全部</button>':'')+'</div></div>'};
   h='<div class="cbar"><i style="width:'+Math.min(100,n/MAXU*100)+'%"></i><span>全小隊の合計 '+n+' / '+MAXU+' 機</span></div>';
   h+='<p class="chd"><b>'+SQN[edSq]+'小隊のメンバー</b>　'+sqCount(sq)+'機'+(sqCount(sq)?'　<span>'+HT.split('').filter(y=>sq[y][0]).map(y=>TLBL[y]+sq[y][0]).join('・')+'</span>':'')+'</p><div class="mcs">';let any=false;
   for(const y of HT)for(let f=0;f<FR[y].length;f++)if(sq[y][3][f]|0){any=true;h+=card(y,f,0)}
@@ -1327,10 +1337,10 @@ function compRender(px){normLd(myLd);const n=ldCount(myLd),sq=myLd.sq[edSq],N=$(
     if(ow.length>1){h+='<select data-w="'+y+'" aria-label="'+TLBL[y]+'の武器">';for(const i of ow)h+='<option value="'+i+'"'+(i===e[1]?' selected':'')+'>'+W[i].wn+'</option>';h+='</select>'}else h+='<b>'+W[e[1]].wn+'</b>';h+='</p><div class="mcs">';let got=false;
     for(let f=0;f<FR[y].length;f++){if(!save.own[y][f]&&!(e[3][f]|0))continue;got=true;h+=card(y,f,1)}if(!got)h+='<p class="cgn">'+TLBL[y]+'の保有機がありません（ショップで購入・ガチャ）</p>';h+='</div>'}
   R.innerHTML=h}
-const frStat=F=>{const q=(n,x)=>n+' '+(Math.round((x-1)*100)?(x>1?'＋':'−')+Math.abs(Math.round((x-1)*100))+'%':'標準');return'標準機比：'+q('装甲',F.hp)+'　'+q('速度',F.spd)+'　'+q('火力',F.um)+'　'+q('射程',F.rng)+'　'+q('索敵',F.si)};
+const frStat=F=>{const q=(n,x)=>n+' '+(Math.round((x-1)*100)?(x>1?'＋':'−')+Math.abs(Math.round((x-1)*100))+'%':'標準');return'<b>コスト '+F.cost+'</b>（再出撃 '+rspOf(F.cost)+'秒）　標準機比：'+q('装甲',F.hp)+'　'+q('速度',F.spd)+'　'+q('火力',F.um)+'　'+q('射程',F.rng)+'　'+q('索敵',F.si)};
 const mkN=(t,f)=>FR[t][f].fz?'合成機':MAKER[STY[t][f]|0].n,shT=(t,f)=>{if(t!=='A')return'';const m=FR[t][f].sh!==undefined?FR[t][f].sh:SHM[STY[t][f]|0];return'　盾：'+(m>1?'大型':m>0?'あり':'なし')};
 const mkrOf=(t,f)=>{if(FR[t][f].fz)return'<b>合成機</b>'+shT(t,f);const m=MAKER[STY[t][f]|0];return'開発：<b>'+m.n+'</b>　'+m.d+'。'+shT(t,f)};
-const FCOST=1000,fzSel={t:'A',a:-1,b:-1};const GCOST=400,GPOOL=[];for(const t of 'AHPMS')for(let f=0;f<FZ;f++)if(!FR[t][f].gone)GPOOL.push([t,f,Math.pow(300/FR[t][f].p,3)]);const gRar=F=>F.p<=450?0:F.p<=620?1:2;
+const FCOST=1000,fzSel={t:'A',a:-1,b:-1};const GCOST=400,GPOOL=[];for(const t of 'AHPMS')for(let f=0;f<FZ;f++)if(!FR[t][f].gone&&!FR[t][f].uniq)GPOOL.push([t,f,Math.pow(300/FR[t][f].p,3)]);const gRar=F=>F.p<=450?0:F.p<=620?1:2;
 function gachaPick(){let tot=0;for(const q of GPOOL)tot+=q[2];let x=Math.random()*tot;for(const q of GPOOL){x-=q[2];if(x<=0)return q}return GPOOL[0]}
 /* ---- upgrades by ticket: a ticket calls in an engineer at random; better tickets make the better engineers more likely ---- */
 const TKT=[{n:'強化チケット',p:800,w:[55,35,9,1]},{n:'上級強化チケット',p:2000,w:[20,45,28,7]},{n:'特級強化チケット',p:4500,w:[0,25,50,25]}],
@@ -1392,7 +1402,7 @@ function shopRender(){if(screen!=='shop')return;if(shTab==='F')shTab='G';$('shC'
       h+=item(X.wn+'＋'+X.w2,w.wd,w.p?(ow?'所持':'未所持'):'標準装備',!w.p?'':ow?'<button type="button" class="buy sell" data-csw="'+k+'" data-i="'+i+'">売却　＋'+fmt(Math.round(w.p/2))+'</button>':pc(0,save.funds>=w.p)+'data-cbs="'+k+'" data-i="'+i+'">購入　'+fmt(w.p)+'</button>')}}
     h+='<p class="bmh">指揮官機の機体は、同じタイプで保有している機体から格納庫で選びます。</p>'}
   else{h+='<p class="lbl">機体</p>';for(let i=0;i<FZ;i++){if(FR[t][i].gone)continue;const F=FR[t][i],n=save.own[t][i],pct=x=>(x>=1?'+':'')+Math.round((x-1)*100)+'%';
-      h+=item(F.fn+'<small class="mk">'+MAKER[STY[t][i]|0].n+'</small>',F.fd+'。<br>'+frStat(F)+shT(t,i),'保有 '+n+'（配置 '+usedOf(myLd,t,i)+'）',pc(0,save.funds>=F.p&&n<MAXU)+'data-buy="'+t+'" data-i="'+i+'">購入　'+fmt(F.p)+'</button>'+(n>0?'<button type="button" class="buy sell" data-sell="'+t+'" data-i="'+i+'">売却　＋'+fmt(Math.round(F.p/2))+'</button>':''))}
+      h+=item(F.fn+'<small class="mk">'+MAKER[STY[t][i]|0].n+'</small>',F.fd+'。<br>'+frStat(F)+shT(t,i),'保有 '+n+'（配置 '+usedOf(myLd,t,i)+'）',pc(0,save.funds>=F.p&&n<(F.uniq?1:MAXU))+'data-buy="'+t+'" data-i="'+i+'">購入　'+fmt(F.p)+'</button>'+(n>0?'<button type="button" class="buy sell" data-sell="'+t+'" data-i="'+i+'">売却　＋'+fmt(Math.round(F.p/2))+'</button>':''))}
     h+='<p class="lbl">武器</p>';const W=WPN[t];for(let i=0;i<W.length;i++){const w=W[i],ow=!!(save.wp[t]>>i&1);
       h+=item(w.wn,w.wd,w.p?(ow?'所持':'未所持'):'標準装備',!w.p?'':ow?'<button type="button" class="buy sell" data-sw="'+t+'" data-i="'+i+'">売却　＋'+fmt(Math.round(w.p/2))+'</button>':pc(0,save.funds>=w.p)+'data-bw="'+t+'" data-i="'+i+'">購入　'+fmt(w.p)+'</button>')}}
   $('shList').innerHTML=h}
@@ -1434,7 +1444,7 @@ const edClick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.data
     if(dl>0){const free=save.own[d.t][f]-usedOf(myLd,d.t,f),room=MAXU-ldCount(myLd);if(free<=0){toast('未配置の'+FR[d.t][f].fn+'がありません。ショップで購入するか他の小隊から外してください');return}if(room<=0){toast('出撃できるのは全体で最大'+MAXU+'機です');return}dl=Math.min(dl,free,room)}else dl=-Math.min(1,q[3][f]);if(!dl)return;q[3][f]+=dl;q[0]+=dl}
   else if(d.fuse){const t=fzSel.t,a=fzSel.a,b2=fzSel.b,D=fuseDef(t,a,b2);if(!D||!(save.own[t][a]>0)||!(save.own[t][b2]>0))return;if(save.own[t][FZ]>=MAXU){toast('合成機はこれ以上保有できません');return}if(!pay(FCOST))return;save.own[t][a]--;save.own[t][b2]--;save.fz[t]=[a,b2];save.own[t][FZ]++;fzSync();clampLd(myLd);SND.play('streak',10);toast(D.fn+'が完成しました。編成で小隊に配置できます')}
   else if(d.gacha){const n=+d.gacha===10?10:1;if(!pay(n>1?GCOST*9:GCOST))return;gachaLog=[];let best=0;for(let i=0;i<n;i++){const q=gachaPick(),F=FR[q[0]][q[1]];best=Math.max(best,gRar(F));const nw=!(save.own[q[0]][q[1]]>0)&&!gachaLog.some(z=>z[0]===q[0]&&z[1]===q[1]);if(save.own[q[0]][q[1]]>=MAXU){save.funds+=Math.round(F.p/2);gachaLog.push([q[0],q[1],1,nw])}else{save.own[q[0]][q[1]]++;gachaLog.push([q[0],q[1],0,nw])}}gachaShow(gachaLog.slice());}
-  else if(d.buy){const f=+d.i|0,F=FR[d.buy][f];if(!F)return;if(save.own[d.buy][f]>=MAXU){toast('この機体はこれ以上保有できません');return}if(!pay(F.p))return;save.own[d.buy][f]++;toast(F.fn+'を1機購入しました。編成で小隊に配置できます')}
+  else if(d.buy){const f=+d.i|0,F=FR[d.buy][f];if(!F)return;if(save.own[d.buy][f]>=(F.uniq?1:MAXU)){toast(F.uniq?'ワンオフ機は1機しか保有できません':'この機体はこれ以上保有できません');return}if(!pay(F.p))return;save.own[d.buy][f]++;toast(F.fn+'を1機購入しました。編成で小隊に配置できます')}
   else if(d.sell){const t=d.sell,f=+d.i|0,F=FR[t][f];if(!F||save.own[t][f]<=0)return;if(ownAll(t)<=1&&'AHSPM'.indexOf(t)>=0&&HT.split('').every(y=>y===t||ownAll(y)===0)){toast('最後の1機は売却できません');return}
     save.own[t][f]--;save.funds+=Math.round(F.p/2);SND.play('sell');const cut=clampLd(myLd);if(ldCount(myLd)<1){save.own[t][f]++;save.funds-=Math.round(F.p/2);applySave(save);toast('出撃できる機体がなくなるため売却できません');return}toast(F.fn+'を売却しました（＋'+fmt(Math.round(F.p/2))+'）'+(cut?'。編成から外しました':''))}
   else if(d.sw){const t=d.sw,i=+d.i,w=WPN[t][i];if(!w||!w.p||!(save.wp[t]>>i&1))return;save.wp[t]&=~(1<<i);save.funds+=Math.round(w.p/2);SND.play('sell');for(const q of myLd.sq)if(q[t][1]===i)q[t][1]=0;toast('武器「'+w.wn+'」を売却しました（＋'+fmt(Math.round(w.p/2))+'）')}
@@ -1609,7 +1619,7 @@ function sndBtn(){const b=$('bSnd');if(b)b.textContent='効果音：'+(SND.on?'�
 function boomSnd(x,y,r){if(mode==='demo'||!piloting())return;/* battle sounds only in the pilot view */if(r>=NR){SND.play('nuke');return}let lx,ly,far;if(piloting()){const u=myCmdr();lx=u.x;ly=u.y;far=1100}else{lx=cam.x;ly=cam.y;far=1500/Math.max(.35,cam.z)}
   const d=hyp(x-lx,y-ly);if(d>far)return;const v=(1-d/far)*(piloting()?1:.45);if(r<20)SND.play('tick',v);else SND.play('boom',Math.min(1,v*(.55+r/200)),r>=150)}
 /* shown small in the corner of every screen; raise it with every published change */
-const VERSION='v0.66　2026-12-16';$('ver').textContent=VERSION;
+const VERSION='v0.67　2026-12-16';$('ver').textContent=VERSION;
 let aceV=null,aceUp=false,supWas=false,bsV=null,lockIn=false,gachaLog=[];const bsAl=[];let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 const V=()=>mode==='guest'&&G?G:S;
 const fogOn=()=>(mode==='solo'||mode==='host'||(mode==='guest'&&seat))&&V().winner<0&&!V().train;
@@ -2030,7 +2040,7 @@ for(const k of ['A','Ax','H','P','M','S','L']){const X=MXT[k==='Ax'?'A':k];for(l
 const FCOL={A:[0xc9cdd0,0x4f5d3a,0x8a7a5a,0xf2c230,0x34383f,0x5a4632,0xf0703a,0x9aa3ad],H:[0x7c8468,0x3d4a2f,0xa8935a,0xb8b5a6,0x4f3d2e,0x4a4560,0x6fbf4a,0x6e737a],
   P:[0xd6d6cf,0xa7b8a4,0x5f6e3c,0xc9b98f,0x7a6e8c,0x44573a,0xf4b6cf,0xbfb59a],M:[0x7b7f75,0x453c32,0x9c8148,0xa9adb0,0x2f372b,0x80502a,0x9a6ae0,0x59616b],S:[0xb9beac,0x4d4658,0xb39a78,0x2c2f33,0x5f6c4e,0xa59a4a,0xd8b880,0x8f9aa8]};FCOL.L=FCOL.S;FCOL.Ax=FCOL.A;
 {const mix=(c,d,a)=>{const m=sh=>Math.round((c>>sh&255)*(1-a)+(d>>sh&255)*a);return m(16)<<16|m(8)<<8|m(0)};for(let t=0;t<2;t++)for(const k in FCOL)for(let f=0;f<8;f++)MCOL[t][f?k+f:k]=mix(FCOL[k][f],t?0xd8452d:0x2f86d8,.14)}
-const mechKey=(mk,f)=>f&&MECH[mk+f]?mk+f:mk;for(const k of ['A','Ax','H','S','L']){MECH[k+'7f']=[MECH[k+'7'][0],MECH[k+'7'][1]];for(let t=0;t<2;t++)MCOL[t][k+'7f']=MCOL[t][k+'7']}
+const mechKey=(mk,f)=>f&&MECH[mk+f]?mk+f:mk;for(const k of ['A3','Ax3','A6','Ax6','H6','S6','L6'])if(MECH[k]){MCOL[0][k]=0xc9d3e6;MCOL[1][k]=0xe8cdc6}/* Orbis machines share one pale livery */for(const k of ['A','Ax','H','S','L']){MECH[k+'7f']=[MECH[k+'7'][0],MECH[k+'7'][1]];for(let t=0;t<2;t++)MCOL[t][k+'7f']=MCOL[t][k+'7']}
 /* ---------- detailed mech models ----------
    The MECH tables above stay as the coarse layout (they place each type's equipment). The drawn model is built from "prims": tapered blocks and
    many-sided cylinders, each with a rig group (0 body, 1/2 legs, 3/4 arms) and a colour class (armour, dark armour, frame, gun metal, light accent, sensor glow).
@@ -2468,7 +2478,48 @@ const rangia=v=>()=>{const[R,a]=mk();
   a([9,2.6,1.8],[10.4,22.5,6.8],'gun',5,{bv:.3});a([13,1.1,1.1],[21,22.9,6.8],'gun',5,X(8));a([2,1.8,1.8],[27.6,22.9,6.8],'frame',5,X(8));a([5,1.8,1.8],[11,25,6.8],'gun',5,X(8));a([.5,2,2],[13.7,25,6.8],'glow',5,X(8));a([2,3,1.4],[9.4,20.2,6.8],'armor2',5);a([6,2,1.4],[3,22.4,6.8],'armor2',5,{ax:'x',bx:.6});
   if(v){a([1,9,1],[-2.4,38.6,0],'frame',0,CY(6));a([4.4,3.4,4.4],[-2.4,44,0],'armor2',0,CY(12));a([1.2,2.4,2.4],[-.2,44,0],'glow',0,X(10));a([1.4,1.4,1.4],[-2.4,46.2,0],'accent',0,{sph:1});a([6,2.4,2.4],[.6,32,-7.6],'gun',3,X(10));a([.6,2,2],[3.8,32,-7.6],'glow',3,X(10));a([.3,8,.3],[-3.4,36,3],'accent',0,CY(5,{rz:.2}))}
   else a([.3,7,.3],[-2,37.6,-2],'accent',0,CY(5,{rz:.15}));
-  R.hip=17.5;R.sh=28.8;R.hand=[7.6,22.1,6.8];return R};BESP.S[2]=rangia(0);BESP.S[5]=rangia(1)}
+  R.hip=17.5;R.sh=28.8;R.hand=[7.6,22.1,6.8];return R};BESP.S[2]=rangia(0);BESP.S[5]=rangia(1);
+/* ---- Orbis one-offs: hexagonal armour and amber fins; each is its own design ---- */
+/* Asterio: a walking breach ram. Slab chest, a tower shield as tall as the machine on the left arm, a short heavy carbine. */
+BESP.A[3]=()=>{const[R,a]=mk();
+  for(const sg of [-1,1]){const g=sg<0?1:2,z=sg*5.4;legA(a,g,z,1.18,'armor2');a([2,5,6.4],[3.6,6,z],'accent',g,{tx:.6})}
+  a([6,4,9],[0,17.9,0],'frame');a([5.4,2.6,6.4],[0,21,0],'gun',0,CY(6));a([10,8,14],[.6,26.8,0],'armor',0,CY(6,{ax:'x'}));a([3,6,10],[5.6,27,0],'armor2',0,{tx:.6,bv:.6});a([.7,1.2,6],[7.2,28.4,0],'glow');
+  a([5.4,3.6,5.4],[.6,33.4,0],'armor',0,CY(6));a([1,1,4.4],[2.9,33.6,0],'glow');for(const sg of [-1,1])a([4,.6,1.6],[-1.6,35.6,sg*2.4],'accent',0,{rz:.5,tx:.4});
+  a([5,9,11],[-6.4,27,0],'armor2',0,{bv:1});for(const sg of [-1,1]){a([3.4,3.4,3.4],[-8.4,22.6,sg*3],'gun',0,CY(6,{bx:1.3}));a([2,.4,2],[-8.4,20.6,sg*3],'glow',0,CY(6));a([7.4,5.4,5.4],[0,30.6,sg*10.6],'armor',sg<0?3:4,X(6));a([3,.7,5.8],[0,33.6,sg*10.6],'accent',sg<0?3:4)}
+  for(const sg of [-1,1])armA(a,sg,sg*10.4,1.15,29.4);
+  a([2,3,2],[.6,20,-12.6],'frame',3);a([13,30,1.6],[1.4,18.6,-14.2],'armor',3,{bx:.7,tx:.85,bv:.5});a([8,20,.8],[1.4,19.6,-15.2],'armor2',3,{bx:.7});a([10,1.2,.6],[1.4,29,-15.2],'accent',3);a([2,8,.6],[1.4,12,-15.2],'accent',3);
+  a([10,4,3],[11,22.6,10.4],'gun',5,{bv:.5});a([9,2.6,2.6],[20,23,10.4],'gun',5,X(6));a([2.6,3.4,3.4],[25.4,23,10.4],'frame',5,X(6));a([4,5,3],[10,18.8,10.4],'armor2',5);a([4,2.4,2],[4.6,23.8,10.4],'gun',5);
+  R.hip=17.5;R.sh=29.4;R.hand=[7.8,22.3,10.4];return R};
+/* Noctis: a sprinter. Reverse-joint legs with long heel blades, a dart of a body, four swept fins on the back, twin short guns under the forearm. */
+BESP.A[6]=()=>{const[R,a]=mk();
+  for(const sg of [-1,1]){const g=sg<0?1:2,z=sg*4;legM(a,g,z,1);a([7,.6,2],[-5,3.4,z],'accent',g,{rz:.5,tx:.2})}
+  a([4,3,6],[0,17.9,0],'frame',0,{bx:.7});a([3,3.4,3.2],[.2,21,0],'gun',0,CY(6));a([10,5,7.4],[2.4,25.6,0],'armor',0,X(6,{pf:[[0,.7],[.5,1],[1,.35]]}));a([.8,1,3],[7,25.8,0],'glow');a([5,1.2,5.6],[.4,28.6,0],'armor2',0,{tx:.6});
+  a([5.4,2.4,3],[1.6,31.8,0],'armor',0,{ax:'x',bx:.8,tx:.3});a([.8,.8,3.4],[3.2,32,0],'glow');a([5,.6,.6],[-2.6,33.2,0],'accent',0,{rz:.35});
+  a([3.4,6,6],[-4.4,25.8,0],'armor2',0,{tx:.8});for(const sg of [-1,1])for(const q of [0,1]){a([13,.6,3.4],[-9.6,29.4-q*5,sg*(5+q*1.5)],q?'accent':'armor2',0,{rz:.55-q*.35,tx:.25})}a([3,3,3],[-5.4,21.6,0],'gun',0,CY(6,{bx:1.3}));a([1.8,.4,1.8],[-5.4,20,0],'glow',0,CY(6));
+  for(const sg of [-1,1]){const z=sg*6.4;a([5,1.8,3.6],[-.2,29.8,z],'armor',sg<0?3:4,{tx:.5});armM(a,sg,z,1,28.6)}
+  for(const q of [-.9,.9]){a([9,1.2,1.2],[11,21.4,6.4+q],'gun',5,X(6));a([1.6,1.6,1.6],[16,21.4,6.4+q],'frame',5,X(6))}a([5,2.2,3.4],[7,21.6,6.4],'armor2',5,{bv:.4});a([3,.6,3.8],[7,23,6.4],'accent',5);
+  R.hip=17.5;R.sh=28.6;R.hand=[7.6,21.9,6.4];return R};
+/* Titanio: a gun fortress on legs. Hexagonal hull, two eight-tube missile blocks over the shoulders, a long twin-barrel gun in both hands. */
+BESP.H[6]=()=>{const[R,a]=mk();
+  for(const sg of [-1,1]){const g=sg<0?1:2,z=sg*7.4;legW(a,g,z,1.25);a([3,6,7.6],[4.8,8,z],'armor2',g,CY(6,{ax:'x'}))}
+  a([10,5,15],[0,18.4,0],'armor2',0,{bv:1});a([12,3,17],[0,20.6,0],'gun',0,CY(6));a([14,11,19],[.4,27.6,0],'armor',0,CY(6,{pf:[[0,.8],[.3,1],[.8,1],[1,.75]]}));a([3,6,10],[7,27.4,0],'armor2',0,{bv:.8,tx:.7});a([.7,1.4,6.4],[8.6,28.6,0],'glow');for(const z of [-3.4,3.4])a([.7,2.6,1.2],[8.6,25.4,z],'accent');
+  a([6,3.4,6],[1,34.4,0],'armor2',0,CY(6));a([1,1,4.6],[3.6,34.6,0],'glow');a([.5,6,.5],[-2,38.6,-2],'accent',0,CY(5));
+  a([6,10,14],[-9,28,0],'armor2',0,{bv:1});for(const sg of [-1,1]){a([4.4,4,4.4],[-10.4,22,sg*4.4],'gun',0,CY(6,{bx:1.3}));a([2.6,.5,2.6],[-10.4,19.8,sg*4.4],'glow',0,CY(6));
+    a([14,8.4,8.4],[-1,40,sg*11],'armor2',0,{rz:.2,bv:.8});a([1,8.8,8.8],[5.8,41.4,sg*11],'gun',0,{rz:.2});for(const y of [-2.6,-.9,.9,2.6])for(const q of [-2,2])a([1,1.5,1.5],[6.5,41.5+y,sg*11+q],'accent',0,X(6,{rz:.2}));a([3,3,5],[-2,35.4,sg*10.4],'frame')}
+  for(const sg of [-1,1]){const z=sg*13,g=sg<0?3:4;a([8,7,7],[0,30,z],'armor',g,X(6));a([3,.8,7.4],[0,33.8,z],'accent',g);armW(a,sg,z,1.15,30)}
+  a([14,5,4],[12,22.4,13],'gun',5,{bv:.6});for(const q of [-1.1,1.1]){a([18,1.8,1.8],[28,22.6+q,13],'gun',5,X(8));a([2.4,2.4,2.4],[37.6,22.6+q,13],'frame',5,X(8))}a([6,3.4,3.4],[21,22.6,13],'armor2',5,X(6));a([6,6,4],[11,18.4,13],'armor2',5,CY(6,{ax:'z'}));a([5,2.6,2.4],[5,23.8,13],'gun',5);
+  R.hip=17.2;R.sh=30;R.hand=[8.3,22.4,13];return R};
+/* Helix: a marksman built around a coil rifle. Narrow body, a sensor mast with three stacked lenses, a rifle whose barrel is ringed with accelerator coils, a stabiliser tail. */
+BESP.S[6]=()=>{const[R,a]=mk();
+  for(const sg of [-1,1]){const g=sg<0?1:2,z=sg*4.4;legM(a,g,z,1.12);a([1,5,3],[5.2,13.6,z],'accent',g,{rz:.6})}
+  a([4.6,3,6.6],[0,17.9,0],'frame',0,{bx:.7});a([3.2,3.4,3.6],[.2,21,0],'gun',0,CY(6));a([8,6.4,8.4],[1,25.8,0],'armor',0,CY(6,{pf:[[0,.75],[.4,1],[1,.8]]}));a([2.4,4,5],[4.6,26,0],'armor2',0,{tx:.6});a([5,1.2,6],[.4,29.6,0],'armor2',0,CY(6));
+  a([2.4,7,2.4],[.6,33.4,0],'armor',0,CY(6));for(const y of [31.6,33.6,35.6])a([.8,1.4,1.4],[1.9,y,0],'glow',0,X(8));a([4,.6,3],[-1.4,37.2,0],'accent',0,{rz:.4,tx:.3});
+  a([3.6,7,7],[-4.6,26,0],'armor2',0,{tx:.8});a([12,.8,4],[-10,24,0],'accent',0,{rz:.5,tx:.3});a([2.8,2.8,2.8],[-5.6,21.4,0],'gun',0,CY(6,{bx:1.3}));
+  for(const sg of [-1,1]){const z=sg*7.2;a([5,2.2,4],[-.2,30,z],'armor',sg<0?3:4,X(6));armM(a,sg,z,1.05,28.8)}
+  {const z=7.2;a([11,3,2.2],[10.6,22.6,z],'gun',5,{bv:.4});a([32,1.3,1.3],[31,23.2,z],'gun',5,X(6));for(const x of [20,24,28,32,36,40])a([1.2,3,3],[x,23.2,z],x%8?'armor2':'accent',5,X(6));a([3,2.4,2.4],[47.6,23.2,z],'frame',5,X(6));a([.6,1.6,1.6],[49.3,23.2,z],'glow',5,X(6));
+    a([8,2.2,2.2],[11,25.8,z],'gun',5,X(8));a([.6,2.4,2.4],[15.2,25.8,z],'glow',5,X(8));a([7,2.4,1.6],[2.6,22.4,z],'armor2',5,{ax:'x',bx:.6});a([2,3.4,1.6],[10,20,z],'armor2',5)}
+  R.hip=17.5;R.sh=28.8;R.hand=[7.6,22.1,7.2];return R};
+}
 /* ---- flight forms: each transformable machine turns into an aircraft with its own airframe (x forward, y up, z right; one rigid group) ---- */
 const BESPF={};
 {const mk=()=>{const R=[],a=(s,p,c,o)=>R.push(Object.assign({s,p,c,g:0},o));return[R,a]},X=(n,o)=>Object.assign({n:n||12,ax:'x'},o),PL=(a,th,p,c,poly,o)=>a([1,th,1],p,c,Object.assign({pl:'y',poly},o)),PZ=(a,th,p,c,poly,o)=>a([1,1,th],p,c,Object.assign({pl:'z',poly},o)),Y=14,mz=(poly,sg)=>poly.map(q=>[q[0],q[1]*sg]);
