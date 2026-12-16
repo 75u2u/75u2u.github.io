@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>隣家解体バトル</title>
+<meta name="claude:search" content="塀に囲まれた敷地で向かい合う2階建ての家を、三人称視点で壊し合う3Dブラウザ対戦ゲーム。3ラウンド制で全壊させた回数を競い、毎ラウンドのランダムな改造カード、台風や流星群などのご近所イベント、番犬や隣の家族の妨害がある。4人のキャラから選べる、派手な演出のバカゲー。">
+<style>
+:root{--panel:rgba(16,20,28,.66);--ink:#f6f2e8;--own:#59a5e8;--foe:#f0694f;--gold:#ffd23f;--hot:#ff4fa3}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none;background:#a9cfe9;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink)}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="rays"></div><div id="pulse"></div>
+<div class="led t"></div><div class="led b"></div><div class="led l"></div><div class="led r"></div>
+
+<style>
+#hud{position:fixed;top:8px;left:8px;right:8px;pointer-events:none;display:none}
+#hud .r1{display:flex;gap:6px;align-items:stretch}
+.gauge{flex:1;background:var(--panel);border-radius:10px;padding:5px 9px;min-width:0}
+.gauge .row{display:flex;justify-content:space-between;font-size:12px;font-weight:700}
+.num{font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;border-radius:4px;transition:width .15s}
+#gOwn i{background:var(--own)}#gFoe i{background:var(--foe)}
+#timer{background:var(--panel);border-radius:10px;padding:0 10px;display:flex;flex-direction:column;justify-content:center;line-height:1.05;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+#timer.low{color:var(--foe)}
+#hud .r2{display:flex;gap:6px;margin-top:6px;align-items:center}
+#score{background:var(--panel);border-radius:10px;padding:4px 10px;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;min-width:92px}
+#score small{font-size:10px;font-weight:600;opacity:.75;margin-right:4px}
+#cscore{background:var(--panel);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:800;color:#ff9c8a;font-variant-numeric:tabular-nums}
+#cscore small{font-size:10px;margin-right:4px;opacity:.85}
+#fever{flex:1;height:14px;border-radius:7px;background:var(--panel);overflow:hidden;position:relative}
+#fever i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--hot));transition:width .12s}
+#fever span{position:absolute;inset:0;font-size:9px;font-weight:800;letter-spacing:.18em;display:flex;align-items:center;justify-content:center}
+#menuBtn,#muteBtn{pointer-events:auto;background:var(--panel);border-radius:10px;padding:6px 9px;font-size:11px;font-weight:700}
+</style>
+<div id="hud">
+  <div id="kos"><span class="who">あなた</span><b id="koP">0</b><span class="vs">全壊数</span><b id="koC">0</b><span class="who">CPU</span></div>
+  <div class="r1">
+    <div class="gauge" id="gOwn"><div class="row"><span>自宅</span><span class="num">100%</span></div><div class="bar"><i></i></div></div>
+    <div id="timer"><small id="rnd">R1</small><span id="tm">0:20</span></div>
+    <div class="gauge" id="gFoe"><div class="row"><span>隣家</span><span class="num">100%</span></div><div class="bar"><i></i></div></div>
+  </div>
+  <div class="r2">
+    <div id="score"><small>被害総額</small><span class="num">¥0</span></div>
+    <div id="cscore"><small>CPU</small><span class="num">¥0</span></div><span style="flex:1"></span>
+    <button id="muteBtn">音ON</button>
+    <button id="menuBtn">メニュー</button>
+  </div>
+  <div class="r2"><div id="fever"><i></i><span>FEVER</span></div></div>
+  <div id="mycards"></div>
+  <div id="ev"><b></b><span></span></div>
+</div>
+
+<style>
+#cross{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;opacity:.85;display:none}
+#cross::before,#cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#cross::before{left:8px;top:0;width:2px;height:18px}#cross::after{top:8px;left:0;height:2px;width:18px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#glow{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 18px var(--hot);transition:opacity .2s}
+#glow.on{opacity:1;animation:glow .5s infinite alternate}
+@keyframes glow{to{box-shadow:inset 0 0 90px 26px var(--gold)}}
+#combo{position:fixed;right:12px;top:30%;text-align:right;pointer-events:none;opacity:0;transition:opacity .25s;text-shadow:0 2px 0 #000,0 0 12px rgba(0,0,0,.6)}
+#combo.on{opacity:1}
+#combo b{display:block;font-size:54px;line-height:1;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}
+#combo.bump b{animation:bump .16s}
+#combo span{font-size:13px;font-weight:800;letter-spacing:.2em}
+#combo em{display:block;font-style:normal;font-size:12px;font-weight:800;color:var(--hot)}
+@keyframes bump{0%{transform:scale(1.7) rotate(-6deg)}100%{transform:scale(1)}}
+#banner{position:fixed;left:0;right:0;top:20%;text-align:center;font-size:40px;font-weight:900;color:#fff;pointer-events:none;opacity:0;text-shadow:0 3px 0 var(--hot),0 0 18px rgba(0,0,0,.7);letter-spacing:.04em}
+#banner.go{animation:banner 1.1s ease-out}
+@keyframes banner{0%{opacity:0;transform:scale(2.4)}14%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1.08) translateY(-14px)}}
+.pop{position:fixed;font-weight:900;font-size:17px;color:#fff;pointer-events:none;text-shadow:0 2px 0 #000;animation:pop .8s ease-out forwards;white-space:nowrap;transform:translate(-50%,-50%)}
+.pop.big{font-size:24px;color:var(--gold)}
+.pop.bad{color:var(--foe)}
+@keyframes pop{0%{opacity:0;margin-top:8px;scale:1.6}15%{opacity:1;scale:1}100%{opacity:0;margin-top:-56px}}
+</style>
+<div id="cross"></div><div id="glow"></div><div id="flash"></div>
+<div id="combo"><b>0</b><span>COMBO</span><em></em></div>
+<div id="banner"></div>
+<div id="pops"></div>
+<div id="stamp"></div>
+<div id="reel"><b>7</b><b>7</b><b>7</b></div>
+<div id="marqT" class="marq"><span>FEVER ★ 解体祭り ★ 激アツ ★ ブッ壊せ ★ FEVER ★ 解体祭り ★ 激アツ ★ ブッ壊せ ★ FEVER ★ 解体祭り ★ 激アツ ★ ブッ壊せ ★ </span></div>
+<div id="marqB" class="marq"><span>激アツ ★ ブッ壊せ ★ FEVER ★ 解体祭り ★ 激アツ ★ ブッ壊せ ★ FEVER ★ 解体祭り ★ 激アツ ★ ブッ壊せ ★ FEVER ★ 解体祭り ★ </span></div>
+<div id="kc"><span>KILL CAM　自宅全壊</span></div>
+<div id="cd"></div>
+
+<style>
+#pad{position:fixed;right:14px;bottom:18px;display:none;flex-direction:column;align-items:flex-end;gap:10px}
+#atk{width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,255,255,.8);background:rgba(240,105,79,.75);font-size:18px;font-weight:900}
+#atk:active{background:rgba(240,105,79,1);transform:scale(.94)}
+#skl{width:76px;height:76px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:conic-gradient(var(--gold) calc(var(--p,0)*1turn),rgba(16,20,28,.75) 0);font-size:13px;font-weight:900;line-height:1.15;text-shadow:0 1px 3px #000;padding:0 4px}
+#skl.ready{border-color:#fff;background:linear-gradient(135deg,var(--gold),var(--hot));animation:sklp .45s infinite alternate}
+@keyframes sklp{to{transform:scale(1.12);box-shadow:0 0 24px var(--gold)}}
+#stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.08);display:none;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.6)}
+#help{position:fixed;left:12px;bottom:12px;background:var(--panel);border-radius:10px;padding:6px 10px;font-size:11px;line-height:1.6;pointer-events:none;max-width:58vw;display:none}
+@media (pointer:coarse){#help .pc{display:none}}
+@media (pointer:fine){#help .sp{display:none}}
+</style>
+<div id="stick"><i></i></div>
+<div id="help"><span class="pc">WASD 移動 ／ ドラッグ 視点 ／ Space・クリック 攻撃 ／ Q スキル ／ T 煽り</span><span class="sp">左下ドラッグで移動 ／ 右側ドラッグで視点</span></div>
+<div id="pad"><button id="tnt">煽る</button><button id="skl">スキル</button><button id="atk">攻撃</button></div>
+
+<style>
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,22,.55);padding:20px}
+.card{background:rgba(16,20,28,.9);border-radius:18px;padding:22px 20px;max-width:340px;width:100%;text-align:center}
+.card h1{margin:0 0 6px;font-size:28px;font-weight:900;letter-spacing:.04em}
+.card h1 i{font-style:normal;color:var(--foe)}
+.card p{margin:0 0 14px;font-size:13px;line-height:1.7;opacity:.9}
+.card .lbl{font-size:11px;font-weight:700;opacity:.7;margin:10px 0 6px;letter-spacing:.1em}
+.btns{display:flex;gap:8px}
+.btns button{flex:1;padding:13px 0;border-radius:12px;background:var(--foe);font-size:15px;font-weight:800}
+.btns button.sub{background:rgba(255,255,255,.16)}
+.ov{overflow-y:auto;touch-action:pan-y}
+#chars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ch{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 2px 6px;font-size:10px;font-weight:800;border:2px solid transparent}
+.ch.sel{border-color:var(--gold);background:rgba(255,210,63,.16)}
+.ch i{display:block;width:36px;height:36px;border-radius:10px;margin:0 auto 5px;border:3px solid rgba(0,0,0,.25)}
+#cinfo{text-align:left;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:12px;line-height:1.65}
+#cinfo b{font-size:15px}#cinfo em{font-style:normal;color:var(--gold);font-size:11px;display:block;margin-bottom:4px}
+#cinfo span{display:inline-block;min-width:3.4em;opacity:.7;font-size:11px}
+#cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-weight:900;font-size:46vw;line-height:1;color:#fff;opacity:0;text-shadow:0 .03em 0 var(--hot),0 0 .2em rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+#cd.word{font-size:19vw;color:var(--gold)}
+#cd.go{animation:cdp .9s ease-out}
+#cd.end{animation:cde .9s ease-out}
+@keyframes cdp{0%{opacity:0;transform:scale(2.6)}15%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(.8)}}
+@keyframes cde{0%{opacity:.8;transform:scale(1.5)}100%{opacity:0;transform:scale(1)}}
+#stamp{position:fixed;left:0;right:0;top:30%;text-align:center;font-size:34vw;font-weight:900;color:#e8261a;pointer-events:none;opacity:0;-webkit-text-stroke:.03em #fff}
+#stamp.go{animation:stp 1.3s ease-out}
+@keyframes stp{0%{opacity:0;transform:rotate(-8deg) scale(4)}12%{opacity:1;transform:rotate(-8deg) scale(1)}70%{opacity:1;transform:rotate(-8deg) scale(1)}100%{opacity:0;transform:rotate(-8deg) scale(1.06)}}
+#reel{position:fixed;left:0;right:0;top:34%;display:none;justify-content:center;gap:8px;pointer-events:none}
+#reel b{width:22vw;max-width:110px;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;font-size:min(17vw,84px);font-weight:900;color:#e8261a;background:#fff;border:5px solid var(--gold);border-radius:12px;box-shadow:0 0 24px var(--gold)}
+.marq{position:fixed;left:0;right:0;height:22px;overflow:hidden;pointer-events:none;display:none;background:linear-gradient(90deg,#e8261a,#ffd23f,#ff4fa3,#e8261a);font-size:13px;font-weight:900;line-height:22px;white-space:nowrap;color:#fff;text-shadow:0 1px 2px #000}
+.marq span{display:inline-block;animation:mq 3.5s linear infinite}
+#marqT{top:168px}#marqB{bottom:0}
+#marqB span{animation-direction:reverse}
+@keyframes mq{to{transform:translateX(-33.333%)}}
+body.fever .marq{display:block}
+body.fever #combo b{animation:hue .5s linear infinite}
+body.fever #score{animation:hue .7s linear infinite;color:var(--gold)}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+#kc{position:fixed;right:8px;top:196px;border:3px solid var(--foe);border-radius:8px;display:none;pointer-events:none;box-shadow:0 0 14px rgba(0,0,0,.6)}
+#kc span{position:absolute;left:0;top:0;background:var(--foe);font-size:10px;font-weight:900;padding:1px 6px;border-radius:0 0 6px 0}
+#tnt{background:var(--panel);border:2px solid rgba(255,255,255,.6);border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800}
+#logo{position:fixed;top:14px;left:0;right:0;text-align:center;font-size:30px;font-weight:900;letter-spacing:.04em;text-shadow:0 3px 0 #000,0 0 16px rgba(0,0,0,.5);pointer-events:none}
+#logo i{font-style:normal;color:var(--foe)}
+#title{align-items:flex-end;padding:0;background:linear-gradient(transparent 36%,rgba(10,14,22,.82) 60%)}
+#title .card{max-width:520px;max-height:56vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:12px 16px 18px}
+#title .card p{margin-bottom:6px;font-size:12px}
+#rays{position:fixed;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;pointer-events:none;opacity:0;background:repeating-conic-gradient(rgba(255,210,63,0) 0 7deg,rgba(255,240,170,.6) 7deg 14deg);-webkit-mask-image:radial-gradient(circle,transparent 15%,#000 44%);mask-image:radial-gradient(circle,transparent 15%,#000 44%);mix-blend-mode:screen}
+body.fever #rays,body.flare #rays{opacity:1;animation:spin 2.2s linear infinite,hue .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#pulse{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 28%,var(--hot) 125%)}
+body.fever #pulse{animation:pls .38s ease-in-out infinite alternate,hue 1s linear infinite}
+body.flare #pulse{animation:pls .2s ease-in-out infinite alternate}
+@keyframes pls{from{opacity:.12}to{opacity:.62}}
+.led{position:fixed;pointer-events:none;display:none;background:radial-gradient(circle,#fff 0 3px,#ffd23f 3.5px 6px,transparent 7px) 0 0/24px 16px}
+.led.t,.led.b{left:0;right:0;height:16px}.led.t{top:0}.led.b{bottom:22px}
+.led.l,.led.r{top:0;bottom:0;width:16px;background-size:16px 24px}.led.l{left:0}.led.r{right:0}
+body.fever .led,body.flare .led{display:block}
+body.fever .led.t,body.fever .led.b,body.flare .led.t,body.flare .led.b{animation:chx .26s steps(2) infinite,hue .55s linear infinite}
+body.fever .led.l,body.fever .led.r,body.flare .led.l,body.flare .led.r{animation:chy .26s steps(2) infinite,hue .55s linear infinite}
+@keyframes chx{to{background-position:24px 0}}
+@keyframes chy{to{background-position:0 24px}}
+body.fever:not(.calm) #banner.go{animation:banner 1.1s ease-out,blink .14s steps(2) infinite}
+@keyframes blink{50%{color:var(--gold);text-shadow:0 3px 0 #fff,0 0 26px var(--hot)}}
+body.fever #fever i{animation:hue .4s linear infinite}
+body.fever .gauge,body.fever #timer,body.fever #score{box-shadow:0 0 14px var(--gold),0 0 4px #fff inset}
+body.fever #atk,body.fever #skl{box-shadow:0 0 22px var(--gold);animation:hue .6s linear infinite}
+body.fever:not(.calm) .pop{animation:pop .8s ease-out forwards,blink .12s steps(2) infinite}
+#score .num{text-shadow:0 0 8px rgba(255,210,63,.8)}
+body.calm #rays,body.calm #pulse,body.calm .led{display:none!important}
+.sh{flex:1;padding:13px 0;border-radius:12px;font-size:15px;font-weight:800;text-decoration:none;color:#fff;background:#111;border:1px solid rgba(255,255,255,.35)}
+#shLine{background:#06c755;border-color:#06c755}
+#kos{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:5px}
+#kos b{font-size:30px;font-weight:900;line-height:1;min-width:40px;text-align:center;font-variant-numeric:tabular-nums;background:var(--panel);border-radius:10px;padding:3px 8px}
+#koP{color:var(--own)}#koC{color:var(--foe)}
+#kos .vs{font-size:11px;font-weight:900;letter-spacing:.1em}
+#kos .who{font-size:10px;font-weight:800;opacity:.8}
+#kos b.bump{animation:bump .3s}
+#timer small{font-size:10px;font-weight:900;color:var(--gold);text-align:center}
+#mycards{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.chip{font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;background:rgba(16,20,28,.7)}
+.rN{--rc:#b8bcc4}.rR{--rc:#59a5e8}.rSR{--rc:#ffd23f}.rSSR{--rc:#ff4fa3}
+.chip{border:1.5px solid var(--rc);color:#fff}
+#ev{display:none;margin:6px auto 0;width:max-content;max-width:94%;background:linear-gradient(90deg,#7a1fd1,#e8261a);border-radius:10px;padding:4px 12px;text-align:center;box-shadow:0 0 14px rgba(232,38,26,.6)}
+#ev b{display:block;font-size:15px;font-weight:900}#ev span{font-size:10px;font-weight:700}
+#ev.on{display:block;animation:evp .5s ease-in-out infinite alternate}
+@keyframes evp{to{transform:scale(1.05)}}
+#tnt.hot{background:var(--hot);border-color:#fff;animation:sklp .3s infinite alternate;font-size:15px}
+#draw{display:none;flex-direction:column;background:rgba(10,14,22,.72)}
+#draw .dh{font-size:26px;font-weight:900;letter-spacing:.06em;text-align:center;margin-bottom:4px;text-shadow:0 3px 0 var(--hot)}
+#draw .dsub{text-align:center;font-size:12px;opacity:.85;margin-bottom:12px}
+.dcards{display:flex;gap:12px;justify-content:center}
+.dc{width:42vw;max-width:170px;aspect-ratio:5/7;border-radius:14px;background:repeating-linear-gradient(45deg,#2a2f3a 0 10px,#1c2029 10px 20px);border:3px solid #555;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 8px;position:relative}
+.dc .who{position:absolute;top:-11px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;padding:2px 10px;border-radius:8px;background:var(--own);white-space:nowrap}
+.dc.cpu .who{background:var(--foe)}
+.dc .q{font-size:64px;font-weight:900;opacity:.6}
+.dc.open{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(16,20,28,.95) 60%);border-color:var(--rc);box-shadow:0 0 26px var(--rc);animation:flip .45s ease-out}
+.dc.open.rSSR{background:linear-gradient(160deg,#ff4fa3,#ffd23f,#59e8ff,#8dff6a);animation:flip .45s ease-out,hue 1.2s linear infinite}
+.dc.open.rSSR .nm,.dc.open.rSSR .ds{color:#111;text-shadow:none}
+@keyframes flip{0%{transform:rotateY(90deg) scale(1.3)}100%{transform:rotateY(0) scale(1)}}
+.dc .rr{font-size:24px;font-weight:900;color:var(--rc);letter-spacing:.04em;text-shadow:0 2px 0 #000}
+.dc .nm{font-size:16px;font-weight:900;margin:8px 0 6px}
+.dc .ds{font-size:11px;line-height:1.5;opacity:.92}
+#dOwned{margin-top:14px;font-size:11px;line-height:1.9;text-align:center;max-width:360px}
+#dOwned .lb{opacity:.7;margin-right:4px}
+#draw .dhint{margin-top:12px;font-size:12px;font-weight:800;opacity:0;text-align:center}
+#draw .dhint.on{opacity:.9;animation:evp .6s infinite alternate}
+#result{display:none}
+#result h1{font-size:40px}
+#result h1.win{color:var(--gold)}#result h1.lose{color:var(--own)}
+#rstats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 16px;font-size:12px}
+#rstats div{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 4px}
+#rstats b{display:block;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+</style>
+<div class="ov" id="title"><div id="logo">隣家<i>解体</i>バトル</div><div class="card">
+  <p>全3ラウンド。隣の家を全壊させた回数で勝負。<br>毎ラウンド改造カードを1枚引き、途中でご近所イベントが起きる。<br>全壊させた直後に煽るとFEVERが延びる。<br>敷地には番犬や隣の家族がいて、ちょっかいを出してくる。</p>
+  <div class="lbl">キャラクターを選ぶ</div>
+  <div id="chars"></div>
+  <div id="cinfo"></div>
+  <div class="btns" style="margin-top:8px"><button class="sub" id="fxBtn" style="font-size:12px;padding:9px 0">光の演出：ビカビカ（強い点滅あり）</button></div>
+  <div class="lbl">CPUと対戦</div>
+  <div class="btns"><button data-d="0">ゆるい</button><button data-d="1">ふつう</button><button data-d="2">鬼</button></div>
+  <div class="btns" style="margin-top:8px"><button class="sub" data-d="-1">フリー破壊（CPUなし）</button></div>
+</div></div>
+<div class="ov" id="draw"><div class="dh" id="dTitle">ROUND 1</div><div class="dsub">改造カード（完全ランダム）</div><div class="dcards"><div class="dc" id="dcP"></div><div class="dc cpu" id="dcC"></div></div><div id="dOwned"></div><div class="dhint" id="dHint">タップで開始</div></div>
+<div class="ov" id="result"><div class="card">
+  <h1 id="rTitle">勝利</h1>
+  <p id="rSub"></p>
+  <div id="rstats"></div>
+  <div class="btns"><button id="again">もう一度</button><button class="sub" id="toTitle">メニュー</button></div>
+  <div class="lbl">結果をシェア</div>
+  <div class="btns"><a class="sh" id="shX" target="_blank" rel="noopener">X</a><a class="sh" id="shLine" target="_blank" rel="noopener">LINE</a><button class="sub" id="shMore">その他</button><button class="sub" id="copy">コピー</button></div>
+</div></div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $ = (id) => document.getElementById(id);
+
+// ================= 状態 =================
+const MATCH = 20, ROUNDS = 3;
+const houses = [];
+let solid = [], solidDirty = true, hudDirty = true;
+let state = 'title';            // title | play | over
+let mode = 1;                   // -1: フリー, 0..2: CPU難度
+let timeLeft = MATCH, score = 0, combo = 0, comboT = 0, maxCombo = 0, kills = 0, whacks = 0;
+let fever = 0, feverT = 0, shake = 0, freeze = 0, slowT = 0, endT = -1, frameScore = 0, checkT = 0;
+const framePos = new THREE.Vector3();
+const RARITY = [['N', 55], ['R', 30], ['SR', 12], ['SSR', 3]];
+const CARDS = [
+  { id: 'grip', r: 'N', name: '滑り止め軍手', desc: '攻撃速度 +15%', fx: (M) => { M.atk *= 1.15; } },
+  { id: 'shoes', r: 'N', name: '安全靴', desc: '移動速度 +15%', fx: (M) => { M.move *= 1.15; } },
+  { id: 'paint', r: 'N', name: '外壁の塗り替え', desc: '自宅の外壁 +1 硬く', fx: (M) => { M.wallHP += 1; } },
+  { id: 'coffee', r: 'N', name: '缶コーヒー', desc: 'スキルの回復 +25%', fx: (M) => { M.cd *= 1.25; } },
+  { id: 'fence', r: 'N', name: 'ブロック塀の増設', desc: '自宅の塀が3倍硬い', fx: (M) => { M.fenceHP += 4; } },
+  { id: 'rc', r: 'R', name: '鉄筋コンクリート', desc: '自宅1階の壁 +2 硬く', fx: (M) => { M.rc += 2; } },
+  { id: 'gas', r: 'R', name: 'ガス管直結工事', desc: '相手の家にプロパン +3本（誘爆しやすい）', fx: (M) => { M.gas += 3; } },
+  { id: 'dog', r: 'R', name: '番犬ポチ', desc: '自宅に近づく敵に噛みつく', fx: (M) => { M.dog += 1; } },
+  { id: 'power', r: 'R', name: '重機レンタル', desc: '攻撃力 +30%', fx: (M) => { M.dmg *= 1.3; } },
+  { id: 'aori', r: 'R', name: '煽り検定1級', desc: '全壊後の煽りでFEVER延長が2倍', fx: (M) => { M.tauntExt *= 2; }, pOnly: true },
+  { id: 'quake', r: 'SR', name: '耐震住宅', desc: '自宅1階の壁 +3 硬く', fx: (M) => { M.rc += 3; } },
+  { id: 'powder', r: 'SR', name: '火薬マシマシ', desc: '自分の爆発の範囲 +40%', fx: (M) => { M.blast *= 1.4; } },
+  { id: 'nitro', r: 'SR', name: 'ニトロ', desc: '攻撃速度 +40%・移動 +20%', fx: (M) => { M.atk *= 1.4; M.move *= 1.2; } },
+  { id: 'twin', r: 'SR', name: '二世帯住宅', desc: '自宅の全壊を1回だけノーカウントに', fx: (M) => { M.shield += 1; } },
+  { id: 'thunder', r: 'SSR', name: '天罰の雷', desc: '毎ラウンド開始時、相手の家に落雷', fx: (M) => { M.thunder += 1; } },
+  { id: 'kakuhen', r: 'SSR', name: '確変突入', desc: '毎ラウンド開始と同時にFEVER', fx: (M) => { M.fever += 1; } },
+  { id: 'mansion', r: 'SSR', name: '豪邸', desc: '自宅の全部位 +3 硬く', fx: (M) => { M.allHP += 3; } },
+];
+const EVENTS = [
+  { id: 'typhoon', name: '台風接近', desc: '屋根と2階が壊れやすい・風で流される' },
+  { id: 'quake', name: '震度7', desc: '両方の家がもろくなる' },
+  { id: 'blackout', name: '大停電', desc: '真っ暗。勘で壊せ' },
+  { id: 'meteor', name: '流星群', desc: '空から隕石が降ってくる' },
+  { id: 'sale', name: '閉店セール', desc: 'スキル即回復・攻撃が速い' },
+  { id: 'loan', name: '住宅ローン審査', desc: 'この間の全壊は2軒分！' },
+];
+const baseMods = () => ({ atk: 1, move: 1, dmg: 1, cd: 1, blast: 1, wallHP: 0, rc: 0, fenceHP: 0, allHP: 0, coreMul: 1, gas: 0, dog: 0, shield: 0, thunder: 0, fever: 0, tauntExt: 4, cards: [] });
+let MP = baseMods(), MC = baseMods(), round = 1, drawT = 0, drawn = null, ev = null, evDone = false, koWin = 0, cpuFrenzy = 0;
+const dogs = [], bolts = [];
+let flareT = 0, feverCoin = 0, calm = false;
+let readyT = 0, lastCd = '', tauntCD = 0, kc = null, feverChain = 0, reach = null, dispScore = 0, NOW = 0, overC = null, rain = null, tauntSlot = 0;
+let cpuScore = 0, koCount = 0, lostCount = 0, cpuDirty = false;
+let muted = false, selChar = 0, skillCD = 0, fovKick = 0, musT = 0, musStep = 0, skyHot = false, fwT = 0, lastWin = false, resultText = '', lastSkl = '', beamT = 0, sat = null;
+const DIFFS = [{ cool: 0.5, bomb: 4, speed: 5.6 }, { cool: 0.42, bomb: 3, speed: 6.2 }, { cool: 0.28, bomb: 2.2, speed: 7 }];
+const GRAV = -20, CH = 0.9, T = 0.2;
+const CHARS = [
+  { id: 'gen', name: '解体屋ゲン', short: 'ゲン', tag: '「壊してから考える」', color: 0x2f6fb5, sub: 0x2a5596, weapon: 'hammer', wname: '大ハンマー（近距離・連打）', skill: 'stamp', sname: 'メガトンスタンプ', sshort: 'スタンプ', sdesc: '4連続で跳んで叩きつける。移動しながら撃てる', speed: 7.4, cd: 11, stats: [3, 2] },
+  { id: 'bomb', name: '爆弾魔ボム子', short: 'ボム子', tag: '「ご近所に愛と火薬を」', color: 0xe0508f, sub: 0x26262c, weapon: 'bomb', wname: '爆竹3連投げ（遠距離）', skill: 'carpet', sname: '絨毯爆撃', sshort: '爆撃', sdesc: '4秒間、狙った場所に爆弾が降り続ける', speed: 6.8, cd: 12, stats: [4, 4] },
+  { id: 'tank', name: '重機マニア ドーザー', short: 'ドーザー', tag: '「道がなければ作ればいい」', color: 0xf2a020, sub: 0x4a4f58, weapon: 'ball', wname: '鉄球ぶん回し（広範囲）', skill: 'dozer', sname: 'ブルドーザー召喚', sshort: '重機', sdesc: '狙った列を重機が縦断し、隣家を敷地ごとなぎ倒す', speed: 6.4, cd: 12, stats: [5, 2] },
+  { id: 'ufo', name: '宇宙人ポヨ', short: 'ポヨ', tag: '「チキュウ ノ イエ、モロイ」', color: 0xb9c2cc, sub: 0x6d7580, skin: 0x57d17a, weapon: 'laser', wname: 'ビーム銃（押しっぱなしで照射）', skill: 'sat', sname: '衛星レーザー', sshort: '衛星', sdesc: '5.5秒間の極太ビーム。視点で動かせる', speed: 7.0, cd: 13, stats: [3, 5] },
+];
+const yen = (n) => n >= 1e8 ? '¥' + (n / 1e8).toFixed(2) + '億' : n >= 1e4 ? '¥' + Math.round(n / 1e4).toLocaleString() + '万' : '¥' + n;
+const UP = new THREE.Vector3(0, 1, 0);
+const CPUMUL = [5, 5, 4.5];          // CPUの被害額の倍率（難度別）
+const REROOF = [0, 0x2f7d4f, 0xb8860b, 0x7a3fc4, 0xd4487a, 0x1f9aa8];
+const key = (i, j, k) => i + ',' + j + ',' + k;
+
+// ================= 音（WebAudioで合成） =================
+let AC = null, master = null, noiseBuf = null;
+const lastS = {};
+function initAudio() {
+  if (AC) { AC.resume && AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = 0.6;
+    const comp = AC.createDynamicsCompressor();
+    master.connect(comp); comp.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  } catch (e) { AC = null; }
+}
+function thr(n, ms) { const t = performance.now(); if (t - (lastS[n] || 0) < ms) return false; lastS[n] = t; return true; }
+function tone(type, f0, f1, dur, vol, delay = 0) {
+  if (!AC || muted) return;
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(ftype, freq, dur, vol, delay = 0) {
+  if (!AC || muted) return;
+  const t = AC.currentTime + delay, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; s.playbackRate.value = 0.7 + Math.random() * 0.6;
+  f.type = ftype; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.4, dur + 0.05);
+}
+const sfx = {
+  swing() { if (thr('sw', 60)) noise('bandpass', 1400, 0.09, 0.12); },
+  hit() { if (!thr('hit', 45)) return; noise('lowpass', 900, 0.12, 0.7); tone('sine', 130, 45, 0.14, 0.8); },
+  crumble() { if (thr('cr', 55)) noise('bandpass', 500 + Math.random() * 500, 0.22, 0.4); },
+  glass() { if (!thr('gl', 70)) return; noise('highpass', 3500, 0.28, 0.4); for (let i = 0; i < 4; i++) tone('sine', 2200 + Math.random() * 3200, 1800, 0.09, 0.12, i * 0.025); },
+  boom(big) { if (!thr('bm', 60)) return; tone('sine', big ? 110 : 90, 28, big ? 0.8 : 0.5, 1); noise('lowpass', big ? 700 : 450, big ? 0.9 : 0.55, 0.9); },
+  rumble() { if (!thr('rm', 300)) return; noise('lowpass', 180, 1.1, 1); tone('sine', 60, 30, 1.0, 0.7); },
+  ping(n) { if (!thr('pg', 35)) return; tone('triangle', 440 * Math.pow(2, Math.min(n, 30) / 12), 440 * Math.pow(2, Math.min(n, 30) / 12) * 1.01, 0.09, 0.22); },
+  praise() { [0, 4, 7, 12].forEach((s, i) => tone('square', 523 * Math.pow(2, s / 12), 523 * Math.pow(2, s / 12), 0.12, 0.14, i * 0.06)); },
+  fever() { [0, 3, 7, 10, 12, 15, 19, 24].forEach((s, i) => tone('sawtooth', 392 * Math.pow(2, s / 12), 392 * Math.pow(2, s / 12), 0.11, 0.13, i * 0.05)); },
+  pow() { tone('square', 700, 120, 0.18, 0.3); noise('lowpass', 1200, 0.1, 0.5); },
+  ouch() { tone('sawtooth', 300, 80, 0.3, 0.3); },
+  throw_() { if (thr('th', 80)) tone('sine', 500, 900, 0.12, 0.12); },
+  taunt() { tone('square', 520, 260, 0.14, 0.16); tone('square', 440, 220, 0.14, 0.16, 0.15); tone('square', 660, 330, 0.2, 0.16, 0.3); },
+  jackpot() { [0, 4, 7, 12, 7, 12, 16, 19, 24].forEach((n, i) => tone('square', 523 * Math.pow(2, n / 12), 523 * Math.pow(2, n / 12), 0.14, 0.17, i * 0.07)); for (let i = 0; i < 14; i++) tone('sine', 2400 + Math.random() * 1800, 2000, 0.06, 0.08, 0.3 + i * 0.05); },
+  reel(n) { tone('square', 700 + n * 250, 700 + n * 250, 0.1, 0.2); noise('highpass', 4000, 0.05, 0.15); },
+  beep(hi) { tone('square', hi ? 1320 : 660, hi ? 1320 : 660, hi ? 0.4 : 0.12, 0.22); },
+  zap() { if (thr('zp', 70)) tone('sawtooth', 1900, 320, 0.08, 0.1); },
+  skill() { tone('sawtooth', 180, 1700, 0.38, 0.25); noise('highpass', 2200, 0.32, 0.2); },
+  win() { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone('square', 523 * Math.pow(2, s / 12), 523 * Math.pow(2, s / 12), 0.22, 0.16, i * 0.1)); },
+  lose() { [0, -1, -3, -7].forEach((s, i) => tone('sawtooth', 300 * Math.pow(2, s / 12), 280 * Math.pow(2, s / 12), 0.35, 0.16, i * 0.22)); },
+};
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+// ================= 描画セットアップ =================
+const canvas = $('c');
+const COARSE = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !COARSE });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, COARSE ? 1.5 : 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xa9cfe9);
+scene.fog = new THREE.Fog(0xa9cfe9, 45, 110);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 220);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x77845f, 1.2);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d0, 1.7);
+sun.position.set(-10, 20, 8);
+scene.add(sun);
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {}));
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 12);
+const unitSph = new THREE.SphereGeometry(1, 12, 9);
+const stat = (geo, mat, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); scene.add(m); return m; };
+
+// ---- 街並み（壊れない背景） ----
+stat(unitBox, lam(0x86ad68), 240, 0.1, 240, 0, -0.05, 0);
+stat(unitBox, lam(0x55585f), 240, 0.02, 6, 0, 0.01, 0);
+stat(unitBox, lam(0xb9b6ac), 240, 0.12, 0.9, 0, 0.06, 3.45);
+stat(unitBox, lam(0xb9b6ac), 240, 0.12, 0.9, 0, 0.06, -3.45);
+for (let x = -57; x <= 57; x += 6) stat(unitBox, new THREE.MeshBasicMaterial({ color: 0xe9e6da }), 2.4, 0.01, 0.16, x, 0.03, 0);
+{
+  const roofGeo = new THREE.ConeGeometry(1, 1, 4); roofGeo.rotateY(Math.PI / 4);
+  const wallCols = [0xd9d2c0, 0xc9b9a0, 0xe6e0d2, 0xbfc7c9], roofCols = [0x4b4f58, 0x5a3a2c, 0x3d4a5c, 0x6a5a4a];
+  let n = 0;
+  for (const x of [-62, -44, -26, 26, 44, 62]) for (const z of [-16, 16]) {
+    const w = 9 + (n % 3), hgt = 5 + (n % 2) * 0.6;
+    stat(unitBox, lam(wallCols[n % 4]), w, hgt, 7, x, hgt / 2, z);
+    stat(roofGeo, lam(roofCols[(n + 1) % 4]), w * 0.82, 2.2, 6.2, x, hgt + 1.1, z);
+    stat(unitBox, lam(0xb5b2a8), 15, 1.1, 0.15, x, 0.55, z > 0 ? 5 : -5);
+    n++;
+  }
+  const poleM = lam(0x6f6a62);
+  for (const x of [-30, -10, 10, 30]) {
+    stat(unitCyl, poleM, 0.14, 9, 0.14, x, 4.5, 3.6);
+    stat(unitBox, poleM, 0.1, 0.1, 1.8, x, 8.3, 3.6);
+    stat(unitBox, lam(0x8a8a8a), 0.4, 0.7, 0.4, x, 7.2, 3.6);
+  }
+  for (const dz of [-0.7, 0.7]) stat(unitBox, lam(0x222222), 120, 0.03, 0.03, 0, 8.4, 3.6 + dz);
+}
+
+// ================= 家の構築 =================
+const GLASS = lam(0xa9d8ef, { transparent: true, opacity: 0.45 });
+const GLASS_D = lam(0xd9f1fb);
+const FRAME = lam(0x3b3f47);
+const WOOD = lam(0xb98d5a), WOOD_D = lam(0x8a6238), WHITE = lam(0xf3f3ee), STEEL = lam(0x9aa3ad), DARK = lam(0x23262b);
+const GOLD = new THREE.MeshBasicMaterial({ color: 0xffd23f });
+const FW = [0xff4fa3, 0xffd23f, 0x59e8ff, 0x8dff6a, 0xff7b3d].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+const CONC = lam(0xb5b2a8), INNER = lam(0xe9e2d2), TANK = lam(0xc9ccd0), LEAF = lam(0x3f8a45), TRUNK = lam(0x6b4a2c), REDM = lam(0xd43b2f), TIRE = lam(0x1b1b1e);
+const PAL = {
+  own: { w1: lam(0xcfc6b4), w2: lam(0xf0ebdf), wc: lam(0x9d9585), roof: lam(0x3a4250), door: lam(0x6b4a2c), car: lam(0xc9ced6), sofa: lam(0x3d8f8a) },
+  foe: { w1: lam(0xa9745a), w2: lam(0xe6d6bf), wc: lam(0x80594a), roof: lam(0x4a3328), door: lam(0x2f4a3a), car: lam(0xc7372f), sofa: lam(0x8a5a9c) },
+};
+const KO_PCT = +(globalThis.__ko || 25), F1_FALL = +(globalThis.__f1 || 0.5);   // 残りがこれ以下で全壊
+const HS = 1.35, HOZ = 14.5, LX = 11, LF = 10, LB = 7.5;   // 家の拡大率・家の位置・敷地（横半幅・前・後）
+const inLotAt = (pos, oz, face) => { const lz = (pos.z - oz) * face; return Math.abs(pos.x) < LX && lz > -LF && lz < LB; };
+const HP1F = +(globalThis.__hp1f || 3);   // 1階の壁は頑丈（崩落は終盤の山場にする）
+const SLOPE = 1.9 / 3.9, ANG = Math.atan(SLOPE);
+const gableGeo = (() => {
+  const s = new THREE.Shape(); s.moveTo(-3.5, 0); s.lineTo(3.5, 0); s.lineTo(0, 1.75); s.lineTo(-3.5, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: false });
+  g.rotateY(-Math.PI / 2); g.center(); return g;
+})();
+
+function buildHouse(name, oz, face, lvl = 0) {
+  const HM = name === 'own' ? MP : MC, AM = name === 'own' ? MC : MP;   // HM=家の持ち主、AM=攻める側
+  const pal = lvl ? Object.assign({}, PAL[name], { roof: lam(REROOF[lvl % REROOF.length]) }) : PAL[name];
+  const h = { name, lvl, dead: false, rebuildT: 0, ox: 0, oz, face, bld: 0, parts: new Set(), grid: new Map(), total: 0, needCheck: false, lastHit: null, pal, statics: [] };
+  let SC = HS;                                          // 建物は拡大、外構は等倍
+  const P = (lx, y, lz) => new THREE.Vector3(h.ox + lx * SC, y * SC, h.oz + face * lz * SC);
+  const mk = (o) => Object.assign({ h, root: new THREE.Group(), meshes: [], aabbs: [], hp: 2, kind: 'wall', score: 100, gi: null, sup: undefined, boom: 0, name: '', dmat: null, onKill: '', yard: false }, o);
+  const add = (p, geo, sx, sy, sz, lx, y, lz, mat, rx = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.scale.set(sx * SC, sy * SC, sz * SC); m.position.copy(P(lx, y, lz)); m.rotation.x = rx; m.userData.part = p;
+    p.root.add(m); p.meshes.push(m);
+    if (!p.dmat) p.dmat = mat === GLASS ? GLASS_D : mat;
+    const wy = y * SC, hy = sy * SC / 2, hx = sx * SC / 2, hz = sz * SC / 2;
+    if (!rx && wy - hy < 1.7 && wy + hy > 0.25) p.aabbs.push([m.position.x - hx, m.position.x + hx, m.position.z - hz, m.position.z + hz]);
+    return m;
+  };
+  const box = (p, sx, sy, sz, lx, y, lz, mat, rx) => add(p, unitBox, sx, sy, sz, lx, y, lz, mat, rx);
+  const fin = (p) => {
+    const c = new THREE.Vector3();
+    for (const m of p.meshes) c.add(m.position);
+    c.multiplyScalar(1 / p.meshes.length);
+    for (const m of p.meshes) m.position.sub(c);
+    p.root.position.copy(c); p.c = c; p.hp0 = p.hp;
+    scene.add(p.root); h.parts.add(p); if (!p.yard) { h.total++; h.bld++; }
+    if (p.gi) h.grid.set(key(p.gi[0], p.gi[1], p.gi[2]), p);
+    return p;
+  };
+  const extra = (o, boxes) => { const p = mk(o); for (const b of boxes) box(p, ...b); return fin(p); };
+
+  // 土台と玄関ポーチ（壊れない）
+  h.statics.push(stat(unitBox, lam(name === 'own' ? 0x7cb35a : 0x8fb45c), LX * 2, 0.04, LF + LB, 0, 0.0, oz + face * (LB - LF) / 2));   // 庭
+  h.statics.push(stat(unitBox, CONC, 3.2, 0.05, LF - 4.7 * HS + 0.2, 8, 0.03, oz - face * (LF + 4.7 * HS) / 2));          // 駐車場
+  h.statics.push(stat(unitBox, CONC, 1.4, 0.05, LF - 4.7 * HS, 0, 0.03, oz - face * (LF + 4.7 * HS) / 2));              // アプローチ
+  h.statics.push(stat(unitBox, CONC, 9.3 * HS, 0.12, 7.3 * HS, P(0, 0, 0).x, 0.02, P(0, 0, 0).z));
+  h.statics.push(stat(unitBox, CONC, 1.6 * HS, 0.14, 0.9 * HS, P(0, 0, -3.95).x, 0.07, P(0, 0, -3.95).z));
+
+  // ---- 外壁・窓・玄関 ----
+  const wallType = (i, j, k) => {
+    if (k === 0) {
+      if (i === 4 && j <= 1) return 'door';
+      if ((j <= 1 && (i === 1 || i === 2)) || (j === 1 && (i === 6 || i === 7))) return 'glass';
+      if (((j === 3 || j === 4) && i >= 3 && i <= 5) || (j === 4 && (i === 1 || i === 7))) return 'glass';
+    } else if (k === 6) {
+      if ((j === 1 && (i === 2 || i === 6)) || (j === 4 && (i === 2 || i === 4 || i === 6))) return 'glass';
+    } else if ((j === 1 || j === 4) && (k === 2 || k === 4)) return 'glass';
+    return 'wall';
+  };
+  for (let j = 0; j < 6; j++) for (let i = 0; i <= 8; i++) for (let k = 0; k <= 6; k++) {
+    if (!(i === 0 || i === 8 || k === 0 || k === 6)) continue;
+    const ty = wallType(i, j, k), y = j * CH + CH / 2, lx = i - 4, lz = k - 3;
+    const mat = ty === 'door' ? pal.door : j < 3 ? pal.w1 : pal.w2;
+    const p = mk({ gi: [i, j, k], kind: ty, hp: ty === 'glass' ? 1 : (j < 3 ? HP1F + HM.rc : 2) + HM.wallHP, score: ty === 'glass' ? 120 : ty === 'door' ? 200 : 100 });
+    const zf = (s) => {
+      if (ty === 'glass') {
+        box(p, 1, CH - 0.12, 0.06, lx, y, s * 3.4, GLASS);
+        box(p, 1, 0.07, 0.14, lx, y + CH / 2 - 0.035, s * 3.4, FRAME); box(p, 1, 0.07, 0.14, lx, y - CH / 2 + 0.035, s * 3.4, FRAME);
+        box(p, 0.06, CH, 0.14, lx - 0.47, y, s * 3.4, FRAME);
+      } else box(p, 1, CH, ty === 'door' ? 0.1 : T, lx, y, s * (3.5 - T / 2), mat);
+    };
+    const xf = (s) => {
+      if (ty === 'glass') {
+        box(p, 0.06, CH - 0.12, 1, s * 4.4, y, lz, GLASS);
+        box(p, 0.14, 0.07, 1, s * 4.4, y + CH / 2 - 0.035, lz, FRAME); box(p, 0.14, 0.07, 1, s * 4.4, y - CH / 2 + 0.035, lz, FRAME);
+        box(p, 0.14, CH, 0.06, s * 4.4, y, lz - 0.47, FRAME);
+      } else box(p, T, CH, 1, s * (4.5 - T / 2), y, lz, mat);
+    };
+    if (k === 0) zf(-1); if (k === 6) zf(1);
+    if (i === 0) xf(-1); if (i === 8) xf(1);
+    if (ty === 'door' && j === 1) box(p, 0.08, 0.08, 0.2, lx + 0.33, y - 0.35, -3.45, STEEL);
+    fin(p);
+  }
+  // ---- 2階の床 ----
+  for (let i = 1; i <= 7; i++) for (let k = 1; k <= 5; k++) {
+    const p = mk({ gi: [i, 3, k], kind: 'wood', score: 80 });
+    box(p, 1, 0.12, 1, i - 4, 2.76, k - 3, WOOD); fin(p);
+  }
+  // ---- 屋根（切妻） ----
+  const rows = [[0, 6, 0], [1, 6, 1], [2, 7, 2]];   // [k, j, 行]
+  for (let i = 0; i <= 8; i++) {
+    const sx = i === 0 || i === 8 ? 1.32 : 1.0, lx = i - 4 + (i === 0 ? -0.16 : i === 8 ? 0.16 : 0);
+    for (const [k, j, r] of rows) for (const side of [-1, 1]) {
+      const lzc = side * (3.9 - 1.3 * (r + 0.5));
+      const y = 5.38 + (3.9 - Math.abs(lzc)) * SLOPE;
+      const p = mk({ gi: [i, j, side < 0 ? k : 6 - k], kind: 'roof', hp: 1 });
+      box(p, sx, 0.14, 1.3 / Math.cos(ANG) + 0.03, lx, y, lzc, pal.roof, side * ANG * face);
+      fin(p);
+    }
+    const p = mk({ gi: [i, 7, 3], kind: 'roof', hp: 1 });
+    box(p, sx, 0.22, 0.5, lx, 5.38 + 1.9 + 0.06, 0, pal.roof); fin(p);
+  }
+  for (const i of [0, 8]) {
+    const p = mk({ gi: [i, 6, 3], kind: 'wall', hp: 3, score: 300 });
+    add(p, gableGeo, 1, 1, 1, (i === 0 ? -1 : 1) * 4.41, 5.4 + 0.875, 0, pal.w2); fin(p);
+  }
+  // ---- バルコニー ----
+  for (let i = 2; i <= 6; i++) {
+    const p = mk({ gi: [i, 3, -1], kind: 'wall', score: 120 });
+    box(p, 1, 0.12, 0.95, i - 4, 2.76, -3.97, WHITE); box(p, 1, 0.95, 0.08, i - 4, 3.3, -4.41, WHITE); fin(p);
+  }
+  // ---- 1階の間仕切りと家具 ----
+  for (let k = 1; k <= 5; k++) for (let j = 0; j < 3; j++) {
+    if (k === 3 && j < 2) continue;
+    const p = mk({ gi: [5, j, k], kind: 'wall', hp: HP1F, score: 80 });
+    box(p, 0.12, CH, 1, 1, j * CH + CH / 2, k - 3, INNER); fin(p);
+  }
+  const G = (i, k) => ({ gi: [i, 0, k] });
+  extra({ ...G(2, 4), kind: 'soft', hp: 2, score: 300, name: 'ソファ' }, [[1.9, 0.42, 0.85, -1.6, 0.33, 1.1, pal.sofa], [1.9, 0.5, 0.22, -1.6, 0.75, 1.5, pal.sofa]]);
+  extra({ ...G(2, 1), kind: 'glass', hp: 1, score: 600, name: 'テレビ' }, [[1.3, 0.4, 0.4, -1.6, 0.32, -2.4, WOOD_D], [1.2, 0.68, 0.06, -1.6, 0.9, -2.4, DARK]]);
+  extra({ ...G(3, 3), kind: 'wood', hp: 1, score: 200, name: 'ローテーブル' }, [[1.0, 0.07, 0.6, -1.5, 0.45, -0.3, WOOD], [0.8, 0.32, 0.4, -1.5, 0.28, -0.3, WOOD_D]]);
+  extra({ ...G(7, 5), kind: 'metal', hp: 2, score: 500, name: '冷蔵庫' }, [[0.72, 1.75, 0.7, 3.5, 1.0, 2.4, WHITE]]);
+  extra({ ...G(6, 5), kind: 'metal', hp: 2, score: 300, name: 'キッチン' }, [[1.3, 0.85, 0.62, 2.3, 0.55, 2.45, STEEL]]);
+  extra({ ...G(6, 2), kind: 'wood', hp: 1, score: 250, name: '食卓' }, [[1.3, 0.07, 0.85, 2.7, 0.82, -0.8, WOOD], [0.1, 0.7, 0.1, 2.7, 0.47, -0.8, WOOD_D]]);
+  // ---- 2階の間仕切りと家具（床に載る） ----
+  const F = (i, k) => ({ sup: key(i, 3, k) });
+  for (const i of [1, 2, 3, 5, 6, 7]) extra({ ...F(i, 3), kind: 'wall', score: 150 }, [[1, 2.55, 0.12, i - 4, 2.82 + 1.275, 0, INNER]]);
+  extra({ ...F(2, 5), kind: 'soft', hp: 2, score: 400, name: 'ベッド' }, [[1.2, 0.4, 2.0, -2.2, 3.05, 1.5, WHITE], [1.2, 0.12, 1.3, -2.2, 3.3, 1.8, pal.sofa], [1.2, 0.7, 0.1, -2.2, 3.2, 0.55, WOOD_D]]);
+  extra({ ...F(7, 5), kind: 'glass', hp: 1, score: 700, name: 'パソコン' }, [[1.2, 0.07, 0.6, 3.3, 3.55, 2.2, WOOD], [0.1, 0.7, 0.5, 3.75, 3.2, 2.2, WOOD_D], [0.7, 0.42, 0.05, 3.3, 3.85, 2.35, DARK]]);
+  extra({ ...F(1, 1), kind: 'wood', hp: 2, score: 300, name: '本棚' }, [[0.4, 1.8, 1.1, -3.2, 3.72, -2.0, WOOD_D]]);
+  extra({ ...F(6, 1), kind: 'wood', hp: 1, score: 250, name: 'タンス' }, [[1.1, 1.1, 0.5, 2.5, 3.37, -2.6, WOOD]]);
+  // ---- 金庫（どこかの2階） ----
+  { const sp = [[3, 5, -1.0, 2.2], [6, 4, 2.4, 1.0], [2, 2, -2.2, -1.2]][Math.floor(Math.random() * 3)];
+    extra({ sup: key(sp[0], 3, sp[1]), kind: 'metal', hp: 6, score: 5000, name: '金庫', onKill: 'safe' }, [[0.75, 0.8, 0.65, sp[2], 3.22, sp[3], lam(0x3a3f47)], [0.5, 0.5, 0.04, sp[2], 3.22, sp[3] - 0.34, GOLD]]); }
+  // ---- 外構（等倍） ----
+  SC = 1;
+  const Y = { yard: true };
+  const fence = (lx, lz, alongX) => extra({ ...Y, kind: 'wall', score: 80, hp: 2 + HM.fenceHP }, [[alongX ? 1 : 0.15, 1.2, alongX ? 0.15 : 1, lx, 0.6, lz, CONC], [alongX ? 1 : 0.2, 0.08, alongX ? 0.2 : 1, lx, 1.24, lz, lam(0x9b978c)]]);
+  for (let x = -LX + 0.5; x < LX; x += 1) { if (!(Math.abs(x) < 1.6 || (x > 6.4 && x < 9.6))) fence(x, -LF, true); fence(x, LB, true); }   // 門と駐車場は開口
+  for (let z = -LF + 0.5; z < LB; z += 1) { fence(-LX, z, false); fence(LX, z, false); }
+  for (const x of [-1.7, 1.7]) extra({ ...Y, kind: 'wall', hp: 3 + HM.fenceHP, score: 150 }, [[0.4, 1.6, 0.4, x, 0.8, -LF, CONC], [0.5, 0.12, 0.5, x, 1.66, -LF, lam(0x9b978c)]]);
+  extra({ ...Y, kind: 'car', hp: 3, score: 2500, boom: 3.4, name: '愛車' }, [
+    [1.65, 0.55, 3.8, 8, 0.6, -7.8, pal.car], [1.45, 0.5, 2.0, 8, 1.1, -7.6, DARK],
+    [1.75, 0.5, 0.6, 8, 0.3, -9.0, TIRE], [1.75, 0.5, 0.6, 8, 0.3, -6.6, TIRE]]);
+  for (const lz of [1.2, 1.9]) {
+    const p = mk({ ...Y, kind: 'gas', hp: 1, score: 800, boom: 2.9, name: 'プロパン' });
+    add(p, unitCyl, 0.19, 1.05, 0.19, -6.75, 0.53, lz, TANK); add(p, unitCyl, 0.08, 0.14, 0.08, -6.75, 1.12, lz, REDM); fin(p);
+  }
+  extra({ ...Y, kind: 'metal', hp: 1, score: 250, name: '室外機' }, [[0.36, 0.62, 0.82, 6.75, 0.33, 2.7, WHITE]]);
+  extra({ ...Y, kind: 'metal', hp: 1, score: 200, name: 'ポスト' }, [[0.08, 1.0, 0.08, 2.5, 0.5, -9.5, FRAME], [0.36, 0.26, 0.22, 2.5, 1.1, -9.5, REDM]]);
+  extra({ ...Y, kind: 'metal', hp: 4, score: 600, name: '物置' }, [[2.2, 1.9, 1.4, 8.4, 0.95, 5.6, lam(0x8fa8a0)], [2.4, 0.1, 1.6, 8.4, 1.95, 5.6, lam(0x5d6f6a)]]);
+  extra({ ...Y, kind: 'wood', hp: 2, score: 300, name: '物干し' }, [[0.08, 1.8, 0.08, -5.6, 0.9, 5.2, STEEL], [0.08, 1.8, 0.08, -1.6, 0.9, 5.2, STEEL], [4.1, 0.05, 0.05, -3.6, 1.75, 5.2, STEEL], [0.7, 0.75, 0.04, -4.6, 1.3, 5.2, lam(0x59a5e8)], [0.7, 0.6, 0.04, -3.3, 1.38, 5.2, lam(0xf0d03c)], [0.6, 0.8, 0.04, -2.2, 1.3, 5.2, WHITE]]);
+  for (const [tx, tz] of [[-8.4, -7.2], [-8.6, 4.6], [5.2, -8.4]]) {
+    const p = mk({ ...Y, kind: 'wood', hp: 3, score: 350, name: '庭木' });
+    add(p, unitCyl, 0.14, 1.8, 0.14, tx, 0.9, tz, TRUNK); add(p, unitSph, 1.1, 1.0, 1.1, tx, 2.4, tz, LEAF); fin(p);
+  }
+  for (let gI = 0; gI < AM.gas; gI++) {                // カード「ガス管直結工事」
+    const lx = gI % 2 ? 6.75 : -6.75, lz = -3.4 + Math.floor(gI / 2) * 0.65 + (gI % 2 ? 0.3 : 0);
+    const p = mk({ yard: true, kind: 'gas', hp: 1, score: 800, boom: 2.9, name: 'プロパン' });
+    add(p, unitCyl, 0.19, 1.05, 0.19, lx, 0.53, lz, TANK); add(p, unitCyl, 0.08, 0.14, 0.08, lx, 1.12, lz, REDM); fin(p);
+  }
+  for (const p of h.parts) {
+    if (p.kind !== 'glass') p.hp += HM.allHP;
+    if (p === h.core) p.hp *= HM.coreMul;
+    p.hp0 = p.hp;
+  }
+  h.f1 = 0; for (const p of h.grid.values()) if (p.gi[1] <= 2 && p.gi[2] >= 0) h.f1++;
+  houses.push(h);
+  return h;
+}
+
+// ================= 破片・粉塵・落下 =================
+const debris = [], debrisPool = [], fallers = [], bombs = [], blasts = [], dusts = [], pending = [];
+const DEBRIS_MAX = 380;
+function spawnDebris(pos, mat, origin, n, power = 1) {
+  for (let q = 0; q < n; q++) {
+    let d;
+    if (debris.length >= DEBRIS_MAX) d = debris.shift();
+    else { d = debrisPool.pop() || { mesh: new THREE.Mesh(unitBox, mat), v: new THREE.Vector3(), w: new THREE.Vector3() }; scene.add(d.mesh); }
+    d.mesh.material = mat; d.mesh.visible = true;
+    d.s = 0.12 + Math.random() * 0.22;
+    d.mesh.scale.set(d.s, d.s * (0.4 + Math.random() * 0.6), d.s);
+    d.mesh.position.set(pos.x + (Math.random() - .5) * .7, pos.y + (Math.random() - .5) * .7, pos.z + (Math.random() - .5) * .7);
+    d.v.subVectors(d.mesh.position, origin);
+    if (d.v.lengthSq() < 1e-4) d.v.set(0, 1, 0);
+    d.v.normalize().multiplyScalar((3 + Math.random() * 6) * power);
+    d.v.y += 2 + Math.random() * 4;
+    d.w.set(Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6);
+    d.life = 2.2 + Math.random() * 1.6;
+    debris.push(d);
+  }
+}
+function killDebris(n) { const d = debris[n]; d.mesh.visible = false; debris.splice(n, 1); debrisPool.push(d); }
+function spawnDust(pos, size) {
+  if (dusts.length > 26) return;
+  const m = new THREE.Mesh(unitSph, new THREE.MeshBasicMaterial({ color: 0xd8d0c0, transparent: true, opacity: 0.5, depthWrite: false }));
+  m.position.copy(pos); m.scale.setScalar(size * 0.4); scene.add(m);
+  dusts.push({ mesh: m, t: 0, size });
+}
+
+function pct(h) { return h.total ? Math.round(h.bld / h.total * 100) : 0; }
+function detach(p) {
+  const h = p.h;
+  h.parts.delete(p); if (!p.yard) h.bld--;
+  if (p.gi) h.grid.delete(key(p.gi[0], p.gi[1], p.gi[2]));
+  h.needCheck = true; solidDirty = true; hudDirty = true;
+}
+function credit(p, who) {
+  if (who === 'player' && p.h.name === 'foe') {
+    combo++; comboT = 2.4; kills++;
+    if (combo > maxCombo) maxCombo = combo;
+    const mult = (1 + Math.min(combo, 60) * 0.1) * (feverT > 0 ? 2 : 1);
+    const pts = Math.round(p.score * 1000 * mult * (1 + 0.5 * p.h.lvl));
+    score += pts; frameScore += pts; framePos.copy(p.c);
+    skillCD = Math.max(0, skillCD - 0.03);
+    if (feverT <= 0 && !reach) fever = Math.min(100, fever + 3.2 + (p.name ? 6 : 0));
+    if (p.name) popAt(p.c, p.name + '破壊 +' + yen(pts), 'big');
+    if (debris.length < DEBRIS_MAX - 60) spawnDebris(p.c, GOLD, p.c, 2, 1.2);
+    sfx.ping(combo);
+    if (PRAISE[combo]) { banner(PRAISE[combo]); sfx.praise(); }
+    comboDirty = true;
+  } else if (who === 'cpu' && p.h.name === 'own') {
+    cpuScore += p.score * 1000 * CPUMUL[Math.max(0, mode)]; cpuDirty = true;
+    if (p.name) popAt(p.c, p.name + 'がやられた', 'bad');
+  }
+}
+const PRAISE = { 5: 'ナイス迷惑！', 12: 'ご近所トラブル！', 25: '訴訟不可避！', 40: '町内会が動いた！', 60: 'ローン残り35年！', 90: '保険適用外！！', 130: '更地にする気か！！', 180: '国が動いた！！！', 250: '地図から消えた' };
+let comboDirty = false;
+
+function destroyPart(p, origin, who) {
+  if (!p.h.parts.has(p)) return;
+  p.hp = 0;
+  detach(p);
+  credit(p, who);
+  if (p.onKill === 'safe' && who === 'player' && p.h.name === 'foe') { coinRain(45); sfx.jackpot(); flare(1.0); banner('金庫ゲット！！'); if (feverT <= 0 && !reach) fever = Math.min(100, fever + 35); }
+  if (p.kind === 'car') {                              // 車は飛ぶ
+    fallers.push({ p, who, fly: true, v: new THREE.Vector3((Math.random() - .5) * 7, 21, (Math.random() - .5) * 7), w: new THREE.Vector3(5, 3, 4), delay: 0 });
+    blast(p.c.clone(), 1.2, 2.4, who, true);
+    if (who === 'player') banner('車が飛んだ！！');
+    return;
+  }
+  scene.remove(p.root);
+  spawnDebris(p.c, p.dmat, origin, 6, p.boom ? 1.8 : 1.15);
+  spawnDust(p.c, 1.2);
+  if (p.kind === 'glass') sfx.glass(); else sfx.crumble();
+  if (p.boom) pending.push({ pos: p.c.clone(), r: p.boom, who, t: 0.1 });
+}
+function damagePart(p, dmg, origin, who) {
+  if (!p || p.hp <= 0) return;
+  p.h.lastHit = who;
+  p.hp -= dmg * (who === 'player' ? MP.dmg : who === 'cpu' ? MC.dmg : 1) * (ev && ev.id === 'typhoon' && p.c.y > 3.6 ? 2 : 1);
+  if (p.hp <= 0) destroyPart(p, origin, who);
+  else {
+    p.root.rotation.set((Math.random() - .5) * .09, (Math.random() - .5) * .09, (Math.random() - .5) * .09);
+    if (p.kind === 'wall' && p.gi) for (const m of p.meshes) if (m.material === p.h.pal.w1 || m.material === p.h.pal.w2) m.material = p.h.pal.wc;
+  }
+}
+const NB = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1]];
+function supportCheck(h) {
+  h.needCheck = false;
+  const seen = new Set(), stack = [];
+  for (const [kk, p] of h.grid) if (p.gi[1] === 0) { seen.add(kk); stack.push(p); }
+  while (stack.length) {
+    const g = stack.pop().gi;
+    for (const [di, dj, dk] of NB) {
+      const kk = key(g[0] + di, g[1] + dj, g[2] + dk);
+      if (seen.has(kk)) continue;
+      const n = h.grid.get(kk);
+      if (n) { seen.add(kk); stack.push(n); }
+    }
+  }
+  {                                                    // 1階の壁が半分以上なくなると、2階から上が丸ごと崩れ落ちる
+    let f1 = 0;
+    for (const p of h.grid.values()) if (p.gi[1] <= 2 && p.gi[2] >= 0) f1++;
+    if (f1 < h.f1 * F1_FALL) for (const [kk, p] of h.grid) if (p.gi[1] >= 3) seen.delete(kk);
+  }
+  const drop = [];
+  for (const [kk, p] of h.grid) if (!seen.has(kk)) drop.push(p);
+  for (const p of h.parts) if (p.sup !== undefined && !seen.has(p.sup)) drop.push(p);
+  const who = h.lastHit;
+  for (const p of drop) {
+    detach(p); p.hp = 0;
+    fallers.push({ p, who, v: new THREE.Vector3((Math.random() - .5) * 2, -Math.random() * 1.5, (Math.random() - .5) * 2), w: new THREE.Vector3(Math.random() * 4 - 2, Math.random() * 4 - 2, Math.random() * 4 - 2), delay: Math.random() * 0.3 });
+    credit(p, who);
+  }
+  h.needCheck = false;
+  if (drop.length >= 10) {
+    sfx.rumble(); shake = Math.max(shake, 0.5); buzz(120); flare(0.7);
+    if (who === 'player' && h.name === 'foe') { banner('大崩落！！ ×' + drop.length); slowT = 0.9; fever = feverT > 0 ? fever : Math.min(100, fever + 12); }
+    else if (who === 'cpu' && h.name === 'own') banner('自宅が崩落…');
+  }
+}
+
+function blast(p, rIn, rOut, who, big) {
+  { const bm = who === 'player' ? MP.blast : who === 'cpu' ? MC.blast : 1; rIn *= bm; rOut *= bm; }
+  for (const h of houses) for (const part of [...h.parts]) {
+    const d = part.c.distanceTo(p);
+    if (d < rIn) damagePart(part, 3, p, who);
+    else if (d < rOut) damagePart(part, 1, p, who);
+  }
+  const m = new THREE.Mesh(unitSph, new THREE.MeshBasicMaterial({ color: big ? 0xff9a3d : 0xffd04d, transparent: true, opacity: 0.9, depthWrite: false }));
+  m.position.copy(p); scene.add(m);
+  blasts.push({ mesh: m, t: 0, r: rOut });
+  spawnDust(p, rOut);
+  shake = Math.max(shake, big ? 0.6 : 0.35);
+  flashT = big ? 0.5 : 0.25;
+  fovKick = Math.max(fovKick, big ? 9 : 4);
+  if (big) freeze = Math.max(freeze, 0.07);
+  sfx.boom(big); buzz(big ? 80 : 30);
+  // 人への影響
+  for (const f of folks) if (Math.hypot(f.pos.x - p.x, f.pos.z - p.z) < rOut + 0.6 && Math.abs(p.y - 1) < 3.5) hurtFolk(f, p, 9, 2.5, who === 'player');
+  for (const c of chars) {
+    if (!c.active) continue;
+    const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz);
+    if (d > rOut + 0.8 || Math.abs(p.y - 1) > 3.5) continue;
+    const l = d || 1, own = who === 'meteor' ? false : (c === player) === (who === 'player');
+    c.kv.set(dx / l * (own ? 4 : 11), 0, dz / l * (own ? 4 : 11));
+    if (!own) {
+      c.stun = c === player ? 0.6 : 2.2;
+      if (c === cpu) { if (who === 'player') whackBonus(); }
+      else sfx.ouch();
+    }
+  }
+}
+
+// ================= キャラクター =================
+function buildModel(def) {
+  const g = new THREE.Group(), id = def.id, B = unitBox, C = unitCyl, S = unitSph;
+  const add = (geo, sx, sy, sz, x, y, z, mat, parent) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); parent.add(m); return m; };
+  const grp = (x, y, z, parent) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
+  const skin = lam(def.skin || 0xf2c9a0), main = lam(def.color), sub = lam(def.sub), eye = lam(0x15161a);
+  const ufo = id === 'ufo', tank = id === 'tank', W = tank ? 1.5 : 1, hip = ufo ? 0.6 : 0.75;
+  const body = grp(0, hip, 0, g);
+  let legL = null, legR = null;
+  if (ufo) {                                            // 浮遊円盤
+    add(C, 0.56, 0.08, 0.56, 0, -0.2, 0, STEEL, body); add(C, 0.38, 0.1, 0.38, 0, -0.28, 0, lam(0x7ffcff), body); add(C, 0.3, 0.16, 0.3, 0, -0.1, 0, sub, body);
+    for (let i = 0; i < 6; i++) add(S, 0.05, 0.05, 0.05, Math.cos(i * 1.047) * 0.5, -0.2, Math.sin(i * 1.047) * 0.5, GOLD, body);
+  } else for (const sd of [-1, 1]) {
+    const leg = grp(sd * 0.17 * W, hip, 0, g);
+    add(B, 0.22 * W, 0.62, 0.24 * W, 0, -0.31, 0, id === 'bomb' ? WHITE : sub, leg);
+    if (id === 'bomb') { add(B, 0.23, 0.09, 0.25, 0, -0.26, 0, main, leg); add(B, 0.23, 0.09, 0.25, 0, -0.44, 0, main, leg); }
+    if (id === 'gen') add(B, 0.24, 0.12, 0.26, 0, -0.5, 0, lam(0x1e3f73), leg);
+    add(B, 0.26 * W, 0.16, 0.42 * W, 0, -0.67, -0.07, lam(tank ? 0x4a3018 : 0x24262b), leg);
+    if (sd < 0) legL = leg; else legR = leg;
+  }
+  // 胴
+  if (ufo) {
+    add(B, 0.4, 0.5, 0.28, 0, 0.22, 0, main, body); add(C, 0.3, 0.07, 0.3, 0, 0.5, 0, GOLD, body);
+    add(B, 0.14, 0.14, 0.02, 0, 0.28, -0.15, lam(0x7ffcff), body); add(B, 0.46, 0.5, 0.03, 0, 0.2, 0.17, lam(0x7a3fc4), body);
+  } else if (id === 'gen') {
+    add(B, 0.62, 0.72, 0.36, 0, 0.38, 0, WHITE, body);
+    add(B, 0.5, 0.46, 0.03, 0, 0.3, -0.19, main, body); add(B, 0.64, 0.3, 0.38, 0, 0.14, 0, main, body);
+    for (const sd of [-1, 1]) add(B, 0.09, 0.3, 0.38, sd * 0.18, 0.6, 0, main, body);
+    add(B, 0.66, 0.1, 0.4, 0, 0.03, 0, lam(0x6b4a2c), body); add(B, 0.16, 0.2, 0.12, 0.3, -0.06, -0.2, lam(0x8a5a2b), body); add(B, 0.1, 0.08, 0.02, 0, 0.03, -0.21, GOLD, body);
+    add(B, 0.5, 0.11, 0.44, 0, 0.74, 0, WHITE, body); add(B, 0.12, 0.3, 0.05, -0.14, 0.58, -0.2, WHITE, body);
+  } else if (id === 'bomb') {
+    add(B, 0.5, 0.6, 0.32, 0, 0.44, 0, sub, body); add(C, 0.44, 0.28, 0.44, 0, 0.1, 0, main, body); add(C, 0.47, 0.05, 0.47, 0, -0.03, 0, WHITE, body);
+    add(B, 0.52, 0.07, 0.34, 0, 0.24, 0, GOLD, body); add(B, 0.2, 0.16, 0.02, 0, 0.5, -0.17, main, body);
+    add(B, 0.42, 0.46, 0.2, 0, 0.42, 0.26, lam(0x6b4a2c), body);
+    for (const x of [-0.13, 0, 0.13]) { add(C, 0.055, 0.42, 0.055, x, 0.78, 0.27, REDM, body); add(B, 0.02, 0.1, 0.02, x, 1.03, 0.27, GOLD, body); }
+  } else {
+    add(B, 0.93, 0.78, 0.56, 0, 0.4, 0, main, body); add(B, 0.98, 0.34, 0.62, 0, 0.2, 0, main, body);
+    for (const y of [0.22, 0.52]) add(B, 0.99, 0.07, 0.63, 0, y, 0, lam(0xd8f03c), body);
+    for (const sd of [-1, 1]) add(B, 0.08, 0.5, 0.58, sd * 0.2, 0.56, 0, lam(0xd8f03c), body);
+    add(B, 0.14, 0.2, 0.08, -0.3, 0.6, -0.3, DARK, body); add(B, 0.96, 0.1, 0.6, 0, 0.0, 0, DARK, body);
+  }
+  // 頭
+  const head = grp(0, ufo ? 0.55 : 0.76, 0, body);
+  if (ufo) {
+    add(S, 0.43, 0.38, 0.4, 0, 0.34, 0, skin, head);
+    for (const sd of [-1, 1]) {
+      const e = add(S, 0.13, 0.18, 0.05, sd * 0.17, 0.36, -0.34, eye, head); e.rotation.z = sd * 0.5; e.rotation.y = sd * -0.35;
+      add(S, 0.03, 0.04, 0.02, sd * 0.19, 0.42, -0.385, WHITE, head);
+      add(B, 0.03, 0.3, 0.03, sd * 0.16, 0.78, 0, skin, head); add(S, 0.07, 0.07, 0.07, sd * 0.16, 0.95, 0, GOLD, head);
+    }
+    add(B, 0.1, 0.02, 0.02, 0, 0.16, -0.36, eye, head);
+  } else {
+    const hs = tank ? 0.48 : 0.44;
+    add(B, hs, hs, hs, 0, hs / 2, 0, skin, head);
+    for (const sd of [-1, 1]) {
+      add(B, id === 'bomb' ? 0.09 : 0.07, id === 'bomb' ? 0.12 : 0.08, 0.02, sd * 0.11, hs * 0.55, -hs / 2 - 0.005, eye, head);
+      if (id === 'bomb') { add(B, 0.03, 0.04, 0.02, sd * 0.125, hs * 0.6, -hs / 2 - 0.012, WHITE, head); add(B, 0.07, 0.04, 0.02, sd * 0.16, hs * 0.33, -hs / 2 - 0.005, lam(0xff9db5), head); }
+      else add(B, 0.13, 0.04, 0.03, sd * 0.11, hs * 0.72, -hs / 2 - 0.008, eye, head);
+      add(B, 0.05, 0.1, 0.08, sd * (hs / 2 + 0.02), hs * 0.5, 0, skin, head);
+    }
+    add(B, 0.06, 0.07, 0.05, 0, hs * 0.42, -hs / 2 - 0.02, skin, head);
+    if (id === 'gen') {
+      add(B, 0.3, 0.12, 0.02, 0, 0.09, -0.225, lam(0x8a6f5a), head); add(B, 0.14, 0.03, 0.03, 0, 0.14, -0.23, eye, head);
+      add(C, 0.29, 0.2, 0.29, 0, 0.5, 0, lam(0xf2c230), head); add(B, 0.52, 0.05, 0.34, 0, 0.42, -0.16, lam(0xf2c230), head); add(B, 0.06, 0.22, 0.5, 0, 0.52, 0, lam(0xd9a81c), head);
+    } else if (id === 'bomb') {
+      add(B, 0.5, 0.17, 0.5, 0, 0.46, 0, main, head); add(B, 0.46, 0.1, 0.04, 0, 0.37, -0.23, main, head); add(B, 0.48, 0.34, 0.06, 0, 0.26, 0.23, main, head);
+      for (const sd of [-1, 1]) { add(B, 0.15, 0.52, 0.15, sd * 0.36, 0.18, 0.04, main, head); add(B, 0.13, 0.11, 0.13, sd * 0.33, 0.44, 0.04, REDM, head); add(C, 0.07, 0.04, 0.07, sd * 0.11, 0.5, -0.24, lam(0x7ffcff), head).rotation.x = 1.57; }
+      add(B, 0.5, 0.06, 0.52, 0, 0.5, 0, DARK, head); add(B, 0.08, 0.03, 0.02, 0, 0.1, -0.225, lam(0xd43b5a), head);
+    } else {
+      add(B, 0.28, 0.08, 0.04, 0, 0.14, -0.25, eye, head); add(B, 0.1, 0.05, 0.04, -0.17, 0.11, -0.25, eye, head); add(B, 0.1, 0.05, 0.04, 0.17, 0.11, -0.25, eye, head);
+      add(C, 0.31, 0.2, 0.31, 0, 0.54, 0, WHITE, head); add(B, 0.56, 0.05, 0.36, 0, 0.46, -0.17, WHITE, head); add(B, 0.12, 0.08, 0.02, 0, 0.56, -0.31, REDM, head);
+    }
+  }
+  // 腕
+  const aw = ufo ? 0.1 : tank ? 0.27 : 0.17, sx = ufo ? 0.27 : 0.31 * W + 0.11, sy = ufo ? 0.42 : 0.66;
+  const arms = [-1, 1].map((sd) => {
+    const a = grp(sd * sx, sy, 0, body);
+    if (id === 'gen') { add(B, aw + 0.02, 0.26, aw + 0.04, 0, -0.12, 0, WHITE, a); add(B, aw, 0.36, aw, 0, -0.4, 0, skin, a); }
+    else add(B, aw, 0.58, aw + 0.02, 0, -0.27, 0, ufo ? skin : id === 'bomb' ? sub : lam(0x8d939b), a);
+    add(B, aw + 0.04, 0.16, aw + 0.05, 0, -0.6, 0, tank ? lam(0xf2c230) : id === 'gen' ? WHITE : skin, a);
+    return a;
+  });
+  const armL = arms[0], armR = arms[1];
+  // 武器（右手）
+  if (def.weapon === 'hammer') { add(B, 0.07, 0.07, 1.0, 0, -0.6, -0.42, lam(0x8a5a2b), armR); add(B, 0.56, 0.3, 0.3, 0, -0.6, -0.95, lam(0x555b66), armR); add(B, 0.58, 0.1, 0.32, 0, -0.6, -0.95, GOLD, armR); }
+  if (def.weapon === 'bomb') { add(S, 0.2, 0.2, 0.2, 0, -0.68, -0.14, DARK, armR); add(B, 0.03, 0.14, 0.03, 0, -0.5, -0.14, lam(0x8a5a2b), armR); add(S, 0.05, 0.05, 0.05, 0, -0.42, -0.14, REDM, armR); }
+  if (def.weapon === 'ball') { for (let i = 0; i < 4; i++) add(S, 0.07, 0.07, 0.07, 0, -0.6, -0.2 - i * 0.16, FRAME, armR); add(S, 0.4, 0.4, 0.4, 0, -0.6, -1.1, DARK, armR); for (const v of [[0.4, 0, 0], [-0.4, 0, 0], [0, 0.4, 0], [0, -0.4, 0], [0, 0, -0.4]]) add(B, 0.1, 0.1, 0.1, v[0], -0.6 + v[1], -1.1 + v[2], STEEL, armR); }
+  if (def.weapon === 'laser') { add(B, 0.14, 0.36, 0.17, 0, -0.84, 0, STEEL, armR); add(C, 0.11, 0.05, 0.11, 0, -1.0, 0, GOLD, armR); add(S, 0.09, 0.09, 0.09, 0, -1.08, 0, lam(0x7ffcff), armR); add(B, 0.04, 0.2, 0.26, 0, -0.84, 0, REDM, armR); }
+  scene.add(g);
+  return { g, rig: { body, head, armL, armR, legL, legR }, tool: [] };
+}
+function makeChar(def) { return Object.assign({ def, pos: new THREE.Vector3(), yaw: 0, pitch: -0.1, swing: 0, cool: 0, stun: 0, kv: new THREE.Vector3(), active: true, jump: 0, jumpY: 0, dash: 0, taunt: 0, rage: 0, stamps: 0, walk: 0, px: 0, pz: 0 }, buildModel(def)); }
+function setChar(c, def) { scene.remove(c.g); Object.assign(c, buildModel(def)); c.def = def; }
+function poseChar(c, dt, now) {                         // 歩き・攻撃・煽りのモーション
+  const r = c.rig, id = c.def.id;
+  const dist = Math.hypot(c.pos.x - c.px, c.pos.z - c.pz); c.px = c.pos.x; c.pz = c.pos.z;
+  const sp = dt > 0 ? Math.min(1, dist / dt / 4) : 0;
+  c.walk += Math.min(dist, 0.5) * 2.8;
+  const sw = Math.sin(c.walk) * sp * 0.8;
+  c.g.position.copy(c.pos); c.g.rotation.set(0, c.yaw, 0);
+  let y = c.jumpY || 0, aR = 0.35 - sw * 0.5, aL = -sw * 0.8, az = 0, bx = 0;
+  if (r.legL) { r.legL.rotation.x = sw; r.legR.rotation.x = -sw; y += Math.abs(Math.sin(c.walk)) * 0.07 * sp; }
+  else { y += 0.12 + Math.sin(now / 260) * 0.07; bx = -sp * 0.25; }
+  if (c.def.weapon === 'laser') aR = c.swing > 0 ? 1.45 : 0.6;
+  else if (c.swing > 0) aR = Math.PI * (1.0 - 0.75 * (1 - Math.min(1, c.swing / 0.2)));
+  if (c.dash > 0) { bx = -0.45; aR = aL = 1.2; }
+  if (c.taunt > 0) {
+    const t = now / 1000;
+    if (id === 'gen') { aR = Math.PI + Math.sin(t * 20) * 0.5; aL = Math.PI - Math.sin(t * 20) * 0.5; y += Math.abs(Math.sin(t * 13)) * 0.35; }
+    else if (id === 'bomb') { c.g.rotation.y = c.yaw + t * 15; az = 1.4; aR = aL = 0; y += Math.abs(Math.sin(t * 11)) * 0.45; }
+    else if (id === 'tank') { bx = 0.3 + Math.sin(t * 24) * 0.07; az = 0.9; aR = aL = 0.3; y += Math.abs(Math.sin(t * 24)) * 0.1; }
+    else { bx = t * 12; y += 0.5 + Math.sin(t * 9) * 0.2; aR = aL = Math.PI; }
+  }
+  if (c.stun > 0) { c.g.rotation.x = -1.3; y = 0.35; }
+  c.g.position.y = y;
+  r.body.rotation.x = bx;
+  r.armR.rotation.set(aR, 0, az); r.armL.rotation.set(aL, 0, -az);
+}
+const player = makeChar(CHARS[0]);
+const cpu = makeChar(CHARS[2]);
+Object.assign(cpu, { target: null, bombT: 4, stuckT: 0, lastPos: new THREE.Vector3() });
+const chars = [player, cpu];
+const killCam = new THREE.PerspectiveCamera(58, 4 / 3, 0.1, 200);
+const beams3 = [];                                       // フィーバー中のサーチライト
+for (let i = 0; i < 8; i++) {
+  const g = new THREE.Group(), a = i / 8 * Math.PI * 2;
+  const m = new THREE.Mesh(unitCyl, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.scale.set(0.55, 70, 0.55); m.position.y = 35; g.add(m);
+  g.position.set(Math.cos(a) * 16, 0, Math.sin(a) * 20); g.visible = false; scene.add(g); beams3.push(g);
+}
+const beam = new THREE.Mesh(unitCyl, new THREE.MeshBasicMaterial({ color: 0x7ffcff, transparent: true, opacity: 0.9 }));
+beam.visible = false; scene.add(beam);
+const pillar = new THREE.Mesh(unitCyl, new THREE.MeshBasicMaterial({ color: 0x9ffcff, transparent: true, opacity: 0.5, depthWrite: false }));
+pillar.scale.set(2.1, 70, 2.1); pillar.visible = false; scene.add(pillar);
+
+function collide(pos, R) {
+  for (const h of houses) {
+    if (Math.abs(pos.z - h.oz) > LF + 1 || Math.abs(pos.x - h.ox) > LX + 1) continue;
+    for (const p of h.parts) for (const a of p.aabbs) {
+      const cx = Math.max(a[0], Math.min(pos.x, a[1])), cz = Math.max(a[2], Math.min(pos.z, a[3]));
+      let dx = pos.x - cx, dz = pos.z - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= R * R) continue;
+      if (d2 < 1e-6) {
+        const mx = (a[0] + a[1]) / 2, mz = (a[2] + a[3]) / 2;
+        if ((a[1] - a[0]) < (a[3] - a[2])) pos.x = pos.x < mx ? a[0] - R : a[1] + R; else pos.z = pos.z < mz ? a[2] - R : a[3] + R;
+        continue;
+      }
+      const d = Math.sqrt(d2);
+      pos.x = cx + dx / d * R; pos.z = cz + dz / d * R;
+    }
+  }
+  pos.x = Math.max(-30, Math.min(30, pos.x)); pos.z = Math.max(-25, Math.min(25, pos.z));
+}
+
+// ================= 攻撃 =================
+const ray = new THREE.Raycaster(), camRay = new THREE.Raycaster();
+const aimDir = new THREE.Vector3(), chest = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpDir = new THREE.Vector3();
+const CENTER = new THREE.Vector2(0, 0);
+function refreshSolid() { solid = []; for (const h of houses) for (const p of h.parts) for (const m of p.meshes) solid.push(m); solidDirty = false; }
+
+function applyHammer(pt, part, who) {
+  sfx.hit();
+  if (who === 'player') { shake = Math.max(shake, 0.16); freeze = Math.max(freeze, 0.035); buzz(12); }
+  if (who === 'player' && feverT > 0) { blast(pt, 1.5, 2.5, who, false); return; }
+  if (who === 'player') for (const o of [...part.h.parts]) { if (o === part) continue; const d = o.c.distanceTo(pt); if (d < 1.6) damagePart(o, 2, pt, who); else if (d < 2.6) damagePart(o, 1, pt, who); }
+  else for (const o of [...part.h.parts]) if (o !== part && o.c.distanceTo(pt) < 1.7) damagePart(o, 1, pt, who);
+  damagePart(part, who === 'player' ? 3 : 2, pt, who);
+}
+function whackBonus() {                                 // 撃退：CPUの被害額から取り返す
+  whacks++; score += 300000;
+  const back = Math.round(cpuScore * 0.12);
+  cpuScore -= back; cpuDirty = true; cpu.rage = 0; cpu.taunt = 0;
+  popAt(tmpV.set(cpu.pos.x, 2.2, cpu.pos.z), back > 0 ? '撃退！ ' + yen(back) + ' 取り返した' : '撃退！慰謝料 +¥30万', 'big');
+  sfx.pow();
+}
+function whackCpu(power, stun) {
+  const dx = cpu.pos.x - player.pos.x, dz = cpu.pos.z - player.pos.z, d = Math.hypot(dx, dz) || 1;
+  cpu.kv.set(dx / d * power, 0, dz / d * power); cpu.stun = stun;
+  whackBonus();
+  shake = Math.max(shake, 0.4); freeze = Math.max(freeze, 0.07); buzz(40);
+}
+function taunt() {                                      // 煽り：FEVERが溜まり、近くのCPUを釣れる。ただし隙だらけ
+  if (state !== 'play' || (tauntCD > 0 && koWin <= 0) || player.stun > 0 || player.dash > 0 || player.jump > 0) return;
+  player.taunt = 1.1; tauntCD = 4; sfx.taunt();
+  if (koWin > 0) {                                      // 全壊させた直後の煽り：FEVER延長
+    koWin = 0; $('tnt').classList.remove('hot');
+    const ext = MP.tauntExt;
+    if (feverT > 0) feverT += ext; else { feverOn(); feverT += ext; }
+    banner('FEVER延長 +' + ext + '秒！！'); flare(1.2); coinRain(40); buzz(200);
+    return;
+  }
+  if (feverT <= 0 && !reach) fever = Math.min(100, fever + 20);
+  popAt(tmpV.set(player.pos.x, 2.5, player.pos.z), '煽りボーナス！ FEVER+20', 'big');
+  if (cpu.active && cpu.stun <= 0 && player.pos.distanceTo(cpu.pos) < 18) { cpu.rage = 3.5; cpu.taunt = 0; popAt(tmpV.set(cpu.pos.x, 2.5, cpu.pos.z), 'ムカッ！', 'bad'); }
+}
+function coinRain(n) {
+  for (let i = 0; i < n; i++) { tmpV.set(player.pos.x + Math.random() * 14 - 7, 5 + Math.random() * 9, player.pos.z + Math.random() * 14 - 7); spawnDebris(tmpV, GOLD, tmpV, 1, 0.6); }
+}
+const cdEl = $('cd'), stampEl = $('stamp'), reelEl = $('reel'), kcEl = $('kc');
+function showCd(txt, cls) { const w = txt.length > 1 ? 'word ' : ''; cdEl.textContent = txt; cdEl.className = w; void cdEl.offsetWidth; cdEl.className = w + cls; }
+function stamp(txt) { stampEl.textContent = txt; stampEl.classList.remove('go'); void stampEl.offsetWidth; stampEl.classList.add('go'); }
+function flare(sec) { flareT = Math.max(flareT, sec); document.body.classList.add('flare'); }
+function resetSky() {
+  skyHot = false; scene.background.set(0xa9cfe9); scene.fog.color.set(0xa9cfe9); sun.color.set(0xfff0d0);
+  for (const b of beams3) b.visible = false;
+}
+function feverOn() {
+  feverT = 7; feverChain = 1; fever = 100;
+  document.body.classList.add('fever'); glowEl.classList.add('on');
+  banner('FEVER！！'); sfx.jackpot(); flare(1.6); buzz(300); coinRain(60); flashT = 0.4; fovKick = 12;
+}
+function feverOff() {
+  $('fever').lastElementChild.textContent = 'FEVER';
+  feverT = 0; fever = 0; feverChain = 0; reach = null;
+  document.body.classList.remove('fever'); document.body.classList.remove('flare'); flareT = 0; glowEl.classList.remove('on'); reelEl.style.display = 'none';
+}
+function cpuInFront(range, cone) {
+  if (!cpu.active) return false;
+  const dx = cpu.pos.x - player.pos.x, dz = cpu.pos.z - player.pos.z, d = Math.hypot(dx, dz) || 1;
+  return d < range && (dx * -Math.sin(player.yaw) + dz * -Math.cos(player.yaw)) / d > cone;
+}
+function smash(pt, rIn, rOut, who) {                    // 爆風なしの範囲打撃
+  for (const h of houses) for (const part of [...h.parts]) {
+    const d = part.c.distanceTo(pt);
+    if (d < rIn) damagePart(part, 3, pt, who); else if (d < rOut) damagePart(part, 1, pt, who);
+  }
+  spawnDust(pt, rOut); sfx.hit();
+  shake = Math.max(shake, 0.28); freeze = Math.max(freeze, 0.045); fovKick = Math.max(fovKick, 3); buzz(18);
+}
+function aimPoint(max) {
+  if (solidDirty) refreshSolid();
+  ray.setFromCamera(CENTER, camera); ray.far = max + 6;
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  for (const hit of ray.intersectObjects(solid, false)) {
+    if ((hit.point.x - player.pos.x) * fx + (hit.point.z - player.pos.z) * fz < 0.3) continue;
+    return { pt: hit.point.clone(), part: hit.object.userData.part };
+  }
+  const o = ray.ray.origin, d = ray.ray.direction;
+  const t = Math.min(d.y < -0.02 ? -o.y / d.y : max, max + 5);
+  return { pt: o.clone().addScaledVector(d, t), part: null };
+}
+function showBeam(a, b) {
+  tmpDir.subVectors(b, a);
+  const len = tmpDir.length() || 1;
+  beam.position.copy(a).addScaledVector(tmpDir, 0.5);
+  beam.scale.set(0.07, len, 0.07);
+  beam.quaternion.setFromUnitVectors(UP, tmpDir.multiplyScalar(1 / len));
+  beam.visible = true; beamT = 0.07;
+}
+function attack() {
+  if (state !== 'play' || player.cool > 0 || player.stun > 0 || player.dash > 0 || player.taunt > 0) return;
+  if (solidDirty) refreshSolid();
+  camera.getWorldDirection(aimDir);
+  chest.set(player.pos.x, 1.3, player.pos.z);
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), hot = feverT > 0, w = player.def.weapon;
+  const hand = new THREE.Vector3(chest.x + Math.cos(player.yaw) * 0.4, 1.6, chest.z - Math.sin(player.yaw) * 0.4);
+  if (w === 'hammer') {
+    player.cool = hot ? 0.15 : 0.22; player.swing = 0.15;
+    let part = null, pt = null;
+    ray.setFromCamera(CENTER, camera); ray.far = 16;
+    for (const hit of ray.intersectObjects(solid, false)) {
+      if ((hit.point.x - chest.x) * fx + (hit.point.z - chest.z) * fz < -0.3) continue;
+      if (hit.point.distanceTo(chest) > 3.7) break;
+      part = hit.object.userData.part; pt = hit.point.clone(); break;
+    }
+    if (cpuInFront(2.8, 0.25)) whackCpu(13, 1.8);
+    hitFolksMelee(2.8, 0.2, 3);
+    if (!part) {                                       // 近くの物に当てる補助
+      tmpV.set(chest.x + fx * 1.4, 1.2, chest.z + fz * 1.4);
+      let best = 1.8;
+      for (const h of houses) for (const p of h.parts) { const d = p.c.distanceTo(tmpV); if (d < best) { best = d; part = p; } }
+      if (part) pt = part.c.clone();
+    }
+    if (part) applyHammer(pt, part, 'player'); else sfx.swing();
+  } else if (w === 'bomb') {
+    player.cool = hot ? 0.5 : 1.0; player.swing = 0.16;
+    for (const a of [-0.13, 0, 0.13]) { const v = aimDir.clone().applyAxisAngle(UP, a).multiplyScalar(22); v.y += 4.5; throwBomb(hand, v, 'player'); bombs[bombs.length - 1].small = !hot; }
+  } else if (w === 'ball') {
+    player.cool = hot ? 0.28 : 0.42; player.swing = 0.2;
+    smash(new THREE.Vector3(chest.x + fx * 2.1, 1.3 + Math.max(-0.6, Math.min(1.8, aimDir.y * 3)), chest.z + fz * 2.1), hot ? 2.5 : 2.0, hot ? 3.6 : 3.0, 'player');
+    if (cpuInFront(3.4, 0)) whackCpu(16, 2.2);
+    hitFolksMelee(3.6, 0, 3.5);
+  } else {
+    player.cool = hot ? 0.12 : 0.2; player.swing = 0.1;
+    const a = aimPoint(45);
+    showBeam(hand, a.pt); sfx.zap();
+    if (a.part) {
+      for (const o of [...a.part.h.parts]) if (o !== a.part && o.c.distanceTo(a.pt) < (hot ? 1.7 : 1.0)) damagePart(o, hot ? 2 : 1, a.pt, 'player');
+      damagePart(a.part, 2, a.pt, 'player');
+      shake = Math.max(shake, 0.06);
+    }
+    if (cpu.active && cpu.stun <= 0) {                 // ビームがCPUに当たったか
+      const ab = tmpDir.subVectors(a.pt, hand), c = tmpV.set(cpu.pos.x, 1.2, cpu.pos.z).sub(hand);
+      const t = Math.max(0, Math.min(1, c.dot(ab) / (ab.lengthSq() || 1)));
+      if (c.addScaledVector(ab, -t).length() < 0.75) whackCpu(9, 1.4);
+    }
+    for (const f of folks) {
+      if (f.side !== 'foe' || f.stun > 0) continue;
+      const ab = tmpDir.subVectors(a.pt, hand), c = tmpV.set(f.pos.x, 1.1, f.pos.z).sub(hand);
+      const t = Math.max(0, Math.min(1, c.dot(ab) / (ab.lengthSq() || 1)));
+      if (c.addScaledVector(ab, -t).length() < 0.7) hurtFolk(f, hand, 8, 2.5, true);
+    }
+  }
+}
+function useSkill() {
+  if (state !== 'play' || skillCD > 0 || player.stun > 0 || player.dash > 0 || player.jump > 0 || player.taunt > 0 || sat || rain) return;
+  const d = player.def;
+  skillCD = d.cd; sfx.skill(); flare(0.7); banner(d.sname + '！！'); buzz(100); fovKick = 10;
+  if (d.skill === 'stamp') { player.jump = 0.6; player.stamps = 4; }
+  else if (d.skill === 'dozer') spawnDozer();
+  else if (d.skill === 'carpet') rain = { t: 4, tick: 0 };
+  else {
+    const a = aimPoint(40).pt;
+    sat = { t: 5.5, tick: 0, pos: new THREE.Vector3(a.x, 0, a.z) };
+    pillar.visible = true;
+  }
+}
+function ring(p) {
+  const m = new THREE.Mesh(unitCyl, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }));
+  m.position.set(p.x, 0.1, p.z); scene.add(m);
+  blasts.push({ mesh: m, t: 0, r: 8, flat: true });
+}
+function firework() {
+  const cz = lastWin ? -HOZ : HOZ, mat = FW[Math.floor(Math.random() * FW.length)];
+  const p = new THREE.Vector3(Math.random() * 26 - 13, 9 + Math.random() * 9, cz + Math.random() * 12 - 6);
+  const m = new THREE.Mesh(unitSph, new THREE.MeshBasicMaterial({ color: mat.color, transparent: true, opacity: 0.9, depthWrite: false }));
+  m.position.copy(p); scene.add(m);
+  blasts.push({ mesh: m, t: 0, r: 3.5 });
+  spawnDebris(p, mat, p, 14, 1.7);
+  sfx.boom(false); tone('sine', 1200 + Math.random() * 1200, 600, 0.3, 0.1, 0.05);
+}
+function koBlast(h, playerWon, viaCore) {
+  sfx.rumble(); sfx.boom(true); flashT = 0.7; shake = 1.1; fovKick = 14; buzz(300); freeze = Math.max(freeze, 0.12);
+  for (const p of [...h.parts]) {
+    detach(p); p.hp = 0;
+    if (!viaCore) credit(p, playerWon ? 'player' : 'cpu');   // 大黒柱で倒すと残りの部品代は入らない
+    const k = 0.8 + Math.random() * 1.6;
+    fallers.push({ p, who: null, v: new THREE.Vector3((p.c.x - h.ox) * k, 9 + Math.random() * 13, (p.c.z - h.oz) * k), w: new THREE.Vector3(Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4), delay: Math.random() * 0.45 });
+  }
+  h.needCheck = false; h.dead = true; h.rebuildT = 1.1; slowT = Math.max(slowT, 0.7); hudDirty = true;
+  stamp('全壊'); flare(1.2);
+  const owner = playerWon ? MC : MP, worth = ev && ev.id === 'loan' ? 2 : 1;
+  if (mode >= 0 && owner.shield > 0) {                   // カード「二世帯住宅」
+    owner.shield--; banner('二世帯住宅！ ノーカウント'); renderMyCards();
+    if (playerWon) { coinRain(20); } else { kc = { t: 3.4, oz: h.oz }; kcEl.style.display = 'block'; }
+    return;
+  }
+  if (playerWon) {
+    koCount += worth; score += 5e7 * koCount; coinRain(50); bumpKo('koP');
+    if (mode >= 0) { koWin = 4; $('tnt').classList.add('hot'); setTimeout(() => { if (koWin > 0) banner('今だ！ 煽れ！！'); }, 900); }
+    if (feverT <= 0 && !reach) fever = Math.min(100, fever + 30);
+    banner((viaCore ? '大黒柱粉砕！ ' : '') + (worth > 1 ? 'ローン審査で2軒分！！' : '全壊ボーナス +' + yen(5e7 * koCount)));
+  } else {
+    lostCount += worth; cpuScore += 5e7 * CPUMUL[Math.max(0, mode)]; cpuDirty = true; banner(worth > 1 ? '自宅、全壊…（2軒分）' : '自宅、全壊…'); bumpKo('koC');
+    kc = { t: 3.4, oz: h.oz }; kcEl.style.display = 'block';      // 被害者側にだけキルカメラを出す
+    if (cpu.active) { cpu.taunt = 2.4; cpu.rage = 0; }
+  }
+}
+function bumpKo(id) { const e = $(id); e.textContent = id === 'koP' ? koCount : lostCount; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
+function rollCard(forCpu) {
+  let t = Math.random() * 100, r = 'N';
+  for (const [k, w] of RARITY) { if (t < w) { r = k; break; } t -= w; }
+  const pool = CARDS.filter((c) => c.r === r && !(forCpu && c.pOnly));
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function rebuildMods() {
+  const p = MP.cards, c = MC.cards, sp = MP.shield, sc = MC.shield;
+  MP = baseMods(); MC = baseMods(); MP.cards = p; MC.cards = c;
+  for (const k of p) k.fx(MP);
+  for (const k of c) k.fx(MC);
+  if (round > 1) { MP.shield = Math.min(MP.shield, sp + (p[p.length - 1].id === 'twin' ? 1 : 0)); MC.shield = Math.min(MC.shield, sc + (c[c.length - 1].id === 'twin' ? 1 : 0)); }
+}
+const chipHtml = (k) => `<span class="chip r${k.r}">${k.r} ${k.name}</span>`;
+function renderMyCards() { $('mycards').innerHTML = MP.cards.map(chipHtml).join(''); }
+const cardHtml = (k) => `<div class="rr">${k.r}</div><div class="nm">${k.name}</div><div class="ds">${k.desc}</div>`;
+function drawCards() {                                  // ラウンド開始前：カードを1枚ずつ引く
+  state = 'draw'; drawT = 0; feverOff(); ev = null; evDone = false; koWin = 0; $('tnt').classList.remove('hot'); setEv(null);
+  kc = null; kcEl.style.display = 'none'; cdEl.className = ''; rain = null; sat = null; pillar.visible = false; cpuFrenzy = 0;
+  drawn = { p: rollCard(false), c: rollCard(true), openP: false, openC: false };
+  MP.cards.push(drawn.p); MC.cards.push(drawn.c); rebuildMods(); renderMyCards();
+  // 家を建て直してカードを反映（ガス・番犬が見える）
+  for (const h of houses) { for (const p of h.parts) scene.remove(p.root); for (const st of h.statics) scene.remove(st); }
+  for (const f of fallers) scene.remove(f.p.root);
+  const lv = houses.map((h) => h.lvl);
+  houses.length = 0; fallers.length = 0;
+  buildHouse('own', HOZ, 1, lv[0] || 0); buildHouse('foe', -HOZ, -1, lv[1] || 0);
+  spawnDogs(); spawnFamily(); clearCrowd();
+  solidDirty = hudDirty = true;
+  player.pos.set(0, 0, 2); player.yaw = 0; player.pitch = -0.08; player.stun = player.dash = player.jump = player.jumpY = player.taunt = 0; player.kv.set(0, 0, 0);
+  cpu.pos.set(1.5, 0, -2); cpu.stun = cpu.taunt = cpu.rage = 0; cpu.kv.set(0, 0, 0); cpu.target = null;
+  timeLeft = MATCH; lastTimerTxt = ''; $('timer').classList.remove('low'); $('rnd').textContent = 'R' + round + '/' + ROUNDS; $('tm').textContent = '0:' + MATCH;
+  $('dTitle').textContent = round === ROUNDS ? 'FINAL ROUND' : 'ROUND ' + round;
+  $('dcP').className = 'dc'; $('dcC').className = 'dc cpu';
+  $('dcP').innerHTML = '<span class="who">あなた</span><span class="q">?</span>'; $('dcC').innerHTML = '<span class="who">CPU</span><span class="q">?</span>';
+  $('dOwned').innerHTML = '<span class="lb">あなた</span>' + MP.cards.map(chipHtml).join(' ') + '<br><span class="lb">CPU</span>' + MC.cards.map(chipHtml).join(' ');
+  $('dHint').className = 'dhint';
+  $('draw').style.display = 'flex';
+  for (const id of ['pad', 'help', 'cross']) $(id).style.display = 'none';
+  sfx.skill();
+}
+function openCard(el, k, who) {
+  el.className = 'dc open r' + k.r + (who === 'CPU' ? ' cpu' : '');
+  el.innerHTML = `<span class="who">${who}</span>` + cardHtml(k);
+  if (k.r === 'SSR') { sfx.jackpot(); flare(1.4); buzz(300); }
+  else if (k.r === 'SR') { sfx.praise(); flare(0.6); buzz(100); }
+  else { sfx.reel(k.r === 'R' ? 2 : 0); buzz(30); }
+}
+function beginRound() {
+  if (state !== 'draw' || drawT < 1.5) return;
+  $('draw').style.display = 'none';
+  for (const id of ['pad', 'help', 'cross']) $(id).style.display = id === 'pad' ? 'flex' : 'block';
+  state = 'ready'; readyT = 3.2; lastCd = '';
+  banner(round === ROUNDS ? 'FINAL ROUND' : 'ROUND ' + round);
+}
+function roundStartFx() {                               // GOの瞬間に発動するカード
+  if (MP.thunder) for (let i = 0; i < 3 * MP.thunder; i++) setTimeout(() => thunderStrike(houses[1], 'player'), i * 260);
+  if (MC.thunder) for (let i = 0; i < 3 * MC.thunder; i++) setTimeout(() => thunderStrike(houses[0], 'cpu'), 130 + i * 260);
+  if (MP.fever) { feverOn(); banner('確変突入！！'); }
+  if (MC.fever) { cpuFrenzy = 6; popAt(tmpV.set(cpu.pos.x, 2.5, cpu.pos.z), 'CPUが確変！', 'bad'); }
+}
+function thunderStrike(h, who) {
+  if (state !== 'play' || !h || h.dead || !h.parts.size) return;
+  const arr = [...h.parts], t = arr[Math.floor(Math.random() * arr.length)], pt = t.c.clone();
+  const m = new THREE.Mesh(unitCyl, new THREE.MeshBasicMaterial({ color: 0xfaffc8, transparent: true, opacity: 1, depthWrite: false }));
+  m.scale.set(0.35, 60, 0.35); m.position.set(pt.x, 30, pt.z); scene.add(m); bolts.push({ mesh: m, t: 0.35 });
+  blast(pt, 2.0, 3.4, who, true); flashT = 0.6;
+  if (who === 'player') banner('天罰！！');
+}
+function setEv(e) {
+  const el = $('ev');
+  if (!e) { el.className = ''; return; }
+  el.firstElementChild.textContent = e.name; el.lastElementChild.textContent = e.desc; el.className = 'on';
+}
+function startEvent() {
+  const e = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+  ev = { id: e.id, t: 7, tick: 0 }; evDone = true; setEv(e);
+  showCd('!!', 'go'); banner('ご近所イベント：' + e.name); sfx.skill(); flare(0.9); buzz(150);
+  if (e.id === 'quake') for (const h of houses) for (const p of h.parts) if (p.kind !== 'glass' && p.hp > 1) p.hp = Math.max(1, p.hp - 1 - Math.floor(p.hp * 0.3));
+  if (e.id === 'sale') { skillCD = 0; }
+  if (e.id === 'blackout') { hemi.intensity = 0.12; sun.intensity = 0.15; scene.background.set(0x05070d); scene.fog.color.set(0x05070d); }
+  if (e.id === 'typhoon') { scene.background.set(0x5d6a78); scene.fog.color.set(0x5d6a78); }
+}
+function endEvent() {
+  ev = null; setEv(null);
+  hemi.intensity = 1.2; sun.intensity = 1.7; resetSky();
+}
+function updateEvent(dt) {
+  if (!ev) return;
+  ev.t -= dt; ev.tick -= dt;
+  $('ev').lastElementChild.textContent = EVENTS.find((e) => e.id === ev.id).desc + '（残り' + Math.ceil(ev.t) + '秒）';
+  if (ev.id === 'typhoon') { for (const c of chars) if (c.active && c.dash <= 0) c.pos.x += 2.4 * dt; shake = Math.max(shake, 0.06); }
+  if (ev.id === 'quake') {
+    shake = Math.max(shake, 0.28);
+    if (ev.tick <= 0) { ev.tick = 0.8; for (const h of houses) { const a = [...h.parts]; for (let i = 0; i < 3 && a.length; i++) damagePart(a[Math.floor(Math.random() * a.length)], 1, tmpV.set(0, 0, h.oz), null); } }
+  }
+  if (ev.id === 'meteor' && ev.tick <= 0) {
+    ev.tick = 0.3;
+    const h = houses[Math.random() < 0.5 ? 0 : 1];
+    throwBomb(tmpV.set(Math.random() * 14 - 7 - 6, 26, h.oz + Math.random() * 10 - 5), new THREE.Vector3(12, -26, 0), 'meteor');
+    const b = bombs[bombs.length - 1]; b.mesh.material = METEOR; b.mesh.scale.setScalar(0.55);
+  }
+  if (ev.t <= 0) endEvent();
+}
+const METEOR = new THREE.MeshBasicMaterial({ color: 0xff7b2d });
+function makeDog(owner) {
+  const g = new THREE.Group(), fur = lam(owner === 'player' ? 0xc98a4b : 0x3a3a3a), col = lam(owner === 'player' ? 0x59a5e8 : 0xe8261a);
+  const add = (sx, sy, sz, x, y, z, m) => { const o = new THREE.Mesh(unitBox, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); g.add(o); return o; };
+  add(0.36, 0.34, 0.75, 0, 0.42, 0, fur); add(0.34, 0.32, 0.34, 0, 0.66, -0.45, fur); add(0.2, 0.14, 0.2, 0, 0.6, -0.68, lam(0xe8d2b0));
+  add(0.07, 0.07, 0.03, 0, 0.66, -0.79, DARK);
+  for (const sd of [-1, 1]) { add(0.08, 0.16, 0.06, sd * 0.11, 0.86, -0.42, fur); add(0.05, 0.05, 0.02, sd * 0.09, 0.72, -0.62, DARK); }
+  add(0.38, 0.07, 0.1, 0, 0.53, -0.27, col);
+  const legs = [];
+  for (const [x, z] of [[-0.12, -0.25], [0.12, -0.25], [-0.12, 0.25], [0.12, 0.25]]) legs.push(add(0.1, 0.28, 0.1, x, 0.14, z, fur));
+  const tail = add(0.06, 0.06, 0.3, 0, 0.58, 0.45, fur); tail.rotation.x = -0.6;
+  scene.add(g);
+  return { g, legs, tail };
+}
+function spawnDogs() {
+  for (const d of dogs) scene.remove(d.g);
+  dogs.length = 0;
+  if (MP.dog) dogs.push(Object.assign(makeDog('player'), { owner: 'player', oz: HOZ, face: 1, pos: new THREE.Vector3(-5, 0, HOZ - 8), cool: 0, yaw: 0, walk: 0 }));
+  if (MC.dog && mode >= 0) dogs.push(Object.assign(makeDog('cpu'), { owner: 'cpu', oz: -HOZ, face: -1, pos: new THREE.Vector3(-5, 0, -HOZ + 8), cool: 0, yaw: 0, walk: 0 }));
+  for (const d of dogs) d.g.position.copy(d.pos);
+}
+function updateDogs(dt) {
+  for (const d of dogs) {
+    d.cool = Math.max(0, d.cool - dt);
+    const foe = d.owner === 'player' ? cpu : player;
+    const home = tmpV.set(-5, 0, d.oz - d.face * 8);
+    const intruder = state === 'play' && foe.active && foe.stun <= 0 && inLotAt(foe.pos, d.oz, d.face);
+    const tgt = intruder && d.cool <= 0 ? foe.pos : home;
+    const dx = tgt.x - d.pos.x, dz = tgt.z - d.pos.z, dd = Math.hypot(dx, dz);
+    if (dd > 0.9) { const sp = (intruder ? 7 : 4) * dt; d.pos.x += dx / dd * Math.min(sp, dd); d.pos.z += dz / dd * Math.min(sp, dd); d.yaw = Math.atan2(-dx, -dz); d.walk += dt * 18; }
+    else if (intruder && d.cool <= 0) {                // 噛みつき
+      d.cool = 3.2;
+      foe.stun = foe === player ? 0.5 : 0.6; foe.taunt = 0;
+      foe.kv.set(dx / (dd || 1) * 6, 0, dz / (dd || 1) * 6);
+      tone('square', 520, 300, 0.08, 0.2); tone('square', 600, 320, 0.08, 0.2, 0.12);
+      popAt(tmpV.set(foe.pos.x, 2.3, foe.pos.z), foe === player ? 'ガブッ！ 番犬に噛まれた' : 'ガブッ！ 番犬が撃退', foe === player ? 'bad' : 'big');
+      if (foe === player) { shake = Math.max(shake, 0.3); buzz(80); }
+    }
+    d.g.position.set(d.pos.x, Math.abs(Math.sin(d.walk)) * 0.08, d.pos.z); d.g.rotation.y = d.yaw;
+    for (let i = 0; i < 4; i++) d.legs[i].rotation.x = Math.sin(d.walk + (i % 2 ? Math.PI : 0)) * 0.6;
+    d.tail.rotation.y = Math.sin(NOW / 90) * 0.6;
+  }
+}
+// ---- 隣の家族（弱めの妨害役） ----
+const folks = [], slippers = [], dozers = [];
+let tauntCam = 0;
+function makeFolk(role) {
+  const g = new THREE.Group(), dad = role === 'dad';
+  const add = (sx, sy, sz, x, y, z, m, par = g, geo = unitBox) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); par.add(o); return o; };
+  const grp = (x, y, z, par = g) => { const o = new THREE.Group(); o.position.set(x, y, z); par.add(o); return o; };
+  const skin = lam(0xf0c49c), top = lam(dad ? 0xf3f3ee : 0xe57fa0), bot = lam(dad ? 0x5b4a3c : 0xe57fa0), eye = lam(0x15161a);
+  const body = grp(0, 0.7, 0);
+  const legs = [-1, 1].map((sd) => { const l = grp(sd * 0.14, 0.7); add(0.2, 0.62, 0.22, 0, -0.31, 0, dad ? bot : skin, l); add(0.22, 0.12, 0.34, 0, -0.66, -0.05, lam(dad ? 0x2a2a2a : 0xf3f3ee), l); return l; });
+  if (dad) { add(0.62, 0.7, 0.42, 0, 0.36, 0, top, body); add(0.66, 0.3, 0.5, 0, 0.12, -0.02, top, body); add(0.1, 0.42, 0.02, 0, 0.42, -0.22, lam(0x2f4a8a), body); add(0.66, 0.08, 0.46, 0, -0.02, 0, lam(0x2a2a2a), body); }
+  else { add(0.5, 0.66, 0.32, 0, 0.36, 0, top, body); add(0.62, 0.42, 0.5, 0, -0.02, 0, top, body); add(0.44, 0.62, 0.02, 0, 0.18, -0.26, WHITE, body); add(0.36, 0.04, 0.02, 0, 0.47, -0.27, WHITE, body); }
+  const head = grp(0, 0.72, 0, body);
+  add(0.4, 0.4, 0.4, 0, 0.2, 0, skin, head);
+  for (const sd of [-1, 1]) add(0.06, 0.06, 0.02, sd * 0.09, 0.24, -0.205, eye, head);
+  if (dad) {
+    for (const sd of [-1, 1]) { add(0.13, 0.1, 0.02, sd * 0.09, 0.24, -0.215, lam(0x333333), head); add(0.06, 0.18, 0.4, sd * 0.2, 0.3, 0.02, lam(0x9a9a9a), head); }
+    add(0.2, 0.05, 0.02, 0, 0.13, -0.21, lam(0x4a4a4a), head); add(0.36, 0.06, 0.12, 0, 0.36, 0.16, lam(0x9a9a9a), head);
+  } else {
+    const hair = lam(0x5a3420);
+    add(0.44, 0.16, 0.44, 0, 0.4, 0.02, hair, head); add(0.2, 0.2, 0.2, 0, 0.56, 0.1, hair, head, unitSph);
+    for (const sd of [-1, 1]) add(0.06, 0.3, 0.36, sd * 0.22, 0.24, 0.04, hair, head);
+    add(0.1, 0.04, 0.02, 0, 0.11, -0.205, lam(0xc94a5a), head);
+  }
+  const arms = [-1, 1].map((sd) => { const a = grp(sd * (dad ? 0.42 : 0.33), 0.64, 0, body); add(0.15, 0.56, 0.16, 0, -0.26, 0, dad ? top : skin, a); add(0.15, 0.13, 0.15, 0, -0.58, 0, skin, a); return a; });
+  if (!dad) add(0.1, 0.05, 0.26, 0, -0.66, -0.08, lam(0x3d8f8a), arms[1]);   // 手にスリッパ
+  g.scale.setScalar(0.95);
+  scene.add(g);
+  return { g, body, legs, arms };
+}
+function spawnFamily() {
+  for (const f of folks) scene.remove(f.g);
+  for (const s of slippers) scene.remove(s.mesh);
+  folks.length = slippers.length = 0;
+  for (const [side, oz, face] of [['own', HOZ, 1], ['foe', -HOZ, -1]]) for (const role of ['dad', 'mom']) {
+    const home = new THREE.Vector3(role === 'dad' ? -2.6 : 3.2, 0, oz - face * (role === 'dad' ? 6.6 : 7.4));
+    folks.push(Object.assign(makeFolk(role), { role, side, oz, face, home, pos: home.clone(), yaw: face > 0 ? 0 : Math.PI, stun: 0, cool: 1.5, walk: 0, kv: new THREE.Vector3() }));
+  }
+  for (const f of folks) f.g.position.copy(f.pos);
+}
+function hurtFolk(f, from, power, stun, byPlayer) {
+  if (f.stun > 0) return;
+  const dx = f.pos.x - from.x, dz = f.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
+  f.kv.set(dx / d * power, 0, dz / d * power); f.stun = stun;
+  if (byPlayer && f.side === 'foe') {
+    score += 100000; frameScore += 100000; framePos.set(f.pos.x, 2, f.pos.z);
+    popAt(tmpV.set(f.pos.x, 2.2, f.pos.z), f.role === 'dad' ? '「ぐえっ」' : '「ひぃっ」', '');
+    tone('square', f.role === 'dad' ? 260 : 620, f.role === 'dad' ? 140 : 380, 0.15, 0.14);
+  }
+}
+function hitFolksMelee(range, cone, stun) {
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  for (const f of folks) {
+    if (f.side !== 'foe') continue;
+    const dx = f.pos.x - player.pos.x, dz = f.pos.z - player.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (d < range && (dx * fx + dz * fz) / d > cone) hurtFolk(f, player.pos, 10, stun, true);
+  }
+}
+function updateFamily(dt) {
+  for (const f of folks) {
+    f.cool = Math.max(0, f.cool - dt);
+    if (f.kv.lengthSq() > 0.01) { f.pos.addScaledVector(f.kv, dt); f.kv.multiplyScalar(Math.max(0, 1 - 6 * dt)); }
+    const enemy = f.side === 'own' ? cpu : player;
+    let tgt = f.home, spd = 2.2, still = false;
+    if (f.stun > 0) f.stun -= dt;
+    else {
+      const intr = state === 'play' && enemy.active && enemy.stun <= 0 && inLotAt(enemy.pos, f.oz, f.face);
+      const ex = enemy.pos.x - f.pos.x, ez = enemy.pos.z - f.pos.z, ed = Math.hypot(ex, ez) || 1;
+      if (intr && f.role === 'dad') {                   // お父さん：寄ってきてビンタ
+        tgt = enemy.pos; spd = 3.2;
+        if (ed < 1.2 && f.cool <= 0) {
+          f.cool = 4.5; f.slap = 0.25;
+          enemy.kv.set(ex / ed * 7, 0, ez / ed * 7); enemy.stun = Math.max(enemy.stun, enemy === player ? 0.3 : 0.4); enemy.taunt = 0;
+          popAt(tmpV.set(enemy.pos.x, 2.3, enemy.pos.z), '「出ていけーっ」', enemy === player ? 'bad' : '');
+          tone('square', 900, 200, 0.08, 0.2); noise('highpass', 2500, 0.06, 0.25);
+          if (enemy === player) { shake = Math.max(shake, 0.2); buzz(40); }
+        }
+      } else if (intr) {                                // お母さん：距離を取ってスリッパを投げる
+        if (ed < 4) { tgt = tmpDir.set(f.pos.x - ex / ed * 3, 0, f.pos.z - ez / ed * 3); spd = 3; }
+        else if (ed > 9) { tgt = enemy.pos; spd = 2.6; }
+        else still = true;
+        if (f.cool <= 0 && ed < 11) {
+          f.cool = 5; f.slap = 0.25;
+          const from = new THREE.Vector3(f.pos.x, 1.6, f.pos.z), dist = Math.hypot(enemy.pos.x - from.x, enemy.pos.z - from.z), tt = Math.max(0.35, dist / 10);
+          const m = new THREE.Mesh(unitBox, lam(0x3d8f8a)); m.scale.set(0.12, 0.05, 0.3); m.position.copy(from); scene.add(m);
+          slippers.push({ mesh: m, v: new THREE.Vector3((enemy.pos.x - from.x) / tt, (1.1 - from.y) / tt - 0.5 * GRAV * tt, (enemy.pos.z - from.z) / tt), target: enemy, t: tt + 0.6 });
+          tone('sine', 700, 1100, 0.1, 0.08);
+        }
+        f.yaw = Math.atan2(-ex, -ez);
+      }
+      if (!still) {
+        const dx = tgt.x - f.pos.x, dz = tgt.z - f.pos.z, dd = Math.hypot(dx, dz);
+        if (dd > 0.9) { const st = Math.min(spd * dt, dd); f.pos.x += dx / dd * st; f.pos.z += dz / dd * st; f.yaw = Math.atan2(-dx, -dz); f.walk += st * 3.2; }
+        else if (!intr) f.yaw += (Math.atan2(-(player.pos.x - f.pos.x), -(player.pos.z - f.pos.z)) - f.yaw) * Math.min(1, dt * 2);
+      }
+    }
+    collide(f.pos, 0.35);
+    // 見た目
+    const sw = Math.sin(f.walk) * 0.7;
+    f.g.position.set(f.pos.x, f.stun > 0 ? 0.3 : Math.abs(Math.sin(f.walk)) * 0.05, f.pos.z);
+    f.g.rotation.set(f.stun > 0 ? -1.35 : 0, f.yaw, 0);
+    f.legs[0].rotation.x = sw; f.legs[1].rotation.x = -sw;
+    f.slap = Math.max(0, (f.slap || 0) - dt);
+    f.arms[0].rotation.x = -sw * 0.6;
+    f.arms[1].rotation.x = f.slap > 0 ? 2.6 : f.stun > 0 ? 2.8 : sw * 0.6;
+  }
+  for (let n = slippers.length - 1; n >= 0; n--) {
+    const s = slippers[n];
+    s.t -= dt; s.v.y += GRAV * dt; s.mesh.position.addScaledVector(s.v, dt); s.mesh.rotation.x += dt * 14;
+    const c = s.target, hit = c.stun <= 0 && Math.hypot(s.mesh.position.x - c.pos.x, s.mesh.position.z - c.pos.z) < 0.6 && Math.abs(s.mesh.position.y - 1.1) < 0.8;
+    if (hit) {
+      c.stun = c === player ? 0.3 : 0.35; c.taunt = 0; c.kv.set(s.v.x * 0.3, 0, s.v.z * 0.3);
+      popAt(tmpV.set(c.pos.x, 2.3, c.pos.z), 'スリッパ！', c === player ? 'bad' : '');
+      noise('bandpass', 1800, 0.08, 0.35);
+    }
+    if (hit || s.mesh.position.y < 0 || s.t <= 0) { scene.remove(s.mesh); slippers.splice(n, 1); }
+  }
+}
+function makeDozer() {
+  const g = new THREE.Group(), Yl = lam(0xf2b21c);
+  const add = (sx, sy, sz, x, y, z, m, geo = unitBox) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); g.add(o); return o; };
+  for (const sd of [-1, 1]) { add(0.65, 0.85, 3.4, sd * 1.05, 0.43, 0, DARK); for (let i = 0; i < 5; i++) add(0.7, 0.12, 0.2, sd * 1.05, 0.88, -1.4 + i * 0.7, lam(0x444444)); }
+  add(1.7, 1.0, 2.8, 0, 1.25, 0.1, Yl); add(1.5, 1.2, 1.3, 0, 2.35, 0.55, Yl);
+  add(1.3, 0.7, 0.04, 0, 2.45, -0.11, lam(0x2a4a6a)); for (const sd of [-1, 1]) add(0.04, 0.7, 1.0, sd * 0.76, 2.45, 0.55, lam(0x2a4a6a));
+  add(1.6, 0.08, 1.4, 0, 3.0, 0.55, Yl); add(0.22, 0.18, 0.22, 0.4, 3.13, 0.55, lam(0xff7b2d));
+  add(0.12, 0.8, 0.12, -0.6, 2.2, -0.9, DARK);
+  add(3.3, 1.35, 0.25, 0, 0.75, -2.2, lam(0x5b6068)); add(3.3, 0.14, 0.4, 0, 0.1, -2.35, STEEL);
+  for (const sd of [-1, 1]) { const arm = add(0.18, 0.2, 1.3, sd * 0.95, 1.0, -1.5, Yl); arm.rotation.x = -0.3; }
+  g.scale.setScalar(1.1);
+  scene.add(g);
+  return g;
+}
+function spawnDozer() {
+  const a = aimPoint(40).pt, x = Math.max(-8.5, Math.min(8.5, a.x));
+  const g = makeDozer(); g.position.set(x, 0, 1.5);
+  dozers.push({ g, x, z: 1.5, end: -HOZ - LB - 3, rum: 0 });
+  banner('ブルドーザー出動！！');
+  sfx.rumble(); fovKick = 10;
+}
+function updateDozers(dt) {
+  for (let n = dozers.length - 1; n >= 0; n--) {
+    const d = dozers[n];
+    d.z -= 7.5 * dt; d.g.position.set(d.x, Math.sin(NOW / 45) * 0.03, d.z);
+    d.rum -= dt;
+    if (d.rum <= 0) { d.rum = 0.35; noise('lowpass', 220, 0.4, 0.45); spawnDust(tmpV.set(d.x, 0.4, d.z + 1.6), 1.4); }
+    const fz = d.z - 2.4;
+    const foe = houses[1];
+    if (foe && !foe.dead) for (const p of [...foe.parts]) if (Math.abs(p.c.x - d.x) < 2.6 && Math.abs(p.c.z - fz) < 1.3 && p.c.y < 4.6) damagePart(p, 4, tmpV.set(d.x, 1, d.z), 'player');
+    if (cpu.active && cpu.stun <= 0 && Math.abs(cpu.pos.x - d.x) < 2.2 && Math.abs(cpu.pos.z - fz) < 1.8) { cpu.kv.set((cpu.pos.x >= d.x ? 1 : -1) * 13, 0, -4); cpu.stun = 2; whackBonus(); }
+    for (const f of folks) if (Math.abs(f.pos.x - d.x) < 2.2 && Math.abs(f.pos.z - fz) < 1.8) hurtFolk(f, tmpV.set(d.x, 0, f.pos.z), 10, 2.5, true);
+    if (Math.abs(player.pos.x - d.x) < 2 && Math.abs(player.pos.z - d.z) < 2.6) player.kv.set((player.pos.x >= d.x ? 1 : -1) * 9, 0, 0);
+    if (Math.hypot(player.pos.x - d.x, player.pos.z - d.z) < 14) shake = Math.max(shake, 0.08);
+    if (d.z < d.end) { spawnDust(tmpV.set(d.x, 1, d.z), 3); scene.remove(d.g); dozers.splice(n, 1); }
+  }
+}
+function clearCrowd() {
+  for (const d of dozers) scene.remove(d.g); dozers.length = 0;
+  for (const s of slippers) scene.remove(s.mesh); slippers.length = 0;
+}
+function roundOver() {
+  if (mode >= 0 && round < ROUNDS) { round++; drawCards(); }
+  else finish(endReason);
+}
+function rebuild(i) {
+  const o = houses[i];
+  for (const p of o.parts) scene.remove(p.root);
+  for (const st of o.statics) scene.remove(st);
+  const n = buildHouse(o.name, o.oz, o.face, o.lvl + 1);
+  houses.pop(); houses[i] = n;
+  solidDirty = hudDirty = true;
+  spawnDust(new THREE.Vector3(0, 3, o.oz), 9);
+  banner(i === 1 ? '隣人、ローンで再建！（' + (n.lvl + 1) + '軒目）' : '自宅を建て直した');
+  sfx.praise();
+}
+const BASS = [110, 110, 165, 110, 131, 110, 165, 147], LEAD = [440, 523, 659, 880, 659, 523, 784, 659];
+function music(dt) {
+  if (!AC || muted) return;
+  const hot = feverT > 0;
+  musT -= dt;
+  if (musT > 0) return;
+  musT = hot ? 0.15 : 0.2;
+  const s = musStep++ % 8;
+  if (s % 4 === 0 || (hot && s % 2 === 0)) tone('sine', 130, 40, 0.13, 0.45);
+  if (s % 2 === 1) noise('highpass', 7000, 0.04, 0.07);
+  tone('triangle', BASS[s], BASS[s], 0.16, 0.16);
+  if (hot) { tone('square', LEAD[s] * 2, LEAD[s] * 2, 0.1, 0.05); if (s % 4 === 0) tone('sawtooth', 600, 1300, 0.3, 0.04); }
+  else if (combo >= 10 && s % 2 === 0) tone('square', LEAD[s], LEAD[s], 0.1, 0.035);
+}
+function throwBomb(from, vel, who) {
+  const m = new THREE.Mesh(unitSph, who === 'player' ? REDM : DARK);
+  m.scale.setScalar(0.17); m.position.copy(from); scene.add(m);
+  bombs.push({ mesh: m, v: vel, life: 5, who });
+  sfx.throw_();
+}
+
+// ================= CPU =================
+function cpuPick() {
+  const own = houses[0], c = cpu;
+  let cand = [];
+  for (const p of own.grid.values()) if (p.gi[1] <= 2) cand.push(p);
+  if (!cand.length) for (const p of own.parts) if (p.c.y < 2.5) cand.push(p);
+  if (!cand.length) return null;
+  cand.sort((a, b) => (Math.hypot(a.c.x - c.pos.x, a.c.z - c.pos.z) - Math.hypot(b.c.x - c.pos.x, b.c.z - c.pos.z)));
+  if (Math.random() < 0.06) return cand[Math.floor(Math.random() * cand.length)];  // たまに遠くの壁へ気が移る
+  return cand[Math.floor(Math.random() * Math.min(3, cand.length))];
+}
+function updateCpu(dt) {
+  const c = cpu, D = DIFFS[mode], own = houses[0];
+  c.cool = Math.max(0, c.cool - dt * MC.atk * (cpuFrenzy > 0 ? 2 : 1) * (ev && ev.id === 'sale' ? 1.5 : 1));
+  if (c.stun > 0) { c.stun -= dt; return; }
+  if (c.taunt > 0) { c.yaw += dt * 3; return; }                 // 全壊させたら煽る
+  if (c.rage > 0) {                                     // 煽られると家を放り出して追ってくる
+    c.rage -= dt;
+    const rx = player.pos.x - c.pos.x, rz = player.pos.z - c.pos.z, rd = Math.hypot(rx, rz) || 1;
+    c.yaw = Math.atan2(-rx, -rz);
+    if (rd > 1.7) { c.pos.x += rx / rd * (D.speed * MC.move) * 1.2 * dt; c.pos.z += rz / rd * (D.speed * MC.move) * 1.2 * dt; }
+    else if (c.cool <= 0 && player.dash <= 0) {
+      c.cool = 0.9; c.swing = 0.2;
+      player.kv.set(rx / rd * 11, 0, rz / rd * 11); player.stun = 0.7; player.taunt = 0;
+      sfx.ouch(); shake = Math.max(shake, 0.4); buzz(60);
+      popAt(tmpV.set(player.pos.x, 2.3, player.pos.z), '殴られた！', 'bad');
+    }
+    return;
+  }
+  if (!c.target || !own.parts.has(c.target)) { c.target = cpuPick(); c.stuckT = 0; c.lastPos.copy(c.pos); }
+  c.bombT -= dt;
+  if (c.bombT <= 0 && own.parts.size) {
+    c.bombT = D.bomb * (0.7 + Math.random() * 0.6) * (c.target ? 1 : 0.4);
+    const arr = [...own.parts], hi = arr.filter((p) => p.c.y > 2.5), t = (hi.length ? hi : arr)[Math.floor(Math.random() * (hi.length || arr.length))];
+    const from = tmpV.set(c.pos.x, 1.6, c.pos.z), dist = Math.hypot(t.c.x - from.x, t.c.z - from.z);
+    const tt = Math.max(0.55, Math.min(1.7, dist / 14));
+    throwBomb(from, new THREE.Vector3((t.c.x - from.x) / tt, (t.c.y - from.y) / tt - 0.5 * GRAV * tt, (t.c.z - from.z) / tt), 'cpu');
+    c.swing = 0.16;
+  }
+  const t = c.target;
+  if (!t) return;
+  const dx = t.c.x - c.pos.x, dz = t.c.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
+  c.yaw = Math.atan2(-dx, -dz);
+  if (d > 1.9) {
+    c.pos.x += dx / d * (D.speed * MC.move) * dt; c.pos.z += dz / d * (D.speed * MC.move) * dt;
+    c.stuckT += dt;
+    if (c.stuckT > 0.7) {
+      if (c.pos.distanceTo(c.lastPos) < 0.5) {       // 塀などに引っかかったら、目の前の物を壊す
+        let best = 2.0, near = null;
+        for (const p of own.parts) { if (p.c.y > 2.6) continue; const dd = Math.hypot(p.c.x - c.pos.x, p.c.z - c.pos.z); if (dd < best) { best = dd; near = p; } }
+        c.target = near || cpuPick();
+      }
+      c.stuckT = 0; c.lastPos.copy(c.pos);
+    }
+  } else if (c.cool <= 0) {
+    c.cool = D.cool; c.swing = 0.2;
+    applyHammer(t.c.clone(), t, 'cpu');
+  }
+}
+
+// ================= 入力 =================
+const keys = {}, move = { x: 0, z: 0 };
+let attackHeld = false;
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'Space') { attackHeld = true; e.preventDefault(); }
+  if (e.code === 'KeyQ' || e.code === 'KeyE') useSkill();
+  if (e.code === 'KeyT') taunt();
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'Space') attackHeld = false; });
+const stickEl = $('stick'), knob = stickEl.firstElementChild;
+let stickId = null, stickO = null;
+const looks = new Map();
+canvas.addEventListener('pointerdown', (e) => {
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  const touch = e.pointerType !== 'mouse';
+  if (touch && stickId === null && e.clientX < window.innerWidth * 0.45 && e.clientY > window.innerHeight * 0.35) {
+    stickId = e.pointerId; stickO = { x: e.clientX, y: e.clientY };
+    stickEl.style.display = 'block'; stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
+    knob.style.transform = 'translate(0,0)';
+    return;
+  }
+  looks.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), mouse: !touch });
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId === stickId) {
+    let dx = e.clientX - stickO.x, dy = e.clientY - stickO.y;
+    const len = Math.hypot(dx, dy), max = 48;
+    if (len > max) { dx *= max / len; dy *= max / len; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    move.x = dx / max; move.z = -dy / max;
+    return;
+  }
+  const l = looks.get(e.pointerId);
+  if (!l) return;
+  const k = l.mouse ? 0.0042 : 0.0058;
+  player.yaw -= (e.clientX - l.x) * k;
+  player.pitch = Math.max(-1.1, Math.min(0.9, player.pitch - (e.clientY - l.y) * k));
+  l.x = e.clientX; l.y = e.clientY;
+});
+function pointerEnd(e) {
+  if (e.pointerId === stickId) { stickId = null; move.x = move.z = 0; stickEl.style.display = 'none'; return; }
+  const l = looks.get(e.pointerId);
+  if (l && l.mouse && Math.hypot(e.clientX - l.sx, e.clientY - l.sy) < 6 && performance.now() - l.t < 300) attack();
+  looks.delete(e.pointerId);
+}
+canvas.addEventListener('pointerup', pointerEnd);
+canvas.addEventListener('pointercancel', pointerEnd);
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+const atkBtn = $('atk'), sklBtn = $('skl');
+atkBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); attackHeld = true; attack(); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) atkBtn.addEventListener(ev, () => { attackHeld = false; });
+sklBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); useSkill(); });
+const tntBtn = $('tnt');
+tntBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); taunt(); });
+$('muteBtn').addEventListener('click', () => { muted = !muted; $('muteBtn').textContent = muted ? '音OFF' : '音ON'; });
+$('menuBtn').addEventListener('click', () => showTitle());
+$('again').addEventListener('click', () => startGame(mode));
+$('toTitle').addEventListener('click', () => showTitle());
+for (const b of document.querySelectorAll('#title [data-d]')) b.addEventListener('click', () => startGame(+b.dataset.d));
+const charsEl = $('chars'), cinfo = $('cinfo');
+function renderChars() {
+  charsEl.innerHTML = CHARS.map((c, i) => `<button class="ch${i === selChar ? ' sel' : ''}" data-c="${i}"><i style="background:#${(c.skin || c.color).toString(16).padStart(6, '0')}"></i>${c.short}</button>`).join('');
+  const c = CHARS[selChar], bar = (n) => '■'.repeat(n) + '□'.repeat(5 - n);
+  cinfo.innerHTML = `<b>${c.name}</b><em>${c.tag}</em><span>武器</span>${c.wname}<br><span>スキル</span>${c.sname}：${c.sdesc}<br><span>破壊力</span>${bar(c.stats[0])}　<span>射程</span>${bar(c.stats[1])}`;
+  for (const b of charsEl.querySelectorAll('button')) b.addEventListener('click', () => { selChar = +b.dataset.c; initAudio(); sfx.ping(selChar * 4); setChar(player, CHARS[selChar]); player.taunt = 1.3; renderChars(); });
+}
+renderChars();
+const fxBtn = $('fxBtn');
+function setCalm(v) { calm = v; document.body.classList.toggle('calm', v); fxBtn.textContent = v ? '光の演出：ひかえめ' : '光の演出：ビカビカ（強い点滅あり）'; try { localStorage.setItem('nkb_calm', v ? '1' : '0'); } catch (e) {} }
+fxBtn.addEventListener('click', () => setCalm(!calm));
+try { if (localStorage.getItem('nkb_calm') === '1' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches)) setCalm(true); } catch (e) {}
+// 共有時に付けるゲームのURL。公開先に置けば自動でそのページのURLになる
+const SHARE_URL = typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname) ? location.origin + location.pathname : '';
+if (!(typeof navigator !== 'undefined' && navigator.share)) $('shMore').style.display = 'none';
+$('draw').addEventListener('click', () => beginRound());
+$('shMore').addEventListener('click', () => {
+  try { navigator.share(Object.assign({ text: resultText + ' #隣家解体バトル' }, SHARE_URL ? { url: SHARE_URL } : {})).catch(() => {}); } catch (e) {}
+});
+$('copy').addEventListener('click', () => {
+  const done = (ok) => { $('copy').textContent = ok ? 'コピーしました' : 'コピーできませんでした'; };
+  try { navigator.clipboard.writeText(resultText + ' #隣家解体バトル' + (SHARE_URL ? ' ' + SHARE_URL : '')).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+});
+
+// ================= 演出UI =================
+const bannerEl = $('banner'), comboEl = $('combo'), popsEl = $('pops'), flashEl = $('flash'), glowEl = $('glow');
+let flashT = 0, popCount = 0;
+function banner(txt) { bannerEl.textContent = txt; bannerEl.classList.remove('go'); void bannerEl.offsetWidth; bannerEl.classList.add('go'); }
+function popAt(world, txt, cls) {
+  if (popCount > 14) return;
+  tmpDir.copy(world).project(camera);
+  if (tmpDir.z > 1) return;
+  const el = document.createElement('div');
+  el.className = 'pop ' + (cls || ''); el.textContent = txt;
+  el.style.left = Math.max(40, Math.min(window.innerWidth - 40, (tmpDir.x * 0.5 + 0.5) * window.innerWidth)) + 'px';
+  el.style.top = Math.max(170, Math.min(window.innerHeight - 160, (-tmpDir.y * 0.5 + 0.5) * window.innerHeight)) + 'px';
+  popsEl.appendChild(el); popCount++;
+  setTimeout(() => { el.remove(); popCount--; }, 820);
+}
+function updateHud() {
+  hudDirty = false;
+  for (const h of houses) {
+    const el = $(h.name === 'own' ? 'gOwn' : 'gFoe'), p = pct(h);
+    el.querySelector('.num').textContent = p + '%';
+    el.querySelector('i').style.width = p + '%';
+  }
+}
+
+// ================= 進行 =================
+function clearWorld() {
+  for (const b of bolts) scene.remove(b.mesh); bolts.length = 0;
+  for (const h of houses) { for (const p of h.parts) scene.remove(p.root); for (const s of h.statics) scene.remove(s); }
+  for (const f of fallers) scene.remove(f.p.root);
+  for (const b of bombs) scene.remove(b.mesh);
+  for (const b of blasts) scene.remove(b.mesh);
+  for (const d of dusts) scene.remove(d.mesh);
+  while (debris.length) killDebris(debris.length - 1);
+  houses.length = fallers.length = bombs.length = blasts.length = dusts.length = pending.length = 0;
+}
+function startGame(m) {
+  initAudio();
+  mode = m;
+  clearWorld();
+  setChar(player, CHARS[selChar]);
+  { const others = CHARS.filter((c, i) => i !== selChar); setChar(cpu, others[Math.floor(Math.random() * others.length)]); }
+  cpuScore = koCount = lostCount = 0; cpuDirty = false; round = 1; MP = baseMods(); MC = baseMods(); ev = null; evDone = false; koWin = 0; cpuFrenzy = 0; endEvent();
+  $('koP').textContent = '0'; $('koC').textContent = '0'; $('kos').style.display = m < 0 ? 'none' : 'flex'; renderMyCards();
+  $('cscore').style.display = m < 0 ? 'none' : 'block'; $('cscore').lastElementChild.textContent = '¥0';
+  skillCD = 3; sat = null; pillar.visible = false; beam.visible = false; player.jump = player.jumpY = player.dash = 0; fovKick = 0; lastSkl = '';
+  $('copy').textContent = 'コピー';
+  buildHouse('own', HOZ, 1);
+  buildHouse('foe', -HOZ, -1);
+  solidDirty = hudDirty = true;
+  timeLeft = MATCH; score = combo = comboT = maxCombo = kills = whacks = fever = feverT = shake = freeze = slowT = frameScore = 0; endT = -1;
+  player.pos.set(0, 0, 2); player.yaw = 0; player.pitch = -0.08; player.stun = 0; player.kv.set(0, 0, 0); player.cool = 0;
+  cpu.active = m >= 0; cpu.g.visible = cpu.active;
+  cpu.pos.set(1.5, 0, -2); cpu.stun = 0; cpu.kv.set(0, 0, 0); cpu.target = null; cpu.bombT = 1.5; cpu.cool = 0.5; cpu.taunt = cpu.rage = 0;
+  state = 'ready'; readyT = 3.2; lastCd = ''; tauntCD = 0; kc = null; kcEl.style.display = 'none'; rain = null; dispScore = 0; overC = null;
+  feverOff(); cdEl.className = ''; player.taunt = player.stamps = 0;
+  if (camera.view) camera.clearViewOffset();
+  spawnDogs(); spawnFamily(); clearCrowd();
+  $('title').style.display = 'none'; $('result').style.display = 'none';
+  $('hud').style.display = 'block'; $('pad').style.display = 'flex'; $('help').style.display = 'block'; $('cross').style.display = 'block';
+  $('tm').textContent = m < 0 ? '∞' : '0:' + MATCH; $('rnd').textContent = m < 0 ? 'FREE' : 'R1/' + ROUNDS; $('timer').classList.remove('low');
+  glowEl.classList.remove('on'); comboEl.classList.remove('on');
+  $('score').lastElementChild.textContent = '¥0'; $('fever').firstElementChild.style.width = '0%';
+  if (m >= 0) drawCards();
+}
+function showTitle() {
+  state = 'title'; feverOff(); endEvent(); $('draw').style.display = 'none'; for (const d of dogs) scene.remove(d.g); dogs.length = 0; clearCrowd(); kc = null; kcEl.style.display = 'none'; cdEl.className = ''; cpu.g.visible = false;
+  setChar(player, CHARS[selChar]); player.pos.set(0, 0, 2); player.stun = player.jumpY = player.dash = 0;
+  $('title').style.display = 'flex'; $('result').style.display = 'none';
+  for (const id of ['hud', 'pad', 'help', 'cross']) $(id).style.display = 'none';
+  glowEl.classList.remove('on'); comboEl.classList.remove('on');
+  if (skyHot) resetSky();
+  pillar.visible = false; beam.visible = false;
+}
+function finish(reason) {
+  state = 'over'; feverOff(); endEvent(); koWin = 0; $('tnt').classList.remove('hot'); kc = null; kcEl.style.display = 'none'; cdEl.className = ''; rain = null;
+  const win = koCount > lostCount || (koCount === lostCount && score > cpuScore), draw = koCount === lostCount && score === cpuScore;
+  const t = $('rTitle');
+  t.textContent = draw ? '引き分け' : win ? '勝利！' : '敗北…';
+  t.className = win ? 'win' : draw ? '' : 'lose';
+  $('rSub').innerHTML = `<b style="font-size:34px">${koCount} - ${lostCount}</b><br>全壊数${koCount === lostCount ? '同数のため被害総額で判定' : 'で決着'}`;
+  const rank = koCount >= 12 ? 'S 更地マスター' : koCount >= 7 ? 'A 解体の匠' : koCount >= 3 ? 'B 迷惑な隣人' : 'C ただの騒音';
+  lastWin = win && !draw; fwT = 0; overC = win || draw ? player : cpu; player.stun = cpu.stun = 0; player.jumpY = 0; player.dash = 0; sat = null; pillar.visible = false; beam.visible = false;
+  if (skyHot) resetSky();
+  { const best = MP.cards.slice().sort((a, b) => RARITY.findIndex((r) => r[0] === b.r) - RARITY.findIndex((r) => r[0] === a.r))[0];
+    resultText = `隣家解体バトルで${player.def.name}を使い、隣家を${koCount}軒全壊！ ${koCount}-${lostCount}で${win ? '勝利' : draw ? '引き分け' : '敗北'}（${rank}${best ? '／引いた最高カード【' + best.r + ' ' + best.name + '】' : ''}）`; }
+  {
+    const tagged = resultText + ' #隣家解体バトル';
+    $('shX').href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(tagged) + (SHARE_URL ? '&url=' + encodeURIComponent(SHARE_URL) : '');
+    $('shLine').href = 'https://line.me/R/share?text=' + encodeURIComponent(tagged + (SHARE_URL ? ' ' + SHARE_URL : ''));
+  }
+  $('rstats').innerHTML = `<div>全壊させた<b>${koCount}軒</b></div><div>全壊された<b>${lostCount}軒</b></div><div>ランク<b style="font-size:13px;line-height:1.55">${rank}</b></div><div>被害総額<b>${yen(score)}</b></div><div>最大コンボ<b>${maxCombo}</b></div><div>CPU撃退<b>${whacks}</b></div><div style="grid-column:1/3">引いたカード<br>${MP.cards.map(chipHtml).join(' ')}</div>`;
+  $('result').style.display = 'flex';
+  for (const id of ['pad', 'help', 'cross']) $(id).style.display = 'none';
+  glowEl.classList.remove('on');
+  if (win) sfx.win(); else sfx.lose();
+}
+
+// ================= 更新 =================
+function moveChar(c, dt) {
+  if (c.kv.lengthSq() > 0.01) { c.pos.addScaledVector(c.kv, dt); c.kv.multiplyScalar(Math.max(0, 1 - 6 * dt)); }
+  if (c.dash > 0) { c.pos.x = Math.max(-30, Math.min(30, c.pos.x)); c.pos.z = Math.max(-25, Math.min(25, c.pos.z)); } else collide(c.pos, 0.4);
+  c.swing = Math.max(0, c.swing - dt);
+  if (c.taunt > 0) c.taunt -= dt;
+  poseChar(c, dt, NOW);
+}
+
+function fx(dt) {
+  // 誘爆
+  for (let n = pending.length - 1; n >= 0; n--) {
+    const q = pending[n]; q.t -= dt;
+    if (q.t <= 0) { pending.splice(n, 1); blast(q.pos, q.r * 0.55, q.r, q.who, true); if (q.who === 'player') banner('誘爆！！'); }
+  }
+  // 支持判定と落下
+  for (const h of houses) if (h.needCheck) supportCheck(h);
+  for (let n = fallers.length - 1; n >= 0; n--) {
+    const f = fallers[n];
+    if (f.delay > 0) { f.delay -= dt; continue; }
+    f.v.y += GRAV * dt;
+    const r = f.p.root;
+    r.position.addScaledVector(f.v, dt);
+    r.rotation.x += f.w.x * dt; r.rotation.y += f.w.y * dt; r.rotation.z += f.w.z * dt;
+    if (r.position.y < 0.4) {
+      scene.remove(r);
+      tmpV.set(r.position.x, 0, r.position.z);
+      spawnDebris(r.position, f.p.dmat, tmpV, 3);
+      if (Math.random() < 0.3) spawnDust(r.position, 1.4);
+      if (f.p.kind === 'glass') sfx.glass(); else sfx.crumble();
+      if (f.p.boom) pending.push({ pos: r.position.clone(), r: f.p.boom, who: f.who, t: 0.05 });
+      if (f.fly && f.who === 'player') banner('愛車、着弾！！');
+      fallers.splice(n, 1);
+      shake = Math.max(shake, 0.1);
+    }
+  }
+  // 破片
+  for (let n = debris.length - 1; n >= 0; n--) {
+    const d = debris[n];
+    d.life -= dt;
+    if (d.life <= 0) { killDebris(n); continue; }
+    d.v.y += GRAV * dt;
+    d.mesh.position.addScaledVector(d.v, dt);
+    if (d.mesh.position.y < d.s / 2) {
+      d.mesh.position.y = d.s / 2;
+      d.v.y = Math.abs(d.v.y) > 1.2 ? -d.v.y * 0.35 : 0;
+      d.v.x *= 0.7; d.v.z *= 0.7; d.w.multiplyScalar(0.6);
+    }
+    d.mesh.rotation.x += d.w.x * dt; d.mesh.rotation.y += d.w.y * dt; d.mesh.rotation.z += d.w.z * dt;
+    if (d.life < 0.4) d.mesh.scale.multiplyScalar(Math.max(0.01, 1 - dt * 4));
+  }
+  for (let n = blasts.length - 1; n >= 0; n--) {
+    const b = blasts[n]; b.t += dt;
+    const bs = b.r * (0.3 + b.t / 0.3 * 0.8);
+    if (b.flat) b.mesh.scale.set(bs, 0.06, bs); else b.mesh.scale.setScalar(bs);
+    b.mesh.material.opacity = Math.max(0, 0.9 * (1 - b.t / 0.3));
+    if (b.t > 0.3) { scene.remove(b.mesh); blasts.splice(n, 1); }
+  }
+  for (let n = dusts.length - 1; n >= 0; n--) {
+    const d = dusts[n]; d.t += dt;
+    d.mesh.scale.setScalar(d.size * (0.4 + d.t * 1.6)); d.mesh.position.y += dt * 0.8;
+    d.mesh.material.opacity = Math.max(0, 0.5 * (1 - d.t / 0.7));
+    if (d.t > 0.7) { scene.remove(d.mesh); dusts.splice(n, 1); }
+  }
+}
+
+function sim(dt) {
+  // プレイヤー
+  const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+  skillCD = Math.max(0, skillCD - dt * MP.cd); tauntCD = Math.max(0, tauntCD - dt);
+  if (koWin > 0) { koWin -= dt; if (koWin <= 0) $('tnt').classList.remove('hot'); }
+  if (cpuFrenzy > 0) cpuFrenzy -= dt;
+  if (mode >= 0) { if (!evDone && timeLeft <= MATCH - 6) startEvent(); updateEvent(dt); }
+  updateDogs(dt); updateFamily(dt); updateDozers(dt);
+  if (player.stun > 0) player.stun -= dt;
+  else if (player.dash <= 0 && !(player.taunt > 0)) {
+    let mx = move.x, mz = move.z;
+    if (keys.KeyW || keys.ArrowUp) mz += 1;
+    if (keys.KeyS || keys.ArrowDown) mz -= 1;
+    if (keys.KeyD || keys.ArrowRight) mx += 1;
+    if (keys.KeyA || keys.ArrowLeft) mx -= 1;
+    const ml = Math.hypot(mx, mz);
+    if (ml > 1) { mx /= ml; mz /= ml; }
+    const sp = player.def.speed * MP.move * (feverT > 0 ? 1.2 : 1);
+    player.pos.x += (-sy * mz + cy * mx) * sp * dt;
+    player.pos.z += (-cy * mz - sy * mx) * sp * dt;
+  }
+  if (player.jump > 0) {                               // メガトンスタンプ
+    player.jump -= dt;
+    player.jumpY = Math.sin(Math.max(0, player.jump) / 0.6 * Math.PI) * 3.4;
+    if (player.jump <= 0) {
+      player.jumpY = 0;
+      const g = new THREE.Vector3(player.pos.x, 0.6, player.pos.z);
+      blast(g, 2.9, 5.2, 'player', true); ring(g); slowT = Math.max(slowT, 0.18);
+      if (--player.stamps > 0) player.jump = 0.6;
+    }
+  }
+  if (player.dash > 0) {                               // ブルドーザー突進
+    player.dash -= dt;
+    player.pos.x += -sy * 17 * dt; player.pos.z += -cy * 17 * dt;
+    fovKick = Math.max(fovKick, 9); shake = Math.max(shake, 0.15);
+    for (const h of houses) for (const p of [...h.parts]) if (p.c.y < 3.3 && Math.hypot(p.c.x - player.pos.x, p.c.z - player.pos.z) < 2.0) damagePart(p, 3, player.pos, 'player');
+    if (cpu.active && cpu.stun <= 0 && player.pos.distanceTo(cpu.pos) < 2.3) whackCpu(20, 2.5);
+    if (Math.random() < 0.5) spawnDust(tmpV.set(player.pos.x, 0.4, player.pos.z), 1.3);
+  }
+  if (rain) {                                          // 絨毯爆撃（狙いに追従）
+    rain.t -= dt; rain.tick -= dt;
+    if (rain.tick <= 0) {
+      rain.tick = 0.16;
+      const a = aimPoint(28).pt, r = Math.sqrt(Math.random()) * 4.2, th = Math.random() * 6.283;
+      throwBomb(tmpV.set(a.x + Math.cos(th) * r, 22, a.z + Math.sin(th) * r), new THREE.Vector3(0, -24, 0), 'player');
+    }
+    if (rain.t <= 0) rain = null;
+  }
+  if (sat) {                                           // 衛星レーザー
+    sat.t -= dt; sat.tick -= dt;
+    const a = aimPoint(40).pt, k = Math.min(1, dt * 2.5);
+    sat.pos.x += (a.x - sat.pos.x) * k; sat.pos.z += (a.z - sat.pos.z) * k;
+    pillar.position.set(sat.pos.x, 35, sat.pos.z); pillar.material.opacity = 0.35 + Math.random() * 0.3;
+    if (sat.tick <= 0) {
+      sat.tick = 0.1;
+      for (const h of houses) for (const p of [...h.parts]) if (Math.hypot(p.c.x - sat.pos.x, p.c.z - sat.pos.z) < 2.3) damagePart(p, 2, tmpV.set(sat.pos.x, p.c.y, sat.pos.z), 'player');
+      if (cpu.active && cpu.stun <= 0 && Math.hypot(cpu.pos.x - sat.pos.x, cpu.pos.z - sat.pos.z) < 2.5) whackCpu(12, 2.2);
+      shake = Math.max(shake, 0.2); flashT = Math.max(flashT, 0.08); sfx.zap();
+      spawnDust(tmpV.set(sat.pos.x, 0.5, sat.pos.z), 2.2);
+    }
+    if (sat.t <= 0) { sat = null; pillar.visible = false; }
+  }
+  player.cool = Math.max(0, player.cool - dt * MP.atk * (ev && ev.id === 'sale' ? 1.5 : 1));
+  if (attackHeld) attack();
+  moveChar(player, dt);
+  if (cpu.active) { updateCpu(dt); moveChar(cpu, dt); }
+
+  // 投擲物
+  if (solidDirty) refreshSolid();
+  for (let n = bombs.length - 1; n >= 0; n--) {
+    const b = bombs[n];
+    b.v.y += GRAV * dt; b.life -= dt;
+    tmpDir.copy(b.v).normalize();
+    ray.set(b.mesh.position, tmpDir); ray.far = b.v.length() * dt + 0.18;
+    const hit = ray.intersectObjects(solid, false)[0];
+    let boom = null;
+    if (hit) boom = hit.point.clone();
+    else {
+      b.mesh.position.addScaledVector(b.v, dt);
+      if (b.mesh.position.y < 0.17) { b.mesh.position.y = 0.17; boom = b.mesh.position.clone(); }
+      else if (b.life <= 0) boom = b.mesh.position.clone();
+    }
+    if (boom) { scene.remove(b.mesh); bombs.splice(n, 1); if (b.who === 'player') blast(boom, b.small ? 0.9 : 1.7, b.small ? 1.7 : 2.8, b.who, false); else blast(boom, 1.4, 2.4, b.who, false); if (solidDirty) refreshSolid(); }
+  }
+  fx(dt);
+
+  // コンボ・フィーバー
+  if (comboT > 0) { comboT -= dt; if (comboT <= 0) { combo = 0; comboEl.classList.remove('on'); } }
+  if (feverT > 0) {
+    feverT -= dt; fever = Math.max(0, Math.min(100, feverT / 7 * 100));
+    $('fever').lastElementChild.textContent = 'FEVER ' + feverT.toFixed(1) + 's';
+    feverCoin -= dt; if (feverCoin <= 0) { feverCoin = 0.2; coinRain(5); }
+    if (feverT <= 0) { feverOff(); banner('FEVER終了'); }
+  } else if (fever >= 100) feverOn();
+
+  // 時間と決着
+  checkT -= dt;
+  if (checkT <= 0) {
+    checkT = 0.2;
+    for (let i = 0; i < 2; i++) { const h = houses[i]; if (!h.dead && pct(h) <= KO_PCT) koBlast(h, i === 1); }
+  }
+  for (let i = 0; i < 2; i++) { const h = houses[i]; if (h.dead && (h.rebuildT -= dt) <= 0) rebuild(i); }
+  if (mode >= 0 && endT < 0) { timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; endT = 1.4; slowT = 1.4; endReason = 'time'; showCd(round < ROUNDS ? 'TIME UP' : 'FINISH!!', 'go'); koWin = 0; $('tnt').classList.remove('hot'); sfx.beep(true); sfx.rumble(); } }
+}
+let endReason = 'time', lastTimerTxt = '';
+
+function frame(now) {
+  const real = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  NOW = now;
+  if (state === 'play' || state === 'ready') {
+    let dt = real;
+    if (state === 'ready') {                            // 開始カウントダウン
+      dt = 0; readyT -= real;
+      const n = Math.ceil(readyT - 0.2), txt = n >= 1 ? String(Math.min(3, n)) : 'GO!!';
+      if (txt !== lastCd) { lastCd = txt; showCd(txt, 'go'); sfx.beep(n < 1); buzz(n < 1 ? 120 : 30); }
+      poseChar(player, real, now); if (cpu.active) poseChar(cpu, real, now);
+      fovKick = Math.max(0, readyT) * 9;
+      if (readyT <= 0.2) { state = 'play'; lastCd = ''; banner(mode < 0 ? '好きなだけ壊せ' : round === ROUNDS ? 'FINAL ROUND スタート！' : 'ROUND ' + round + ' スタート！'); if (mode >= 0) roundStartFx(); }
+    }
+    if (freeze > 0) { freeze -= real; dt = 0; }
+    else if (slowT > 0) { slowT -= real; dt = real * 0.3; }
+    if (dt > 0) sim(dt);
+    if (endT >= 0) { endT -= real; if (endT < 0) roundOver(); }
+    // カメラ（右肩越し、壁にめり込まない）
+    const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+    aimDir.set(-sy * cp, sp, -cy * cp);
+    tmpV.set(player.pos.x + cy * 0.6, 1.75, player.pos.z - sy * 0.6);
+    let dist = 4.4;
+    if (solidDirty) refreshSolid();
+    tmpDir.copy(aimDir).multiplyScalar(-1);
+    camRay.set(tmpV, tmpDir); camRay.far = dist;
+    const ch = camRay.intersectObjects(solid, false)[0];
+    if (ch) dist = Math.max(0.5, ch.distance - 0.25);
+    camera.position.copy(tmpV).addScaledVector(aimDir, -dist);
+    if (camera.position.y < 0.3) camera.position.y = 0.3;
+    if (shake > 0) {
+      shake = Math.max(0, shake - real);
+      camera.position.x += (Math.random() - .5) * shake * 0.6; camera.position.y += (Math.random() - .5) * shake * 0.6;
+    }
+    {
+      const look = tmpV.addScaledVector(aimDir, 10);
+      tauntCam = player.taunt > 0 && state === 'play' ? Math.min(1, tauntCam + real * 7) : Math.max(0, tauntCam - real * 4);
+      if (tauntCam > 0) {                               // 煽り中はキャラの正面から映す
+        const k = tauntCam * tauntCam * (3 - 2 * tauntCam), gy = player.g.position.y;
+        camera.position.lerp(tmpDir.set(player.pos.x - sy * 3.2 + cy * 0.9, 1.9 + gy, player.pos.z - cy * 3.2 - sy * 0.9), k);
+        look.lerp(tmpDir.set(player.pos.x, 1.3 + gy, player.pos.z), k);
+      }
+      camera.lookAt(look);
+      $('cross').style.opacity = 1 - tauntCam;
+    }
+    if (beamT > 0) { beamT -= real; if (beamT <= 0) beam.visible = false; }
+    for (let n = bolts.length - 1; n >= 0; n--) { const b = bolts[n]; b.t -= real; b.mesh.material.opacity = Math.max(0, b.t / 0.35) * (Math.random() < 0.5 ? 1 : 0.4); if (b.t <= 0) { scene.remove(b.mesh); bolts.splice(n, 1); } }
+    if (ev && ev.id === 'blackout' && feverT <= 0) { scene.background.set(0x05070d); scene.fog.color.set(0x05070d); }
+    fovKick = Math.max(0, fovKick - real * 30);
+    if (Math.abs(camera.fov - 62 - fovKick) > 0.05) { camera.fov = 62 + fovKick; camera.updateProjectionMatrix(); }
+    if (flareT > 0) { flareT -= real; if (flareT <= 0) document.body.classList.remove('flare'); }
+    if (feverT > 0) {                                   // 空・照明・サーチライトをビカビカさせる
+      skyHot = true;
+      scene.background.setHSL((now / 600) % 1, 0.85, calm ? 0.76 : 0.64); scene.fog.color.copy(scene.background);
+      if (!calm) {
+        sun.color.setHSL((now / 300) % 1, 1, 0.62);
+        for (let i = 0; i < beams3.length; i++) {
+          const b = beams3[i]; b.visible = true;
+          b.rotation.z = Math.sin(now / 280 + i * 1.7) * 0.7; b.rotation.x = Math.cos(now / 340 + i * 2.3) * 0.6;
+          b.children[0].material.color.setHSL((now / 350 + i / beams3.length) % 1, 1, 0.6);
+        }
+      }
+    }
+    else if (skyHot) resetSky();
+    music(real);
+    {
+      const rdy = skillCD <= 0, st = rdy ? player.def.sshort : String(Math.ceil(skillCD));
+      sklBtn.style.setProperty('--p', 1 - skillCD / player.def.cd);
+      if (st !== lastSkl) { lastSkl = st; sklBtn.textContent = st; sklBtn.classList.toggle('ready', rdy); }
+    }
+    // HUD
+    if (hudDirty) updateHud();
+    if (frameScore > 0) { popAt(framePos, '+' + yen(frameScore), frameScore >= 1500000 ? 'big' : ''); frameScore = 0; }
+    if (dispScore !== score) {                          // 被害総額はドラムロール式に増える
+      dispScore += (score - dispScore) * Math.min(1, real * 9);
+      if (Math.abs(score - dispScore) < 2e4) dispScore = score;
+      $('score').lastElementChild.textContent = yen(Math.round(dispScore));
+    }
+    tntBtn.style.opacity = tauntCD > 0 ? 0.35 : 1;
+    if (cpuDirty) { cpuDirty = false; $('cscore').lastElementChild.textContent = yen(Math.round(cpuScore)); }
+    if (comboDirty) {
+      comboDirty = false;
+      if (combo >= 2) {
+        comboEl.firstElementChild.textContent = combo;
+        comboEl.firstElementChild.style.fontSize = Math.min(120, 54 + combo * 0.5) + 'px';
+        comboEl.lastElementChild.textContent = '×' + ((1 + Math.min(combo, 60) * 0.1) * (feverT > 0 ? 2 : 1)).toFixed(1);
+        comboEl.classList.add('on'); comboEl.classList.remove('bump'); void comboEl.offsetWidth; comboEl.classList.add('bump');
+      }
+    }
+    $('fever').firstElementChild.style.width = fever + '%';
+    if (mode >= 0) {
+      const s = Math.max(0, Math.ceil(timeLeft)), txt = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      if (txt !== lastTimerTxt) { lastTimerTxt = txt; $('tm').textContent = txt; if (s <= 5 && s > 0) { $('timer').classList.add('low'); showCd(String(s), 'end'); sfx.beep(false); } }
+    }
+  } else {
+    const W = window.innerWidth, H = window.innerHeight;
+    if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
+    if (state === 'over') {                             // 勝者が煽り続ける
+      fx(real);
+      if (lastWin) { fwT -= real; if (fwT <= 0) { fwT = 0.3 + Math.random() * 0.4; firework(); } }
+      const c = overC || player, a = now / 2600;
+      c.taunt = 1; poseChar(c, real, now);
+      if (camera.view) camera.clearViewOffset();
+      camera.position.set(c.pos.x + Math.sin(a) * 6.5, 3.2, c.pos.z + Math.cos(a) * 6.5);
+      camera.lookAt(c.pos.x, 2.2, c.pos.z);
+    } else if (state === 'draw') {                      // カードを引く演出：街並みを俯瞰
+      drawT += real;
+      if (drawT > 0.6 && !drawn.openP) { drawn.openP = true; openCard($('dcP'), drawn.p, 'あなた'); }
+      if (drawT > 1.3 && !drawn.openC) { drawn.openC = true; openCard($('dcC'), drawn.c, 'CPU'); }
+      if (drawT > 1.5) $('dHint').className = 'dhint on';
+      if (drawT > 5.5) beginRound();
+      if (camera.view) camera.clearViewOffset();
+      const a = now / 5000;
+      camera.position.set(Math.sin(a) * 33, 19, Math.cos(a) * 33);
+      camera.lookAt(0, 2, 0);
+      updateDogs(0); updateFamily(0);
+      if (flareT > 0) { flareT -= real; if (flareT <= 0) document.body.classList.remove('flare'); }
+    } else {                                            // キャラ選択：選んだキャラを上半分に映す
+      player.pos.set(0, 0, 2); player.yaw = Math.sin(now / 1300) * 0.8;
+      const slot = Math.floor(now / 3400);
+      if (slot !== tauntSlot) { tauntSlot = slot; player.taunt = 1.3; }
+      if (player.taunt > 0) player.taunt -= real;
+      poseChar(player, real, now);
+      camera.position.set(0.3, 1.5, -2.6);
+      camera.lookAt(0, 1.05, 2);
+      camera.setViewOffset(W, H, 0, H * 0.25, W, H);
+    }
+  }
+  if (flashT > 0) { flashT -= real; flashEl.style.opacity = Math.max(0, flashT) * 1.1; }
+  renderer.render(scene, camera);
+  if (kc) {                                             // キルカメラ（画面の端に数秒）
+    kc.t -= real;
+    const W = window.innerWidth, H = window.innerHeight, w = Math.round(Math.min(190, W * 0.44)), h = Math.round(w * 0.75), x = W - w - 11, top = 199;
+    kcEl.style.width = w + 6 + 'px'; kcEl.style.height = h + 6 + 'px';
+    killCam.position.set(Math.sin(now / 1100) * 20, 12, kc.oz + Math.cos(now / 1100) * 20);
+    killCam.lookAt(0, 3.5, kc.oz);
+    renderer.setScissorTest(true); renderer.setViewport(x, H - top - h, w, h); renderer.setScissor(x, H - top - h, w, h);
+    renderer.render(scene, killCam);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
+    if (kc.t <= 0) { kc = null; kcEl.style.display = 'none'; }
+  }
+  requestAnimationFrame(frame);
+}
+
+// タイトル背景用に家を建てておく
+buildHouse('own', HOZ, 1);
+buildHouse('foe', -HOZ, -1);
+cpu.g.visible = false; player.g.visible = true; player.pos.set(0, 0, 2); player.g.position.copy(player.pos);
+window.__taunt = taunt;
+let last = performance.now();
+requestAnimationFrame(frame);
+window.__game = { get dbg() { return { folks: folks.length, dozers: dozers.length, slippers: slippers.length, tauntCam, round, ev: ev && ev.id, MP, MC, koWin, feverT, readyT, tauntCD, cpuScore, koCount, lostCount, freeze, slowT, endT, feverT, fever, cool: player.cool, stun: player.stun, jump: player.jump, dash: player.dash, skillCD, timeLeft }; }, houses, player, cpu, attack, blast, useSkill, sel(i) { selChar = i; }, beginRound, taunt: () => taunt(), get dogs() { return dogs; }, get folks() { return folks; }, fallers, debris, startGame, get state() { return state; }, get score() { return score; }, get combo() { return maxCombo; }, pct, bombs };
+</script>
+</body>
+</html>
