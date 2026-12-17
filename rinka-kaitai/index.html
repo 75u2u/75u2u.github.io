@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>隣家解体バトル</title>
-<meta name="claude:search" content="隣の家に隠れた3つの弱点（トイレ、ガスの元栓、台所など）を、CPUより先に探して壊す3Dブラウザ対戦ゲーム。家の壁は壊れず、窓やドアを破って侵入する。資材で修理・バリケード・罠を使い分け、改造カードやご近所イベント、番犬と隣の家族の妨害がある。3本先取の派手なバカゲー。">
+<meta name="claude:search" content="2階建ての隣の家に隠れた3つの弱点（トイレ、ガスの元栓、ベッドなど）を、CPUより先に探して壊す3Dブラウザ対戦ゲーム。家の壁は壊れず、窓やドアを破って侵入し、階段で2階へ上がる。改造カード、ご近所イベント、番犬と隣の家族の妨害がある3本先取の派手なバカゲー。">
 <style>
 :root{--panel:rgba(16,20,28,.66);--ink:#f6f2e8;--own:#59a5e8;--foe:#f0694f;--gold:#ffd23f;--hot:#ff4fa3}
 html,body{margin:0;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none;background:#a9cfe9;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink)}
@@ -107,8 +107,8 @@ button{font:inherit;color:inherit;border:0}
 @media (pointer:fine){#help .sp{display:none}}
 </style>
 <div id="stick"><i></i></div>
-<div id="help"><span class="pc">WASD 移動 ／ ドラッグ 視点 ／ Space・クリック 攻撃 ／ Q スキル ／ F 資材 ／ T 煽り</span><span class="sp">左下ドラッグで移動 ／ 右側ドラッグで視点</span></div>
-<div id="pad"><div id="mat">資材 0</div><button id="act">罠 8</button><button id="tnt">煽る</button><button id="skl">スキル</button><button id="atk">攻撃</button></div>
+<div id="help"><span class="pc">WASD 移動 ／ ドラッグ 視点 ／ Space・クリック 攻撃 ／ Q スキル ／ T 煽り</span><span class="sp">左下ドラッグで移動 ／ 右側ドラッグで視点</span></div>
+<div id="pad"><button id="tnt">煽る</button><button id="skl">スキル</button><button id="atk">攻撃</button></div>
 
 <style>
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,22,.55);padding:20px}
@@ -231,7 +231,7 @@ body.calm #rays,body.calm #pulse,body.calm .led{display:none!important}
 #rstats b{display:block;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
 </style>
 <div class="ov" id="title"><div id="logo">隣家<i>解体</i>バトル</div><div class="card">
-  <p>家のどこかに隠れた<b>3つの弱点</b>（トイレ、ガスの元栓、台所…）を先に全部壊せ。家そのものは壊れない。窓やドアを破って侵入しろ。<br>資材で修理・バリケード・罠。3本先取。弱点を壊した直後に煽るとFEVERが延びる。</p>
+  <p>家のどこかに隠れた<b>3つの弱点</b>（トイレ、ガスの元栓、台所…）を先に全部壊せ。家そのものは壊れない。窓やドアを破って侵入しろ。<br>家は2階建て。階段で2階へ上がれる。3本先取。弱点を壊した直後に煽るとFEVERが延びる。</p>
   <div class="lbl">キャラクターを選ぶ</div>
   <div id="chars"></div>
   <div id="cinfo"></div>
@@ -255,7 +255,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const $ = (id) => document.getElementById(id);
 
 // ================= 状態 =================
-const MATCH = 60, ROUNDS = 5, WIN_N = 3;   // 1ラウンドの秒数・最大ラウンド・先取数
+const MATCH = 75, ROUNDS = 5, WIN_N = 3;   // 1ラウンドの秒数・最大ラウンド・先取数
 const fmtT = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 const isFinal = () => (koCount === WIN_N - 1 && lostCount === WIN_N - 1) || round === ROUNDS;
 const houses = [];
@@ -270,7 +270,7 @@ const CARDS = [
   { id: 'grip', r: 'N', name: '滑り止め軍手', desc: '攻撃速度 +15%', fx: (M) => { M.atk *= 1.15; } },
   { id: 'shoes', r: 'N', name: '安全靴', desc: '移動速度 +15%', fx: (M) => { M.move *= 1.15; } },
   { id: 'coffee', r: 'N', name: '缶コーヒー', desc: 'スキルの回復 +25%', fx: (M) => { M.cd *= 1.25; } },
-  { id: 'matbox', r: 'N', name: '資材箱', desc: '毎ラウンド開始時に資材 +25', fx: (M) => { M.matStart += 25; } },
+  { id: 'flash', r: 'N', name: '懐中電灯', desc: '叩いて調べると、近くの候補も本物か分かる', fx: (M) => { M.flash += 1; } },
   { id: 'glass', r: 'N', name: '強化ガラス', desc: '自宅の窓 +2 硬く', fx: (M) => { M.glassHP += 2; } },
   { id: 'door', r: 'R', name: '鉄の玄関ドア', desc: '自宅の玄関 +6 硬く', fx: (M) => { M.doorHP += 6; } },
   { id: 'dog', r: 'R', name: '番犬ポチ', desc: '自宅に近づく敵に噛みつく', fx: (M) => { M.dog += 1; } },
@@ -280,7 +280,7 @@ const CARDS = [
   { id: 'dummy', r: 'SR', name: 'ダミー家具', desc: '自宅に偽物の弱点候補 +3', fx: (M) => { M.dummy += 3; } },
   { id: 'powder', r: 'SR', name: '火薬マシマシ', desc: '自分の爆発の範囲 +40%', fx: (M) => { M.blast *= 1.4; } },
   { id: 'nitro', r: 'SR', name: 'ニトロ', desc: '攻撃速度 +40%・移動 +20%', fx: (M) => { M.atk *= 1.4; M.move *= 1.2; } },
-  { id: 'insure', r: 'SR', name: '火災保険', desc: '自宅の弱点が壊されたとき1回だけ自動で直る', fx: (M) => { M.shield += 1; } },
+  { id: 'map', r: 'SR', name: '間取り図', desc: '毎ラウンド、相手のハズレ候補を3つ教えてくれる', fx: (M) => { M.map += 1; } },
   { id: 'thunder', r: 'SSR', name: '天罰の雷', desc: '毎ラウンド開始時、相手の弱点候補に落雷（屋根を貫通）', fx: (M) => { M.thunder += 1; } },
   { id: 'kakuhen', r: 'SSR', name: '確変突入', desc: '毎ラウンド開始と同時にFEVER', fx: (M) => { M.fever += 1; } },
   { id: 'xray', r: 'SSR', name: '透視ゴーグル', desc: '相手の弱点が最初から全部見える', fx: (M) => { M.xray += 1; } },
@@ -290,10 +290,10 @@ const EVENTS = [
   { id: 'quake', name: '震度7', desc: '両方の家の窓とドアが全部割れる' },
   { id: 'blackout', name: '大停電', desc: '真っ暗。番犬と家族も止まる' },
   { id: 'meteor', name: '流星群', desc: '隕石は屋根を貫通する' },
-  { id: 'sale', name: '閉店セール', desc: '資材2倍・スキル即回復' },
+  { id: 'sale', name: '閉店セール', desc: '攻撃が速い・スキル即回復' },
   { id: 'raid', name: '家宅捜索', desc: '両方の家の弱点が1つずつバレる' },
 ];
-const baseMods = () => ({ atk: 1, move: 1, dmg: 1, cd: 1, blast: 1, fenceHP: 0, allHP: 0, glassHP: 0, doorHP: 0, candHP: 0, matStart: 0, scan: 0, dummy: 0, xray: 0, dog: 0, shield: 0, thunder: 0, fever: 0, tauntExt: 4, cards: [] });
+const baseMods = () => ({ atk: 1, move: 1, dmg: 1, cd: 1, blast: 1, fenceHP: 0, allHP: 0, glassHP: 0, doorHP: 0, candHP: 0, matStart: 0, scan: 0, dummy: 0, xray: 0, flash: 0, map: 0, dog: 0, shield: 0, thunder: 0, fever: 0, tauntExt: 4, cards: [] });
 let MP = baseMods(), MC = baseMods(), round = 1, drawT = 0, drawn = null, ev = null, evDone = false, koWin = 0, cpuFrenzy = 0;
 const dogs = [], bolts = [];
 let flareT = 0, feverCoin = 0, calm = false;
@@ -301,7 +301,7 @@ let readyT = 0, lastCd = '', tauntCD = 0, kc = null, feverChain = 0, reach = nul
 let cpuScore = 0, koCount = 0, lostCount = 0, cpuDirty = false, matP = 0, matC = 0, totWP = 0, totWC = 0, actT = 0, actCtxNow = null;
 const traps = [];
 let muted = false, selChar = 0, skillCD = 0, fovKick = 0, musT = 0, musStep = 0, skyHot = false, fwT = 0, lastWin = false, resultText = '', lastSkl = '', beamT = 0, sat = null;
-const DIFFS = [{ cool: 0.6, bomb: 7, speed: 5.0, def: 0.1, traps: 0, smart: 0.4, scan: 0 }, { cool: 0.45, bomb: 5, speed: 5.8, def: 0.35, traps: 1, smart: 0.75, scan: 0 }, { cool: 0.28, bomb: 3.5, speed: 7.0, def: 0.7, traps: 2, smart: 1, scan: 1 }];
+const DIFFS = [{ cool: 0.55, bomb: 7, speed: 5.4, def: 0, traps: 0, smart: 0.6, scan: 0 }, { cool: 0.45, bomb: 5, speed: 5.8, def: 0.35, traps: 1, smart: 0.75, scan: 0 }, { cool: 0.28, bomb: 3.5, speed: 7.0, def: 0.7, traps: 2, smart: 1, scan: 1 }];
 const GRAV = -20, CH = 0.9, T = 0.2;
 const CHARS = [
   { id: 'gen', name: '解体屋ゲン', short: 'ゲン', tag: '「壊してから考える」', color: 0x2f6fb5, sub: 0x2a5596, weapon: 'hammer', wname: '大ハンマー（近距離・連打）', skill: 'stamp', sname: 'メガトンスタンプ', sshort: 'スタンプ', sdesc: '4連続で跳んで叩きつける。移動しながら撃てる', speed: 7.4, cd: 11, stats: [3, 2] },
@@ -408,7 +408,7 @@ for (let x = -57; x <= 57; x += 6) stat(unitBox, new THREE.MeshBasicMaterial({ c
   const roofGeo = new THREE.ConeGeometry(1, 1, 4); roofGeo.rotateY(Math.PI / 4);
   const wallCols = [0xd9d2c0, 0xc9b9a0, 0xe6e0d2, 0xbfc7c9], roofCols = [0x4b4f58, 0x5a3a2c, 0x3d4a5c, 0x6a5a4a];
   let n = 0;
-  for (const x of [-62, -44, -26, 26, 44, 62]) for (const z of [-16, 16]) {
+  for (const x of [-66, -48, -30, 30, 48, 66]) for (const z of [-20, 20]) {
     const w = 9 + (n % 3), hgt = 5 + (n % 2) * 0.6;
     stat(unitBox, lam(wallCols[n % 4]), w, hgt, 7, x, hgt / 2, z);
     stat(roofGeo, lam(roofCols[(n + 1) % 4]), w * 0.82, 2.2, 6.2, x, hgt + 1.1, z);
@@ -437,7 +437,8 @@ const PAL = {
   foe: { w1: lam(0xa9745a), w2: lam(0xe6d6bf), wc: lam(0x80594a), roof: lam(0x4a3328), door: lam(0x2f4a3a), car: lam(0xc7372f), sofa: lam(0x8a5a9c) },
 };
 const KO_PCT = +(globalThis.__ko || 25), F1_FALL = +(globalThis.__f1 || 0.5);   // 残りがこれ以下で全壊
-const HS = 1.35, HOZ = 14.5, LX = 11, LF = 10, LB = 7.5;   // 家の拡大率・家の位置・敷地（横半幅・前・後）
+const HS = 1.7, HSV = 1.25, HOZ = 17.5, LX = 14, LF = 12, LB = 9.5;   // 家の横の拡大率・縦の拡大率・家の位置・敷地（横半幅・前・後）
+const HW = 4.5 * HS, HD = 3.5 * HS, F2 = 2.82 * HSV;              // 家の半幅・半奥行き・2階の床の高さ
 const inLotAt = (pos, oz, face) => { const lz = (pos.z - oz) * face; return Math.abs(pos.x) < LX && lz > -LF && lz < LB; };
 const HP1F = +(globalThis.__hp1f || 3);   // 1階の壁は頑丈（崩落は終盤の山場にする）
 const SLOPE = 1.9 / 3.9, ANG = Math.atan(SLOPE);
@@ -448,19 +449,18 @@ const gableGeo = (() => {
 })();
 
 function buildHouse(name, oz, face, lvl = 0) {
-  const HM = name === 'own' ? MP : MC, AM = name === 'own' ? MC : MP;   // HM=家の持ち主、AM=攻める側
+  const HM = name === 'own' ? MP : MC;                 // 家の持ち主のカード
   const pal = lvl ? Object.assign({}, PAL[name], { roof: lam(REROOF[lvl % REROOF.length]) }) : PAL[name];
-  const h = { name, lvl, dead: false, rebuildT: 0, ox: 0, oz, face, bld: 0, cands: [], markers: [], candDead: [], openCells: [], brokenReal: 0, flood: 0, invMeshes: [], parts: new Set(), grid: new Map(), total: 0, needCheck: false, lastHit: null, pal, statics: [] };
-  let SC = HS;                                          // 建物は拡大、外構は等倍
-  const P = (lx, y, lz) => new THREE.Vector3(h.ox + lx * SC, y * SC, h.oz + face * lz * SC);
+  const h = { name, lvl, dead: false, rebuildT: 0, ox: 0, oz, face, bld: 0, cands: [], markers: [], candDead: [], openCells: [], brokenReal: 0, flood: 0, invMeshes: [], surf: [], parts: new Set(), grid: new Map(), total: 0, needCheck: false, lastHit: null, pal, statics: [] };
+  let SC = HS, SV = HSV;                                // 建物は拡大（横と縦で別）、外構は等倍
+  const P = (lx, y, lz) => new THREE.Vector3(h.ox + lx * SC, y * SV, h.oz + face * lz * SC);
   const mk = (o) => Object.assign({ h, root: new THREE.Group(), meshes: [], aabbs: [], hp: 2, kind: 'wall', score: 100, gi: null, sup: undefined, boom: 0, name: '', dmat: null, onKill: '', yard: false, inv: false }, o);
   const add = (p, geo, sx, sy, sz, lx, y, lz, mat, rx = 0) => {
     const m = new THREE.Mesh(geo, mat);
-    m.scale.set(sx * SC, sy * SC, sz * SC); m.position.copy(P(lx, y, lz)); m.rotation.x = rx; m.userData.part = p;
+    m.scale.set(sx * SC, sy * SV, sz * SC); m.position.copy(P(lx, y, lz)); m.rotation.x = rx; m.userData.part = p;
     p.root.add(m); p.meshes.push(m);
     if (!p.dmat) p.dmat = mat === GLASS ? GLASS_D : mat;
-    const wy = y * SC, hy = sy * SC / 2, hx = sx * SC / 2, hz = sz * SC / 2;
-    if (!rx && wy - hy < 1.7 && wy + hy > 0.25) p.aabbs.push([m.position.x - hx, m.position.x + hx, m.position.z - hz, m.position.z + hz]);
+    if (!rx) { const hx = sx * SC / 2, hy = sy * SV / 2, hz = sz * SC / 2; p.aabbs.push([m.position.x - hx, m.position.x + hx, m.position.z - hz, m.position.z + hz, m.position.y - hy, m.position.y + hy]); }
     return m;
   };
   const box = (p, sx, sy, sz, lx, y, lz, mat, rx) => add(p, unitBox, sx, sy, sz, lx, y, lz, mat, rx);
@@ -475,15 +475,21 @@ function buildHouse(name, oz, face, lvl = 0) {
     return p;
   };
   const extra = (o, boxes) => { const p = mk(o); for (const b of boxes) box(p, ...b); return fin(p); };
+  const solidPart = (o, boxes) => { const p = extra(Object.assign({ inv: true }, o), boxes); h.invMeshes.push(...p.meshes); return p; };
+  const surf = (lx0, lx1, lz0, lz1, top) => {          // 歩ける面（2階の床・階段）
+    const za = h.oz + face * lz0 * HS, zb = h.oz + face * lz1 * HS;
+    h.surf.push([h.ox + lx0 * HS, h.ox + lx1 * HS, Math.min(za, zb), Math.max(za, zb), top]);
+  };
 
-  // 土台と玄関ポーチ（壊れない）
-  h.statics.push(stat(unitBox, lam(name === 'own' ? 0x7cb35a : 0x8fb45c), LX * 2, 0.04, LF + LB, 0, 0.0, oz + face * (LB - LF) / 2));   // 庭
-  h.statics.push(stat(unitBox, CONC, 3.2, 0.05, LF - 4.7 * HS + 0.2, 8, 0.03, oz - face * (LF + 4.7 * HS) / 2));          // 駐車場
-  h.statics.push(stat(unitBox, CONC, 1.4, 0.05, LF - 4.7 * HS, 0, 0.03, oz - face * (LF + 4.7 * HS) / 2));              // アプローチ
-  h.statics.push(stat(unitBox, CONC, 9.3 * HS, 0.12, 7.3 * HS, P(0, 0, 0).x, 0.02, P(0, 0, 0).z));
-  h.statics.push(stat(unitBox, CONC, 1.6 * HS, 0.14, 0.9 * HS, P(0, 0, -3.95).x, 0.07, P(0, 0, -3.95).z));
+  // 庭・駐車場・アプローチ・土台・ポーチ（壊れない）
+  const porch = 3.95 * HS + 0.45 * HS;
+  h.statics.push(stat(unitBox, lam(name === 'own' ? 0x7cb35a : 0x8fb45c), LX * 2, 0.04, LF + LB, 0, 0.0, oz + face * (LB - LF) / 2));
+  h.statics.push(stat(unitBox, CONC, 3.2, 0.05, LF - HD - 0.4, 10.5, 0.03, oz - face * (LF + HD + 0.4) / 2));
+  h.statics.push(stat(unitBox, CONC, 1.6, 0.05, LF - porch, 0, 0.03, oz - face * (LF + porch) / 2));
+  h.statics.push(stat(unitBox, CONC, 9.3 * HS, 0.12, 7.3 * HS, 0, 0.02, oz));
+  h.statics.push(stat(unitBox, CONC, 1.6 * HS, 0.14, 0.9 * HS, 0, 0.07, oz - face * 3.95 * HS));
 
-  // ---- 外壁・窓・玄関 ----
+  // ---- 外壁・窓・玄関（壁は壊れない。窓とドアだけ壊せる） ----
   const wallType = (i, j, k) => {
     if (k === 0) {
       if (i === 4 && j <= 1) return 'door';
@@ -494,21 +500,16 @@ function buildHouse(name, oz, face, lvl = 0) {
     } else if ((j === 1 || j === 4) && (k === 2 || k === 4)) return 'glass';
     return 'wall';
   };
-  const BARR = lam(0x6b7078), BARS = lam(0xf2c230);
-  const cellPart = (i, j, k, over) => {                 // 外壁の1マス（壁・窓・ドア・バリケード）
-    const prev = SC; SC = HS;
-    const ty = over || wallType(i, j, k), y = j * CH + CH / 2, lx = i - 4, lz = k - 3;
+  const cellPart = (i, j, k) => {
+    const pS = SC, pV = SV; SC = HS; SV = HSV;
+    const ty = wallType(i, j, k), y = j * CH + CH / 2, lx = i - 4, lz = k - 3;
     const mat = ty === 'door' ? pal.door : j < 3 ? pal.w1 : pal.w2;
-    const p = mk({ gi: [i, j, k], kind: ty, inv: ty === 'wall', cell: ty !== 'wall',
-      hp: ty === 'glass' ? 2 + HM.glassHP : ty === 'door' ? 6 + HM.doorHP : ty === 'barricade' ? 7 : 99,
-      score: ty === 'glass' ? 120 : ty === 'door' ? 200 : ty === 'barricade' ? 150 : 100 });
+    const p = mk({ gi: [i, j, k], kind: ty, inv: ty === 'wall', cell: ty !== 'wall', hp: ty === 'glass' ? 2 + HM.glassHP : ty === 'door' ? 6 + HM.doorHP : 99, score: ty === 'glass' ? 120 : ty === 'door' ? 200 : 100 });
     const zf = (s) => {
       if (ty === 'glass') {
         box(p, 1, CH - 0.12, 0.06, lx, y, s * 3.4, GLASS);
         box(p, 1, 0.07, 0.14, lx, y + CH / 2 - 0.035, s * 3.4, FRAME); box(p, 1, 0.07, 0.14, lx, y - CH / 2 + 0.035, s * 3.4, FRAME);
         box(p, 0.06, CH, 0.14, lx - 0.47, y, s * 3.4, FRAME);
-      } else if (ty === 'barricade') {
-        box(p, 1.02, CH, 0.16, lx, y, s * 3.47, BARR); box(p, 1.04, 0.1, 0.18, lx, y + 0.2, s * 3.47, BARS); box(p, 1.04, 0.1, 0.18, lx, y - 0.2, s * 3.47, BARS);
       } else box(p, 1, CH, ty === 'door' ? 0.1 : T, lx, y, s * (3.5 - T / 2), mat);
     };
     const xf = (s) => {
@@ -516,8 +517,6 @@ function buildHouse(name, oz, face, lvl = 0) {
         box(p, 0.06, CH - 0.12, 1, s * 4.4, y, lz, GLASS);
         box(p, 0.14, 0.07, 1, s * 4.4, y + CH / 2 - 0.035, lz, FRAME); box(p, 0.14, 0.07, 1, s * 4.4, y - CH / 2 + 0.035, lz, FRAME);
         box(p, 0.14, CH, 0.06, s * 4.4, y, lz - 0.47, FRAME);
-      } else if (ty === 'barricade') {
-        box(p, 0.16, CH, 1.02, s * 4.47, y, lz, BARR); box(p, 0.18, 0.1, 1.04, s * 4.47, y + 0.2, lz, BARS); box(p, 0.18, 0.1, 1.04, s * 4.47, y - 0.2, lz, BARS);
       } else box(p, T, CH, 1, s * (4.5 - T / 2), y, lz, mat);
     };
     if (k === 0) zf(-1); if (k === 6) zf(1);
@@ -525,67 +524,82 @@ function buildHouse(name, oz, face, lvl = 0) {
     if (ty === 'door' && j === 1) box(p, 0.08, 0.08, 0.2, lx + 0.33, y - 0.35, -3.45, STEEL);
     fin(p);
     if (p.inv) h.invMeshes.push(...p.meshes);
-    SC = prev;
+    SC = pS; SV = pV;
     return p;
   };
-  h.makeCell = (i, j, k) => { const p = cellPart(i, j, k, 'barricade'); solidDirty = true; return p; };
   for (let j = 0; j < 6; j++) for (let i = 0; i <= 8; i++) for (let k = 0; k <= 6; k++) {
     if (!(i === 0 || i === 8 || k === 0 || k === 6)) continue;
     cellPart(i, j, k);
   }
-  // ---- 2階の床 ----
-  for (let i = 1; i <= 7; i++) for (let k = 1; k <= 5; k++) {
-    const p = mk({ gi: [i, 3, k], kind: 'wood', score: 80, inv: true });
-    box(p, 1, 0.12, 1, i - 4, 2.76, k - 3, WOOD); fin(p); h.invMeshes.push(...p.meshes);
+  // ---- 2階の床（階段の上だけ吹き抜け） ----
+  const STAIR_X0 = -0.5, STAIR_X1 = -4.3, STAIR_Z0 = 2.5, STAIR_Z1 = 3.4, STEPS = 10;
+  for (let i = 0; i <= 8; i++) for (let k = 0; k <= 6; k++) {
+    if (k === 6 && i <= 3) continue;
+    solidPart({ kind: 'wood', score: 80 }, [[1, 0.12, 1, i - 4, 2.76, k - 3, WOOD]]);
+    surf(i - 4.5, i - 3.5, k - 3.5, k - 2.5, F2);
+  }
+  // ---- 階段（1階の居間の奥から2階へ） ----
+  {
+    const run = (STAIR_X0 - STAIR_X1) / STEPS, sb = [];
+    for (let st = 0; st < STEPS; st++) {
+      const top = F2 * (st + 1) / STEPS, x1 = STAIR_X0 - st * run, x0 = x1 - run, yc = top / HSV;
+      sb.push([run, yc, STAIR_Z1 - STAIR_Z0, (x0 + x1) / 2, yc / 2, (STAIR_Z0 + STAIR_Z1) / 2, st % 2 ? WOOD : WOOD_D]);
+      sb.push([run, 0.04, STAIR_Z1 - STAIR_Z0, (x0 + x1) / 2, yc + 0.02, (STAIR_Z0 + STAIR_Z1) / 2, lam(0xe9d8b8)]);
+      surf(x0, x1, STAIR_Z0, STAIR_Z1, top);
+    }
+    solidPart({ kind: 'wood', name: '階段' }, sb);
   }
   // ---- 屋根（切妻） ----
-  const rows = [[0, 6, 0], [1, 6, 1], [2, 7, 2]];   // [k, j, 行]
+  const ANG2 = Math.atan(SLOPE * HSV / HS);
+  const rows = [[0, 6, 0], [1, 6, 1], [2, 7, 2]];
   for (let i = 0; i <= 8; i++) {
     const sx = i === 0 || i === 8 ? 1.32 : 1.0, lx = i - 4 + (i === 0 ? -0.16 : i === 8 ? 0.16 : 0);
     for (const [k, j, r] of rows) for (const side of [-1, 1]) {
       const lzc = side * (3.9 - 1.3 * (r + 0.5));
       const y = 5.38 + (3.9 - Math.abs(lzc)) * SLOPE;
-      const p = mk({ gi: [i, j, side < 0 ? k : 6 - k], kind: 'roof', hp: 1, inv: true });
-      box(p, sx, 0.14, 1.3 / Math.cos(ANG) + 0.03, lx, y, lzc, pal.roof, side * ANG * face);
-      fin(p); h.invMeshes.push(...p.meshes);
+      solidPart({ gi: [i, j, side < 0 ? k : 6 - k], kind: 'roof', hp: 1 }, [[sx, 0.14, 1.3 / Math.cos(ANG2) + 0.03, lx, y, lzc, pal.roof, side * ANG2 * face]]);
     }
-    const p = mk({ gi: [i, 7, 3], kind: 'roof', hp: 1, inv: true });
-    box(p, sx, 0.22, 0.5, lx, 5.38 + 1.9 + 0.06, 0, pal.roof); fin(p); h.invMeshes.push(...p.meshes);
+    solidPart({ gi: [i, 7, 3], kind: 'roof', hp: 1 }, [[sx, 0.22, 0.5, lx, 5.38 + 1.9 + 0.06, 0, pal.roof]]);
   }
   for (const i of [0, 8]) {
     const p = mk({ gi: [i, 6, 3], kind: 'wall', hp: 3, score: 300, inv: true });
     add(p, gableGeo, 1, 1, 1, (i === 0 ? -1 : 1) * 4.41, 5.4 + 0.875, 0, pal.w2); fin(p); h.invMeshes.push(...p.meshes);
   }
-  // ---- バルコニー ----
+  // ---- バルコニー（2階の正面の窓から出られる） ----
   for (let i = 2; i <= 6; i++) {
-    const p = mk({ gi: [i, 3, -1], kind: 'wall', score: 120, inv: true });
-    box(p, 1, 0.12, 0.95, i - 4, 2.76, -3.97, WHITE); box(p, 1, 0.95, 0.08, i - 4, 3.3, -4.41, WHITE); fin(p); h.invMeshes.push(...p.meshes);
+    solidPart({ kind: 'wall', score: 120 }, [[1, 0.12, 0.95, i - 4, 2.76, -3.97, WHITE], [1, 0.95, 0.08, i - 4, 3.3, -4.41, WHITE]]);
+    surf(i - 4.5, i - 3.5, -4.45, -3.5, F2);
   }
-  // ---- 1階の間仕切りと家具 ----
+  for (const s2 of [-1, 1]) solidPart({ kind: 'wall' }, [[0.08, 0.95, 0.95, s2 * 2.46, 3.3, -3.97, WHITE]]);
+  // ---- 間仕切り（1階は東西、2階は南北） ----
   for (let k = 1; k <= 5; k++) for (let j = 0; j < 3; j++) {
     if (k === 3 && j < 2) continue;
-    const p = mk({ gi: [5, j, k], kind: 'wall', hp: HP1F, score: 80, inv: true });
-    box(p, 0.12, CH, 1, 1, j * CH + CH / 2, k - 3, INNER); fin(p); h.invMeshes.push(...p.meshes);
+    solidPart({ kind: 'wall', score: 80 }, [[0.12, CH, 1, 1, j * CH + CH / 2, k - 3, INNER]]);
   }
-  const G = (i, k) => ({ gi: [i, 0, k] });
-  extra({ ...G(3, 3), kind: 'wood', hp: 1, score: 200, name: 'ローテーブル' }, [[1.0, 0.07, 0.6, -1.5, 0.45, -0.3, WOOD], [0.8, 0.32, 0.4, -1.5, 0.28, -0.3, WOOD_D]]);
-  extra({ ...G(6, 2), kind: 'wood', hp: 1, score: 250, name: '食卓' }, [[1.3, 0.07, 0.85, 2.7, 0.82, -0.8, WOOD], [0.1, 0.7, 0.1, 2.7, 0.47, -0.8, WOOD_D]]);
+  for (const i of [1, 2, 3, 5, 6, 7]) solidPart({ kind: 'wall', score: 150 }, [[1, 2.55, 0.12, i - 4, 2.82 + 1.275, 0, INNER]]);
+  // ---- 飾りの家具 ----
+  extra({ kind: 'wood', hp: 1, score: 200, name: 'ローテーブル' }, [[1.0, 0.07, 0.6, -2.0, 0.45, -1.4, WOOD], [0.8, 0.32, 0.4, -2.0, 0.28, -1.4, WOOD_D]]);
+  extra({ kind: 'wood', hp: 1, score: 250, name: '食卓' }, [[1.3, 0.07, 0.85, 2.8, 0.82, -0.6, WOOD], [0.1, 0.7, 0.1, 2.8, 0.47, -0.6, WOOD_D]]);
+  extra({ kind: 'wood', hp: 1, score: 250, name: 'タンス' }, [[1.1, 1.1, 0.5, 1.4, 3.37, -3.1, WOOD]]);
   // ---- 弱点の候補（このうち3つが本物。どれかは毎回ランダム） ----
   const CANDS = [
-    { name: 'テレビ', fx: '', sc: HS, kind: 'glass', boxes: [[1.3, 0.4, 0.4, -1.6, 0.32, -2.4, WOOD_D], [1.2, 0.68, 0.06, -1.6, 0.9, -2.4, DARK]] },
-    { name: 'ソファ', fx: '', sc: HS, kind: 'soft', boxes: [[1.9, 0.42, 0.85, -1.6, 0.33, 1.1, pal.sofa], [1.9, 0.5, 0.22, -1.6, 0.75, 1.5, pal.sofa]] },
-    { name: '冷蔵庫', fx: '', sc: HS, kind: 'metal', boxes: [[0.72, 1.75, 0.7, 3.5, 1.0, 2.4, WHITE]] },
-    { name: '台所', fx: 'kitchen', sc: HS, kind: 'metal', boxes: [[1.3, 0.85, 0.62, 2.1, 0.55, 2.45, STEEL], [0.5, 0.05, 0.35, 2.0, 0.99, 2.4, lam(0x8fb6c8)], [0.05, 0.3, 0.05, 2.0, 1.12, 2.65, STEEL]] },
-    { name: 'トイレ', fx: 'toilet', sc: HS, kind: 'soft', boxes: [[0.42, 0.38, 0.55, 3.9, 0.3, -2.7, WHITE], [0.48, 0.55, 0.2, 3.9, 0.55, -3.15, WHITE], [0.46, 0.05, 0.5, 3.9, 0.5, -2.7, lam(0xe8e8e0)]] },
-    { name: 'ベッド', fx: 'bed', sc: HS, kind: 'soft', boxes: [[1.1, 0.4, 2.0, -3.6, 0.25, 2.2, WHITE], [1.1, 0.14, 1.3, -3.6, 0.5, 2.5, pal.sofa], [1.1, 0.7, 0.1, -3.6, 0.45, 3.25, WOOD_D]] },
-    { name: 'ガスの元栓', fx: 'gas', sc: 1, kind: 'metal', boxes: [[0.12, 1.3, 0.12, -6.3, 0.65, -1.0, STEEL], [0.3, 0.3, 0.08, -6.4, 1.0, -1.0, REDM], [0.5, 0.1, 0.1, -6.3, 1.25, -1.0, STEEL]] },
-    { name: '分電盤', fx: 'breaker', sc: 1, kind: 'metal', boxes: [[0.6, 0.8, 0.15, 2.5, 1.5, 4.88, lam(0xd8d8d0)], [0.5, 0.1, 0.03, 2.5, 1.62, 4.97, DARK], [0.08, 1.0, 0.08, 2.5, 2.4, 4.85, DARK]] },
-    { name: '給湯器', fx: '', sc: 1, kind: 'metal', boxes: [[0.3, 0.9, 0.6, 6.32, 0.9, -1.6, WHITE], [0.06, 0.5, 0.06, 6.3, 0.25, -1.45, STEEL]] },
+    { name: 'テレビ', fx: '', sc: HS, kind: 'glass', boxes: [[1.3, 0.4, 0.4, -2.0, 0.32, -2.9, WOOD_D], [1.2, 0.68, 0.06, -2.0, 0.9, -2.9, DARK]] },
+    { name: 'ソファ', fx: '', sc: HS, kind: 'soft', boxes: [[1.9, 0.42, 0.85, -2.0, 0.33, 0.4, pal.sofa], [1.9, 0.5, 0.22, -2.0, 0.75, 0.8, pal.sofa]] },
+    { name: '冷蔵庫', fx: '', sc: HS, kind: 'metal', boxes: [[0.72, 1.75, 0.7, 3.85, 1.0, 2.85, WHITE]] },
+    { name: '台所', fx: 'kitchen', sc: HS, kind: 'metal', boxes: [[1.3, 0.85, 0.62, 2.5, 0.55, 2.95, STEEL], [0.5, 0.05, 0.35, 2.4, 0.99, 2.9, lam(0x8fb6c8)], [0.05, 0.3, 0.05, 2.4, 1.12, 3.15, STEEL]] },
+    { name: 'トイレ', fx: 'toilet', sc: HS, kind: 'soft', boxes: [[0.42, 0.38, 0.55, 3.9, 0.3, -2.8, WHITE], [0.48, 0.55, 0.2, 3.9, 0.55, -3.22, WHITE], [0.46, 0.05, 0.5, 3.9, 0.5, -2.8, lam(0xe8e8e0)]] },
+    { name: 'ベッド', fx: 'bed', sc: HS, kind: 'soft', boxes: [[1.2, 0.4, 2.0, 2.6, 3.05, 1.9, WHITE], [1.2, 0.12, 1.3, 2.6, 3.3, 2.2, pal.sofa], [1.2, 0.7, 0.1, 2.6, 3.2, 0.95, WOOD_D]] },
+    { name: 'パソコン', fx: '', sc: HS, kind: 'glass', boxes: [[1.2, 0.07, 0.6, 0.9, 3.55, 3.05, WOOD], [0.1, 0.7, 0.5, 0.4, 3.2, 3.05, WOOD_D], [0.1, 0.7, 0.5, 1.4, 3.2, 3.05, WOOD_D], [0.7, 0.42, 0.05, 0.9, 3.85, 3.25, DARK]] },
+    { name: '本棚', fx: '', sc: HS, kind: 'wood', boxes: [[1.1, 1.8, 0.4, -3.0, 3.72, -3.15, WOOD_D], [1.0, 0.05, 0.36, -3.0, 3.4, -3.12, WOOD], [1.0, 0.05, 0.36, -3.0, 4.0, -3.12, WOOD]] },
+    { name: '金庫', fx: '', sc: HS, kind: 'metal', boxes: [[0.75, 0.8, 0.65, 3.6, 3.22, -2.4, lam(0x3a3f47)], [0.5, 0.5, 0.04, 3.6, 3.22, -2.75, GOLD]] },
+    { name: 'ガスの元栓', fx: 'gas', sc: 1, kind: 'metal', boxes: [[0.12, 1.3, 0.12, -7.9, 0.65, -1.7, STEEL], [0.3, 0.3, 0.08, -8.0, 1.0, -1.7, REDM], [0.5, 0.1, 0.1, -7.9, 1.25, -1.7, STEEL]] },
+    { name: '分電盤', fx: 'breaker', sc: 1, kind: 'metal', boxes: [[0.6, 0.8, 0.15, 3.0, 1.5, 6.1, lam(0xd8d8d0)], [0.5, 0.1, 0.03, 3.0, 1.62, 6.19, DARK], [0.08, 1.0, 0.08, 3.0, 2.4, 6.07, DARK]] },
+    { name: '給湯器', fx: '', sc: 1, kind: 'metal', boxes: [[0.3, 0.9, 0.6, 7.92, 0.9, -2.6, WHITE], [0.06, 0.5, 0.06, 7.9, 0.25, -2.45, STEEL]] },
   ];
   const makeCand = (spec, isReal) => {
-    const prev = SC; SC = spec.sc;
+    const pS = SC, pV = SV; SC = spec.sc; SV = spec.sc === 1 ? 1 : HSV;
     const p = extra({ cand: true, real: isReal, revealed: false, fx: spec.fx, spec, name: spec.name, kind: spec.kind, yard: true, hp: (spec.sc === 1 ? 4 : 5) + HM.candHP, score: isReal ? 3000 : 400 }, spec.boxes);
-    SC = prev;
+    SC = pS; SV = pV;
     h.cands.push(p);
     if (isReal && name === 'own') addMarker(p, 'own');
     solidDirty = true;
@@ -596,41 +610,31 @@ function buildHouse(name, oz, face, lvl = 0) {
     const real = new Set();
     while (real.size < 3) real.add(Math.floor(Math.random() * CANDS.length));
     CANDS.forEach((c, i) => makeCand(c, real.has(i)));
-    const spots = [[-2.8, -1.4], [0.1, 2.7], [2.7, 0.9], [-0.3, -1.7], [3.4, -0.6], [-3.6, -0.2]];
+    const spots = [[-3.6, -1.8, 0], [0.2, -2.6, 0], [3.0, 1.2, 0], [-1.0, 1.9, 0], [-2.6, -1.4, 2.82], [2.4, -1.0, 2.82], [-1.8, 1.4, 2.82]];
     for (let d = 0; d < HM.dummy && spots.length; d++) {          // カード「ダミー家具」
-      const [x, z] = spots.splice(Math.floor(Math.random() * spots.length), 1)[0];
-      makeCand({ name: '段ボール', fx: '', sc: HS, kind: 'soft', boxes: [[0.6, 0.5, 0.5, x, 0.25, z, lam(0xc49a5a)], [0.62, 0.04, 0.1, x, 0.51, z, lam(0x8a6a3a)]] }, false);
+      const [x, z, b] = spots.splice(Math.floor(Math.random() * spots.length), 1)[0];
+      makeCand({ name: '段ボール', fx: '', sc: HS, kind: 'soft', boxes: [[0.6, 0.5, 0.5, x, b + 0.25, z, lam(0xc49a5a)], [0.62, 0.04, 0.1, x, b + 0.51, z, lam(0x8a6a3a)]] }, false);
     }
   }
-  // ---- 2階の間仕切りと家具（床に載る） ----
-  const F = (i, k) => ({ sup: key(i, 3, k) });
-  for (const i of [1, 2, 3, 5, 6, 7]) { const p = extra({ ...F(i, 3), kind: 'wall', score: 150, inv: true }, [[1, 2.55, 0.12, i - 4, 2.82 + 1.275, 0, INNER]]); h.invMeshes.push(...p.meshes); }
-  extra({ ...F(2, 5), kind: 'soft', hp: 2, score: 400, name: 'ベッド' }, [[1.2, 0.4, 2.0, -2.2, 3.05, 1.5, WHITE], [1.2, 0.12, 1.3, -2.2, 3.3, 1.8, pal.sofa], [1.2, 0.7, 0.1, -2.2, 3.2, 0.55, WOOD_D]]);
-  extra({ ...F(7, 5), kind: 'glass', hp: 1, score: 700, name: 'パソコン' }, [[1.2, 0.07, 0.6, 3.3, 3.55, 2.2, WOOD], [0.1, 0.7, 0.5, 3.75, 3.2, 2.2, WOOD_D], [0.7, 0.42, 0.05, 3.3, 3.85, 2.35, DARK]]);
-  extra({ ...F(1, 1), kind: 'wood', hp: 2, score: 300, name: '本棚' }, [[0.4, 1.8, 1.1, -3.2, 3.72, -2.0, WOOD_D]]);
-  extra({ ...F(6, 1), kind: 'wood', hp: 1, score: 250, name: 'タンス' }, [[1.1, 1.1, 0.5, 2.5, 3.37, -2.6, WOOD]]);
-  // ---- 金庫（どこかの2階） ----
-  { const sp = [[3, 5, -1.0, 2.2], [6, 4, 2.4, 1.0], [2, 2, -2.2, -1.2]][Math.floor(Math.random() * 3)];
-    extra({ sup: key(sp[0], 3, sp[1]), kind: 'metal', hp: 6, score: 5000, name: '金庫', onKill: 'safe' }, [[0.75, 0.8, 0.65, sp[2], 3.22, sp[3], lam(0x3a3f47)], [0.5, 0.5, 0.04, sp[2], 3.22, sp[3] - 0.34, GOLD]]); }
   // ---- 外構（等倍） ----
-  SC = 1;
+  SC = 1; SV = 1;
   const Y = { yard: true };
   const fence = (lx, lz, alongX) => extra({ ...Y, kind: 'wall', score: 80, hp: 2 + HM.fenceHP }, [[alongX ? 1 : 0.15, 1.2, alongX ? 0.15 : 1, lx, 0.6, lz, CONC], [alongX ? 1 : 0.2, 0.08, alongX ? 0.2 : 1, lx, 1.24, lz, lam(0x9b978c)]]);
-  for (let x = -LX + 0.5; x < LX; x += 1) { if (!(Math.abs(x) < 1.6 || (x > 6.4 && x < 9.6))) fence(x, -LF, true); fence(x, LB, true); }   // 門と駐車場は開口
+  for (let x = -LX + 0.5; x < LX; x += 1) { if (!(Math.abs(x) < 1.6 || (x > 8.9 && x < 12.1))) fence(x, -LF, true); fence(x, LB, true); }   // 門と駐車場は開口
   for (let z = -LF + 0.5; z < LB; z += 1) { fence(-LX, z, false); fence(LX, z, false); }
   for (const x of [-1.7, 1.7]) extra({ ...Y, kind: 'wall', hp: 3 + HM.fenceHP, score: 150 }, [[0.4, 1.6, 0.4, x, 0.8, -LF, CONC], [0.5, 0.12, 0.5, x, 1.66, -LF, lam(0x9b978c)]]);
   extra({ ...Y, kind: 'car', hp: 3, score: 2500, boom: 3.4, name: '愛車' }, [
-    [1.65, 0.55, 3.8, 8, 0.6, -7.8, pal.car], [1.45, 0.5, 2.0, 8, 1.1, -7.6, DARK],
-    [1.75, 0.5, 0.6, 8, 0.3, -9.0, TIRE], [1.75, 0.5, 0.6, 8, 0.3, -6.6, TIRE]]);
-  for (const lz of [1.2, 1.9]) {
+    [1.65, 0.55, 3.8, 10.5, 0.6, -9.6, pal.car], [1.45, 0.5, 2.0, 10.5, 1.1, -9.4, DARK],
+    [1.75, 0.5, 0.6, 10.5, 0.3, -10.8, TIRE], [1.75, 0.5, 0.6, 10.5, 0.3, -8.4, TIRE]]);
+  for (const lz of [1.6, 2.3]) {
     const p = mk({ ...Y, kind: 'gas', hp: 1, score: 800, boom: 2.9, name: 'プロパン' });
-    add(p, unitCyl, 0.19, 1.05, 0.19, -6.75, 0.53, lz, TANK); add(p, unitCyl, 0.08, 0.14, 0.08, -6.75, 1.12, lz, REDM); fin(p);
+    add(p, unitCyl, 0.19, 1.05, 0.19, -8.5, 0.53, lz, TANK); add(p, unitCyl, 0.08, 0.14, 0.08, -8.5, 1.12, lz, REDM); fin(p);
   }
-  extra({ ...Y, kind: 'metal', hp: 1, score: 250, name: '室外機' }, [[0.36, 0.62, 0.82, 6.75, 0.33, 2.7, WHITE]]);
-  extra({ ...Y, kind: 'metal', hp: 1, score: 200, name: 'ポスト' }, [[0.08, 1.0, 0.08, 2.5, 0.5, -9.5, FRAME], [0.36, 0.26, 0.22, 2.5, 1.1, -9.5, REDM]]);
-  extra({ ...Y, kind: 'metal', hp: 4, score: 600, name: '物置' }, [[2.2, 1.9, 1.4, 8.4, 0.95, 5.6, lam(0x8fa8a0)], [2.4, 0.1, 1.6, 8.4, 1.95, 5.6, lam(0x5d6f6a)]]);
-  extra({ ...Y, kind: 'wood', hp: 2, score: 300, name: '物干し' }, [[0.08, 1.8, 0.08, -5.6, 0.9, 5.2, STEEL], [0.08, 1.8, 0.08, -1.6, 0.9, 5.2, STEEL], [4.1, 0.05, 0.05, -3.6, 1.75, 5.2, STEEL], [0.7, 0.75, 0.04, -4.6, 1.3, 5.2, lam(0x59a5e8)], [0.7, 0.6, 0.04, -3.3, 1.38, 5.2, lam(0xf0d03c)], [0.6, 0.8, 0.04, -2.2, 1.3, 5.2, WHITE]]);
-  for (const [tx, tz] of [[-8.4, -7.2], [-8.6, 4.6], [5.2, -8.4]]) {
+  extra({ ...Y, kind: 'metal', hp: 1, score: 250, name: '室外機' }, [[0.36, 0.62, 0.82, 8.5, 0.33, 3.4, WHITE]]);
+  extra({ ...Y, kind: 'metal', hp: 1, score: 200, name: 'ポスト' }, [[0.08, 1.0, 0.08, 2.6, 0.5, -11.4, FRAME], [0.36, 0.26, 0.22, 2.6, 1.1, -11.4, REDM]]);
+  extra({ ...Y, kind: 'metal', hp: 4, score: 600, name: '物置' }, [[2.2, 1.9, 1.4, 11.2, 0.95, 7.8, lam(0x8fa8a0)], [2.4, 0.1, 1.6, 11.2, 1.95, 7.8, lam(0x5d6f6a)]]);
+  extra({ ...Y, kind: 'wood', hp: 2, score: 300, name: '物干し' }, [[0.08, 1.8, 0.08, -7.2, 0.9, 8.6, STEEL], [0.08, 1.8, 0.08, -3.2, 0.9, 8.6, STEEL], [4.1, 0.05, 0.05, -5.2, 1.75, 8.6, STEEL], [0.7, 0.75, 0.04, -6.2, 1.3, 8.6, lam(0x59a5e8)], [0.7, 0.6, 0.04, -4.9, 1.38, 8.6, lam(0xf0d03c)], [0.6, 0.8, 0.04, -3.8, 1.3, 8.6, WHITE]]);
+  for (const [tx, tz] of [[-11.2, -9.8], [-11.8, 6.6], [6.0, -11.0]]) {
     const p = mk({ ...Y, kind: 'wood', hp: 3, score: 350, name: '庭木' });
     add(p, unitCyl, 0.14, 1.8, 0.14, tx, 0.9, tz, TRUNK); add(p, unitSph, 1.1, 1.0, 1.1, tx, 2.4, tz, LEAF); fin(p);
   }
@@ -638,7 +642,7 @@ function buildHouse(name, oz, face, lvl = 0) {
     if (!p.inv && p.kind !== 'glass') p.hp += HM.allHP;
     p.hp0 = p.hp;
   }
-  h.f1 = 0; for (const p of h.grid.values()) if (p.gi[1] <= 2 && p.gi[2] >= 0) h.f1++;
+  h.f1 = 0;
   houses.push(h);
   return h;
 }
@@ -763,8 +767,9 @@ function addMarker(p, type) {
   g.position.set(p.c.x, top + 0.75, p.c.z); g.userData.type = type;
   scene.add(g); p.marker = g; p.h.markers.push(g);
 }
-function revealCand(p, who) {
+function revealCand(p, who, chain) {
   p.revealed = true; hudDirty = true;
+  if (!chain && ((who === 'player' && MP.flash) || (who === 'cpu' && MC.flash))) for (const o of p.h.cands) if (!o.revealed && p.h.parts.has(o) && o.c.distanceTo(p.c) < 6) revealCand(o, who, true);   // 懐中電灯
   if (p.h.name === 'foe' && who === 'player') {
     addMarker(p, p.real ? 'real' : 'fake');
     popAt(tmpV.set(p.c.x, p.c.y + 1.2, p.c.z), p.real ? p.name + '：弱点だ！' : p.name + '：ハズレ', p.real ? 'big' : '');
@@ -783,13 +788,12 @@ function onCandDestroyed(p, who) {
       slowT = Math.max(slowT, 0.5); freeze = Math.max(freeze, 0.1);
       if (feverT <= 0) fever = Math.min(100, fever + 30);
       if (mode >= 0 && h.brokenReal < 3) { koWin = 3.5; $('tnt').classList.add('hot'); setTimeout(() => { if (koWin > 0) banner('今だ！ 煽れ！！'); }, 900); }
-      if (MC.shield > 0 && h.brokenReal < 3 && mode >= 0) { MC.shield--; setTimeout(() => repairCand(h, p, '火災保険'), 1500); }
+      if (MC.shield > 0 && h.brokenReal < 3 && mode >= 0) { }
     } else {
       totWC++; cpuScore += 2e7; cpuDirty = true;
       banner('弱点をやられた！ ' + p.name + '（' + h.brokenReal + '/3）'); sfx.ouch(); buzz(200);
       kc = killShot(p); kcEl.style.display = 'block';
       if (cpu.active) cpu.taunt = 1.2;
-      if (MP.shield > 0 && h.brokenReal < 3) { MP.shield--; renderMyCards(); setTimeout(() => repairCand(h, p, '火災保険'), 1500); }
     }
     if (h.brokenReal >= 3) roundWin(byP ? 'player' : 'cpu');
   }
@@ -798,7 +802,7 @@ function onCandDestroyed(p, who) {
 function killShot(p) {                                  // キルカメラの位置（屋内なら部屋の中から、屋外なら外から）
   const h = p.h, inside = p.spec && p.spec.sc !== 1;
   const v = new THREE.Vector3(h.ox - p.c.x, 0, h.oz - p.c.z).normalize();
-  const cam = p.c.clone().addScaledVector(v, inside ? 2.4 : -3.6); cam.y = inside ? 2.3 : 2.2;
+  const cam = p.c.clone().addScaledVector(v, inside ? 2.6 : -3.6); cam.y = p.c.y + (inside ? 1.4 : 1.6);
   return { t: 2.8, cam, look: p.c.clone() };
 }
 function repairCand(h, p, why) {
@@ -822,7 +826,7 @@ function candFx(p, who) {                               // 弱点ごとの副作
     popAt(at, 'ガス漏れ…！', 'big');
     setTimeout(() => {
       if (!houses.includes(h)) return;
-      const pt = new THREE.Vector3(-3.2, 1.2, h.oz + h.face * 0.2);
+      const pt = new THREE.Vector3(-4.0, 1.2, h.oz - h.face * 1.2);
       blast(pt, 2.6, 4.2, who, true, false); banner('ガス爆発！！');
     }, 800);
   } else if (p.fx === 'kitchen') {
@@ -834,12 +838,11 @@ function candFx(p, who) {                               // 弱点ごとの副作
     for (const f of folks) if (f.side === h.name) f.flee = 8;
     popAt(at, 'くさい！ 家族が逃げ出した', 'big');
   } else if (p.fx === 'bed') {
-    gainMat(who, 20);
-    if (who === 'player') popAt(at, 'へそくり発見！ 資材+20', 'big');
+    if (who === 'player') { score += 5e7; frameScore += 5e7; framePos.copy(p.c); if (feverT <= 0) fever = Math.min(100, fever + 25); popAt(at, 'へそくり発見！ +¥5000万', 'big'); }
   }
 }
-function inHouse(pos, h) { return Math.abs(pos.x - h.ox) < 6.075 && Math.abs(pos.z - h.oz) < 4.725; }
-function floodMul(pos) { for (const h of houses) if (h.flood > 0 && inHouse(pos, h)) return 0.55; return 1; }
+function inHouse(pos, h) { return Math.abs(pos.x - h.ox) < HW && Math.abs(pos.z - h.oz) < HD; }
+function floodMul(pos) { for (const h of houses) if (h.flood > 0 && inHouse(pos, h) && (pos.y || 0) < 1) return 0.55; return 1; }
 const NB = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1]];
 function supportCheck(h) {
   h.needCheck = false;
@@ -894,11 +897,11 @@ function blast(p, rIn, rOut, who, big, pierce) {
   if (big) freeze = Math.max(freeze, 0.07);
   sfx.boom(big); buzz(big ? 80 : 30);
   // 人への影響
-  for (const f of folks) if (Math.hypot(f.pos.x - p.x, f.pos.z - p.z) < rOut + 0.6 && Math.abs(p.y - 1) < 3.5) hurtFolk(f, p, 9, 2.5, who === 'player');
+  for (const f of folks) if (Math.hypot(f.pos.x - p.x, f.pos.z - p.z) < rOut + 0.6 && Math.abs(p.y - 1 - (f.pos.y || 0)) < 2.6) hurtFolk(f, p, 9, 2.5, who === 'player');
   for (const c of chars) {
     if (!c.active) continue;
     const dx = c.pos.x - p.x, dz = c.pos.z - p.z, d = Math.hypot(dx, dz);
-    if (d > rOut + 0.8 || Math.abs(p.y - 1) > 3.5) continue;
+    if (d > rOut + 0.8 || Math.abs(p.y - 1 - (c.pos.y || 0)) > 2.6) continue;
     const l = d || 1, own = who === 'meteor' ? false : (c === player) === (who === 'player');
     c.kv.set(dx / l * (own ? 4 : 11), 0, dz / l * (own ? 4 : 11));
     if (!own) {
@@ -1023,7 +1026,7 @@ function poseChar(c, dt, now) {                         // 歩き・攻撃・煽
     else { bx = t * 12; y += 0.5 + Math.sin(t * 9) * 0.2; aR = aL = Math.PI; }
   }
   if (c.stun > 0) { c.g.rotation.x = -1.3; y = 0.35; }
-  c.g.position.y = y;
+  c.g.position.y = (c.pos.y || 0) + y;
   r.body.rotation.x = bx;
   r.armR.rotation.set(aR, 0, az); r.armL.rotation.set(aL, 0, -az);
 }
@@ -1044,11 +1047,28 @@ beam.visible = false; scene.add(beam);
 const pillar = new THREE.Mesh(unitCyl, new THREE.MeshBasicMaterial({ color: 0x9ffcff, transparent: true, opacity: 0.5, depthWrite: false }));
 pillar.scale.set(2.1, 70, 2.1); pillar.visible = false; scene.add(pillar);
 
-function collide(pos, R, home) {                         // home の家の玄関とバリケードは通れる
+function groundAt(x, z, y) {                            // 足もとの床の高さ（今の高さ+0.6までの段差は登れる）
+  let g = 0;
+  for (const h of houses) {
+    if (Math.abs(x - h.ox) > HW + 1 || Math.abs(z - h.oz) > HD + 1.5) continue;
+    for (const s of h.surf) if (x >= s[0] && x <= s[1] && z >= s[2] && z <= s[3] && s[4] <= y + 0.6 && s[4] > g) g = s[4];
+  }
+  return g;
+}
+function fallTo(c, dt) {                                  // 床に乗る・落ちる
+  const y = c.pos.y || 0, g = groundAt(c.pos.x, c.pos.z, y);
+  if (g >= y - 0.02) { c.pos.y = g; c.vy = 0; return; }
+  c.vy = (c.vy || 0) + GRAV * dt;
+  c.pos.y = Math.max(g, y + c.vy * dt);
+  if (c.pos.y <= g) c.vy = 0;
+}
+function collide(pos, R, home) {                         // home の家の玄関は通れる
+  const yb = (pos.y || 0) + 0.55, yt = (pos.y || 0) + 1.7;
   for (const h of houses) {
     if (Math.abs(pos.z - h.oz) > LF + 1 || Math.abs(pos.x - h.ox) > LX + 1) continue;
     for (const p of h.parts) for (const a of p.aabbs) {
-      if (home === h.name && (p.kind === 'door' || p.kind === 'barricade')) continue;
+      if (a[5] < yb || a[4] > yt) continue;
+      if (home === h.name && p.kind === 'door') continue;
       const cx = Math.max(a[0], Math.min(pos.x, a[1])), cz = Math.max(a[2], Math.min(pos.z, a[3]));
       let dx = pos.x - cx, dz = pos.z - cz;
       const d2 = dx * dx + dz * dz;
@@ -1062,7 +1082,7 @@ function collide(pos, R, home) {                         // home の家の玄関
       pos.x = cx + dx / d * R; pos.z = cz + dz / d * R;
     }
   }
-  pos.x = Math.max(-30, Math.min(30, pos.x)); pos.z = Math.max(-25, Math.min(25, pos.z));
+  pos.x = Math.max(-22, Math.min(22, pos.x)); pos.z = Math.max(-28.5, Math.min(28.5, pos.z));
 }
 
 // ================= 攻撃 =================
@@ -1131,7 +1151,7 @@ function feverOff() {
 function cpuInFront(range, cone) {
   if (!cpu.active) return false;
   const dx = cpu.pos.x - player.pos.x, dz = cpu.pos.z - player.pos.z, d = Math.hypot(dx, dz) || 1;
-  return d < range && (dx * -Math.sin(player.yaw) + dz * -Math.cos(player.yaw)) / d > cone;
+  return d < range && Math.abs(cpu.pos.y - player.pos.y) < 1.5 && (dx * -Math.sin(player.yaw) + dz * -Math.cos(player.yaw)) / d > cone;
 }
 function smash(pt, rIn, rOut, who) {                    // 爆風なしの範囲打撃
   let wall = false;
@@ -1166,13 +1186,25 @@ function showBeam(a, b) {
   beam.quaternion.setFromUnitVectors(UP, tmpDir.multiplyScalar(1 / len));
   beam.visible = true; beamT = 0.07;
 }
+function assistTarget(range, cone) {                      // 正面の近くにある、壁越しでない壊せる物
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  let best = null, bs = 1e9;
+  for (const h of houses) for (const p of h.parts) {
+    if (p.inv || h.name === 'own') continue;
+    const dx = p.c.x - chest.x, dz = p.c.z - chest.z, d = Math.hypot(dx, dz);
+    if (d > range || d < 0.3 || (dx * fx + dz * fz) / d < cone || Math.abs(p.c.y - chest.y) > 2.2) continue;
+    const sc = d * (p.cand && !(p.revealed && !p.real) ? 0.5 : 1);
+    if (sc < bs && canHit(chest, p)) { bs = sc; best = p; }
+  }
+  return best;
+}
 function attack() {
   if (state !== 'play' || player.cool > 0 || player.stun > 0 || player.dash > 0 || player.taunt > 0 || player.work) return;
   if (solidDirty) refreshSolid();
   camera.getWorldDirection(aimDir);
-  chest.set(player.pos.x, 1.3, player.pos.z);
+  chest.set(player.pos.x, 1.3 + player.pos.y, player.pos.z);
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), hot = feverT > 0, w = player.def.weapon;
-  const hand = new THREE.Vector3(chest.x + Math.cos(player.yaw) * 0.4, 1.6, chest.z - Math.sin(player.yaw) * 0.4);
+  const hand = new THREE.Vector3(chest.x + Math.cos(player.yaw) * 0.4, 1.6 + player.pos.y, chest.z - Math.sin(player.yaw) * 0.4);
   if (w === 'hammer') {
     player.cool = hot ? 0.15 : 0.22; player.swing = 0.15;
     let part = null, pt = null;
@@ -1185,7 +1217,7 @@ function attack() {
     if (cpuInFront(2.8, 0.25)) whackCpu(13, 1.8);
     hitFolksMelee(2.8, 0.2, 3);
     if (!part) {                                       // 近くの物に当てる補助
-      tmpV.set(chest.x + fx * 1.4, 1.2, chest.z + fz * 1.4);
+      tmpV.set(chest.x + fx * 1.4, 1.2 + player.pos.y, chest.z + fz * 1.4);
       let best = 1.8;
       for (const h of houses) for (const p of h.parts) { if (p.inv) continue; const d = p.c.distanceTo(tmpV); if (d < best && canHit(chest, p)) { best = d; part = p; } }
       if (part) pt = part.c.clone();
@@ -1193,15 +1225,22 @@ function attack() {
     if (part) applyHammer(pt, part, 'player'); else sfx.swing();
   } else if (w === 'bomb') {
     player.cool = hot ? 0.5 : 1.0; player.swing = 0.16;
-    for (const a of [-0.13, 0, 0.13]) { const v = aimDir.clone().applyAxisAngle(UP, a).multiplyScalar(22); v.y += 4.5; throwBomb(hand, v, 'player'); bombs[bombs.length - 1].small = !hot; }
+    const as = assistTarget(9, 0.75);                  // 近くの壊せる物へ自動で狙いを補正（スマホ向け）
+    for (const a of [-0.13, 0, 0.13]) {
+      let v;
+      if (as) { const d = tmpDir.subVectors(as.c, hand), dist = Math.hypot(d.x, d.z), tt = Math.max(0.18, dist / 16); v = new THREE.Vector3(d.x / tt, d.y / tt - 0.5 * GRAV * tt, d.z / tt).applyAxisAngle(UP, a * 0.5); }
+      else { v = aimDir.clone().applyAxisAngle(UP, a).multiplyScalar(22); v.y += 4.5; }
+      throwBomb(hand, v, 'player'); bombs[bombs.length - 1].small = !hot;
+    }
   } else if (w === 'ball') {
     player.cool = hot ? 0.28 : 0.42; player.swing = 0.2;
-    smash(new THREE.Vector3(chest.x + fx * 2.1, 1.3 + Math.max(-0.6, Math.min(1.8, aimDir.y * 3)), chest.z + fz * 2.1), hot ? 2.5 : 2.0, hot ? 3.6 : 3.0, 'player');
+    smash(new THREE.Vector3(chest.x + fx * 2.1, 1.3 + player.pos.y + Math.max(-0.6, Math.min(1.8, aimDir.y * 3)), chest.z + fz * 2.1), hot ? 2.5 : 2.0, hot ? 3.6 : 3.0, 'player');
     if (cpuInFront(3.4, 0)) whackCpu(16, 2.2);
     hitFolksMelee(3.6, 0, 3.5);
   } else {
     player.cool = hot ? 0.12 : 0.2; player.swing = 0.1;
-    const a = aimPoint(45);
+    let a = aimPoint(45);
+    { const as = assistTarget(7, 0.8); if (as && (!a.part || a.part.inv || a.pt.distanceTo(hand) > as.c.distanceTo(hand) + 0.5)) a = { pt: as.c.clone(), part: as }; }
     showBeam(hand, a.pt); sfx.zap();
     if (a.part) {
       for (const o of [...a.part.h.parts]) if (o !== a.part && !o.inv && o.c.distanceTo(a.pt) < (hot ? 1.7 : 1.0) && canHit(a.pt, o)) damagePart(o, hot ? 2 : 1, a.pt, 'player');
@@ -1327,6 +1366,8 @@ function revealByCards() {                              // 金属探知機・透
   const n1 = MP.xray ? 3 : MP.scan;
   hudDirty = true;
   for (let i = 0; i < n1; i++) { const a = hidden(foe); if (!a.length) break; const p = a[Math.floor(Math.random() * a.length)]; p.revealed = true; addMarker(p, 'real'); }
+  for (let i = 0; i < 3 * MP.map; i++) { const a = foe.cands.filter((p) => !p.real && !p.revealed); if (!a.length) break; const p = a[Math.floor(Math.random() * a.length)]; p.revealed = true; addMarker(p, 'fake'); }   // 間取り図
+  for (let i = 0; i < 3 * MC.map; i++) { const a = own.cands.filter((p) => !p.real && !p.revealed); if (!a.length) break; a[Math.floor(Math.random() * a.length)].revealed = true; }
   const n2 = MC.xray ? 3 : MC.scan + (mode >= 0 ? DIFFS[mode].scan : 0);   // 鬼は最初から1つ知っている
   for (let i = 0; i < n2; i++) { const a = hidden(own); if (!a.length) break; a[Math.floor(Math.random() * a.length)].revealed = true; }
 }
@@ -1414,20 +1455,20 @@ function makeDog(owner) {
 function spawnDogs() {
   for (const d of dogs) scene.remove(d.g);
   dogs.length = 0;
-  if (MP.dog) dogs.push(Object.assign(makeDog('player'), { owner: 'player', oz: HOZ, face: 1, pos: new THREE.Vector3(-5, 0, HOZ - 8), cool: 0, yaw: 0, walk: 0 }));
-  if (MC.dog && mode >= 0) dogs.push(Object.assign(makeDog('cpu'), { owner: 'cpu', oz: -HOZ, face: -1, pos: new THREE.Vector3(-5, 0, -HOZ + 8), cool: 0, yaw: 0, walk: 0 }));
+  if (MP.dog) dogs.push(Object.assign(makeDog('player'), { owner: 'player', oz: HOZ, face: 1, pos: new THREE.Vector3(-6, 0, HOZ - 9.5), cool: 0, yaw: 0, walk: 0 }));
+  if (MC.dog && mode >= 0) dogs.push(Object.assign(makeDog('cpu'), { owner: 'cpu', oz: -HOZ, face: -1, pos: new THREE.Vector3(-6, 0, -HOZ + 9.5), cool: 0, yaw: 0, walk: 0 }));
   for (const d of dogs) d.g.position.copy(d.pos);
 }
 function updateDogs(dt) {
   for (const d of dogs) {
     d.cool = Math.max(0, d.cool - dt);
     const foe = d.owner === 'player' ? cpu : player;
-    const home = tmpV.set(-5, 0, d.oz - d.face * 8);
+    const home = tmpV.set(-6, 0, d.oz - d.face * 9.5);
     const intruder = state === 'play' && foe.active && foe.stun <= 0 && inLotAt(foe.pos, d.oz, d.face);
     const tgt = intruder && d.cool <= 0 ? foe.pos : home;
     const dx = tgt.x - d.pos.x, dz = tgt.z - d.pos.z, dd = Math.hypot(dx, dz);
     if (dd > 0.9) { const sp = (intruder ? 7 : 4) * dt; d.pos.x += dx / dd * Math.min(sp, dd); d.pos.z += dz / dd * Math.min(sp, dd); d.yaw = Math.atan2(-dx, -dz); d.walk += dt * 18; }
-    else if (intruder && d.cool <= 0) {                // 噛みつき
+    else if (intruder && d.cool <= 0 && (foe.pos.y || 0) < 1) {                // 噛みつき
       d.cool = 3.2;
       foe.stun = foe === player ? 0.5 : 0.6; foe.taunt = 0;
       foe.kv.set(dx / (dd || 1) * 6, 0, dz / (dd || 1) * 6);
@@ -1475,7 +1516,7 @@ function spawnFamily() {
   for (const s of slippers) scene.remove(s.mesh);
   folks.length = slippers.length = 0;
   for (const [side, oz, face] of [['own', HOZ, 1], ['foe', -HOZ, -1]]) for (const role of ['dad', 'mom']) {
-    const home = new THREE.Vector3(role === 'dad' ? -2.6 : 3.2, 0, oz - face * (role === 'dad' ? 6.6 : 7.4));
+    const home = new THREE.Vector3(role === 'dad' ? -3.2 : 3.6, 0, oz - face * (role === 'dad' ? 9.0 : 9.8));
     folks.push(Object.assign(makeFolk(role), { role, side, oz, face, home, pos: home.clone(), yaw: face > 0 ? 0 : Math.PI, stun: 0, cool: 1.5, walk: 0, kv: new THREE.Vector3() }));
   }
   for (const f of folks) f.g.position.copy(f.pos);
@@ -1503,7 +1544,7 @@ function updateFamily(dt) {
     f.cool = Math.max(0, f.cool - dt);
     if (f.kv.lengthSq() > 0.01) { f.pos.addScaledVector(f.kv, dt); f.kv.multiplyScalar(Math.max(0, 1 - 6 * dt)); }
     const enemy = f.side === 'own' ? cpu : player;
-    let tgt = f.flee > 0 ? (f.fleeP || (f.fleeP = new THREE.Vector3(-9, 0, f.oz + f.face * 6.4))) : f.home, spd = f.flee > 0 ? 4 : 2.2, still = false;
+    let tgt = f.flee > 0 ? (f.fleeP || (f.fleeP = new THREE.Vector3(-11.5, 0, f.oz + f.face * 8))) : f.home, spd = f.flee > 0 ? 4 : 2.2, still = false;
     if (f.flee > 0) f.flee -= dt;
     if (f.stun > 0) f.stun -= dt;
     else {
@@ -1511,7 +1552,7 @@ function updateFamily(dt) {
       const ex = enemy.pos.x - f.pos.x, ez = enemy.pos.z - f.pos.z, ed = Math.hypot(ex, ez) || 1;
       if (intr && f.role === 'dad') {                   // お父さん：寄ってきてビンタ
         tgt = enemy.pos; spd = 3.2;
-        if (ed < 1.2 && f.cool <= 0) {
+        if (ed < 1.2 && Math.abs((enemy.pos.y || 0) - (f.pos.y || 0)) < 1 && f.cool <= 0) {
           f.cool = 4.5; f.slap = 0.25;
           enemy.kv.set(ex / ed * 7, 0, ez / ed * 7); enemy.stun = Math.max(enemy.stun, enemy === player ? 0.3 : 0.4); enemy.taunt = 0;
           popAt(tmpV.set(enemy.pos.x, 2.3, enemy.pos.z), '「出ていけーっ」', enemy === player ? 'bad' : '');
@@ -1524,9 +1565,9 @@ function updateFamily(dt) {
         else still = true;
         if (f.cool <= 0 && ed < 11) {
           f.cool = 5; f.slap = 0.25;
-          const from = new THREE.Vector3(f.pos.x, 1.6, f.pos.z), dist = Math.hypot(enemy.pos.x - from.x, enemy.pos.z - from.z), tt = Math.max(0.35, dist / 10);
+          const from = new THREE.Vector3(f.pos.x, 1.6 + (f.pos.y || 0), f.pos.z), dist = Math.hypot(enemy.pos.x - from.x, enemy.pos.z - from.z), tt = Math.max(0.35, dist / 10);
           const m = new THREE.Mesh(unitBox, lam(0x3d8f8a)); m.scale.set(0.12, 0.05, 0.3); m.position.copy(from); scene.add(m);
-          slippers.push({ mesh: m, v: new THREE.Vector3((enemy.pos.x - from.x) / tt, (1.1 - from.y) / tt - 0.5 * GRAV * tt, (enemy.pos.z - from.z) / tt), target: enemy, t: tt + 0.6 });
+          slippers.push({ mesh: m, v: new THREE.Vector3((enemy.pos.x - from.x) / tt, (1.1 + (enemy.pos.y || 0) - from.y) / tt - 0.5 * GRAV * tt, (enemy.pos.z - from.z) / tt), target: enemy, t: tt + 0.6 });
           tone('sine', 700, 1100, 0.1, 0.08);
         }
         f.yaw = Math.atan2(-ex, -ez);
@@ -1538,9 +1579,10 @@ function updateFamily(dt) {
       }
     }
     collide(f.pos, 0.35, f.side);
+    f.pos.y = groundAt(f.pos.x, f.pos.z, f.pos.y || 0);
     // 見た目
     const sw = Math.sin(f.walk) * 0.7;
-    f.g.position.set(f.pos.x, f.stun > 0 ? 0.3 : Math.abs(Math.sin(f.walk)) * 0.05, f.pos.z);
+    f.g.position.set(f.pos.x, (f.pos.y || 0) + (f.stun > 0 ? 0.3 : Math.abs(Math.sin(f.walk)) * 0.05), f.pos.z);
     f.g.rotation.set(f.stun > 0 ? -1.35 : 0, f.yaw, 0);
     f.legs[0].rotation.x = sw; f.legs[1].rotation.x = -sw;
     f.slap = Math.max(0, (f.slap || 0) - dt);
@@ -1550,7 +1592,7 @@ function updateFamily(dt) {
   for (let n = slippers.length - 1; n >= 0; n--) {
     const s = slippers[n];
     s.t -= dt; s.v.y += GRAV * dt; s.mesh.position.addScaledVector(s.v, dt); s.mesh.rotation.x += dt * 14;
-    const c = s.target, hit = c.stun <= 0 && Math.hypot(s.mesh.position.x - c.pos.x, s.mesh.position.z - c.pos.z) < 0.6 && Math.abs(s.mesh.position.y - 1.1) < 0.8;
+    const c = s.target, hit = c.stun <= 0 && Math.hypot(s.mesh.position.x - c.pos.x, s.mesh.position.z - c.pos.z) < 0.6 && Math.abs(s.mesh.position.y - 1.1 - (c.pos.y || 0)) < 0.8;
     if (hit) {
       c.stun = c === player ? 0.3 : 0.35; c.taunt = 0; c.kv.set(s.v.x * 0.3, 0, s.v.z * 0.3);
       popAt(tmpV.set(c.pos.x, 2.3, c.pos.z), 'スリッパ！', c === player ? 'bad' : '');
@@ -1587,10 +1629,10 @@ function updateDozers(dt) {
     d.rum -= dt;
     if (d.rum <= 0) { d.rum = 0.35; noise('lowpass', 220, 0.4, 0.45); spawnDust(tmpV.set(d.x, 0.4, d.z + 1.6), 1.4); }
     const fz = d.z - 2.4;
-    const foe = houses[1], wallZ = foe ? foe.oz - foe.face * 4.725 : -99;
+    const foe = houses[1], wallZ = foe ? foe.oz - foe.face * HD : -99;
     if (foe && fz > wallZ + 0.3) { for (const p of [...foe.parts]) if (!p.inv && Math.abs(p.c.x - d.x) < 2.6 && Math.abs(p.c.z - fz) < 1.3 && p.c.y < 4.6) damagePart(p, 4, tmpV.set(d.x, 1, d.z), 'player'); }
     else if (foe) {                                     // 家の正面に激突：窓・ドア・バリケードを破る
-      for (const p of [...foe.parts]) if (!p.inv && Math.abs(p.c.x - d.x) < 2.4 && Math.abs(p.c.z - wallZ) < 0.9 && p.c.y < 3.4) damagePart(p, 99, tmpV.set(d.x, 1, d.z), 'player');
+      for (const p of [...foe.parts]) if (!p.inv && Math.abs(p.c.x - d.x) < 2.4 && Math.abs(p.c.z - wallZ) < 0.9 && p.c.y < 3.2) damagePart(p, 99, tmpV.set(d.x, 1, d.z), 'player');
       sfx.boom(true); shake = Math.max(shake, 0.6); flashT = 0.3; spawnDust(tmpV.set(d.x, 1.2, wallZ + 1.2), 3); banner('正面突破！！');
       d.z = d.end - 1;
     }
@@ -1625,41 +1667,6 @@ function updateTraps(dt) {
     noise('lowpass', 500, 0.3, 0.6); tone('sine', 400, 90, 0.4, 0.3); if (v === player) { shake = Math.max(shake, 0.3); buzz(120); }
     scene.remove(t.mesh); traps.splice(n, 1);
   }
-}
-function actCtx() {                                    // 今の場所で資材を何に使えるか
-  const own = houses[0];
-  if (!own) return null;
-  if (inLotAt(player.pos, own.oz, own.face)) {
-    let best = null, bd = 2.8;
-    for (const p of own.candDead) if (p.real) { const d = Math.hypot(p.c.x - player.pos.x, p.c.z - player.pos.z); if (d < bd) { bd = d; best = p; } }
-    if (best) return { kind: 'repair', cost: 30, t: 1.2, h: own, p: best, label: '修理 30' };
-    let cell = null; bd = 2.4;
-    for (const g of own.openCells) {
-      if (own.grid.has(key(g[0], g[1], g[2]))) continue;
-      const lx = (g[0] - 4) * HS, lz = (g[2] - 3) * HS, x = lx, z = own.oz + own.face * lz;
-      const d = Math.hypot(x - player.pos.x, z - player.pos.z);
-      if (d < bd) { bd = d; cell = g; }
-    }
-    if (cell) return { kind: 'barricade', cost: 12, t: 0.6, h: own, cell, label: 'バリケ 12' };
-  }
-  return { kind: 'trap', cost: 8, t: 0.3, label: '罠 8' };
-}
-function applyAct(ctx, who) {
-  if (ctx.kind === 'repair') repairCand(ctx.h, ctx.p, '修理完了');
-  else if (ctx.kind === 'barricade') {
-    if (ctx.h.grid.has(key(ctx.cell[0], ctx.cell[1], ctx.cell[2]))) return;
-    ctx.h.openCells = ctx.h.openCells.filter((g) => g !== ctx.cell);
-    const p = ctx.h.makeCell(ctx.cell[0], ctx.cell[1], ctx.cell[2]);
-    spawnDust(p.c, 1.2); tone('square', 300, 600, 0.12, 0.2);
-    if (who === 'player') popAt(tmpV.set(p.c.x, p.c.y + 1, p.c.z), 'バリケード設置', 'big');
-  } else placeTrap(who, who === 'player' ? player.pos : cpu.pos);
-}
-function doAct() {
-  if (state !== 'play' || player.work || player.stun > 0 || player.jump > 0) return;
-  const ctx = actCtx();
-  if (!ctx || matP < ctx.cost) { tone('square', 200, 150, 0.1, 0.1); return; }
-  matP -= ctx.cost; player.work = { t: ctx.t, ctx };
-  if (ctx.kind !== 'trap') popAt(tmpV.set(player.pos.x, 2.4, player.pos.z), ctx.kind === 'repair' ? '修理中…' : '設置中…', '');
 }
 function roundWin(side) {
   if (endT >= 0) return;
@@ -1715,17 +1722,20 @@ function throwBomb(from, vel, who) {
 
 // ================= CPU =================
 // 敷地の通り道（家の中心からの x と、正面方向を負とする z）
-const NAVN = { road: [0, -LF - 2.2], gate: [0, -LF + 0.8], front: [0, -6.6], frontL: [-8.4, -6.5], frontR: [5.4, -6.9], doorIn: [0, -3.7], west: [-3.0, 0.4], mid: [1.35, 0], east: [3.7, 0.4], sideL: [-8.5, -1.5], sideR: [8.4, -1.4], backL: [-8.3, 6.1], back: [-1.0, 6.3] };
-const NAVE = [['road', 'gate'], ['gate', 'front'], ['front', 'doorIn'], ['doorIn', 'west'], ['west', 'mid'], ['mid', 'east'], ['front', 'frontL'], ['frontL', 'sideL'], ['sideL', 'backL'], ['backL', 'back'], ['front', 'frontR'], ['frontR', 'sideR']];
+const NAVN = { road: [0, -LF - 2.2], gate: [0, -LF + 0.8], front: [0, -8.4], frontL: [-11.4, -8.4], frontR: [7.2, -8.6], doorIn: [0, -HD + 1.0], west: [-0.6, 0.3], mid: [HS, 0], east: [4.8, 0.6], stairB: [0.4, 5.0], stairT: [-7.0, 5.0], f2b: [-6.8, 3.0], f2door: [0, 0], f2f: [-1.5, -3.2], sideL: [-11.0, -1.5], sideR: [11.0, -1.5], backL: [-11.0, 7.4], back: [0.5, 7.4] };
+const NAVE = [['road', 'gate'], ['gate', 'front'], ['front', 'doorIn'], ['doorIn', 'west'], ['west', 'mid'], ['mid', 'east'], ['west', 'stairB'], ['stairB', 'stairT'], ['stairT', 'f2b'], ['f2b', 'f2door'], ['f2door', 'f2f'], ['front', 'frontL'], ['frontL', 'sideL'], ['sideL', 'backL'], ['backL', 'back'], ['front', 'frontR'], ['frontR', 'sideR']];
 const NAVADJ = {};
 for (const [a, b] of NAVE) { (NAVADJ[a] = NAVADJ[a] || []).push(b); (NAVADJ[b] = NAVADJ[b] || []).push(a); }
 const navWorld = (h, n) => new THREE.Vector3(NAVN[n][0], 0, h.oz + h.face * NAVN[n][1]);
 function navRegion(h, pos) {
-  const lx = pos.x, lz = (pos.z - h.oz) * h.face;
+  const lx = pos.x - h.ox, lz = (pos.z - h.oz) * h.face, y = pos.y || 0;
   if (!(Math.abs(lx) < LX && lz > -LF && lz < LB)) return 'road';
-  if (Math.abs(lx) < 6.075 && Math.abs(lz) < 4.725) return lx < 1.35 ? 'west' : 'east';
-  if (lz <= -4.725) return lx < -6.4 ? 'frontL' : lx > 4.8 ? 'frontR' : 'front';
-  if (lz >= 4.725) return lx < -5.2 ? 'backL' : 'back';
+  if (Math.abs(lx) < HW && Math.abs(lz) < HD) {
+    if (y > F2 * 0.6) return lz > 0 ? 'f2b' : 'f2f';
+    return lx < HS ? 'west' : 'east';
+  }
+  if (lz <= -HD) return lx < -8 ? 'frontL' : lx > 6.5 ? 'frontR' : 'front';
+  if (lz >= HD) return lx < -6.5 ? 'backL' : 'back';
   return lx < 0 ? 'sideL' : 'sideR';
 }
 function navNodes(h, from, to) {
@@ -1735,7 +1745,7 @@ function navNodes(h, from, to) {
   while (q.length) { const n = q.shift(); if (n === b) break; for (const m of NAVADJ[n] || []) if (!(m in prev)) { prev[m] = n; q.push(m); } }
   if (!(b in prev)) return [];
   const path = []; for (let n = b; n; n = prev[n]) path.unshift(n);
-  return path.slice(1, -1);
+  return path.slice(1);
 }
 function cpuRoute(from, to, th) {
   const pts = [];
@@ -1752,12 +1762,6 @@ function cpuRoute(from, to, th) {
 function doorBlocker(h) { for (const p of h.parts) if (p.gi && p.gi[0] === 4 && p.gi[2] === 0 && p.gi[1] <= 1 && (p.kind === 'door' || p.kind === 'barricade')) return p; return null; }
 function cpuGoal() {
   const D = DIFFS[mode], my = houses[1], th = houses[0];
-  const dead = my.candDead.find((p) => p.real);
-  if (dead && matC >= 30 && Math.random() < D.def) return { type: 'repair', h: my, p: dead, pos: dead.c.clone(), cost: 30 };
-  if (matC >= 8 && traps.filter((t) => t.owner === 'cpu').length < D.traps && Math.random() < 0.25) {
-    const ps = [navWorld(my, 'front'), navWorld(my, 'doorIn'), navWorld(my, 'gate')], q = ps[Math.floor(Math.random() * ps.length)];
-    return { type: 'trap', h: my, pos: q.add(new THREE.Vector3(Math.random() * 1.6 - 0.8, 0, Math.random() * 1.6 - 0.8)), cost: 8 };
-  }
   const alive = th.cands.filter((p) => th.parts.has(p) && !(p.revealed && !p.real));
   if (!alive.length) return null;
   const near = (arr) => arr.reduce((b, p) => (!b || p.c.distanceTo(cpu.pos) < b.c.distanceTo(cpu.pos) ? p : b), null);
@@ -1793,7 +1797,7 @@ function updateCpu(dt) {
     const rx = player.pos.x - c.pos.x, rz = player.pos.z - c.pos.z, rd = Math.hypot(rx, rz) || 1;
     c.yaw = Math.atan2(-rx, -rz);
     if (rd > 1.7) { c.pos.x += rx / rd * (D.speed * MC.move) * 1.2 * dt; c.pos.z += rz / rd * (D.speed * MC.move) * 1.2 * dt; }
-    else if (c.cool <= 0 && player.dash <= 0) {
+    else if (c.cool <= 0 && player.dash <= 0 && Math.abs(player.pos.y - c.pos.y) < 1.2) {
       c.cool = 0.9; c.swing = 0.2;
       player.kv.set(rx / rd * 11, 0, rz / rd * 11); player.stun = 0.7; player.taunt = 0; player.work = null;
       sfx.ouch(); shake = Math.max(shake, 0.4); buzz(60);
@@ -1815,7 +1819,7 @@ function updateCpu(dt) {
     const arr = [...th.parts].filter((p) => p.cell || (p.cand && p.spec && p.spec.sc === 1));
     if (arr.length) {
       const t = arr.reduce((b, p) => (!b || p.c.distanceTo(c.pos) < b.c.distanceTo(c.pos) ? p : b), null);
-      const from = tmpV.set(c.pos.x, 1.6, c.pos.z), dist = Math.hypot(t.c.x - from.x, t.c.z - from.z);
+      const from = tmpV.set(c.pos.x, 1.6 + c.pos.y, c.pos.z), dist = Math.hypot(t.c.x - from.x, t.c.z - from.z);
       if (dist < 16) {
         const tt = Math.max(0.45, Math.min(1.4, dist / 14));
         throwBomb(from, new THREE.Vector3((t.c.x - from.x) / tt, (t.c.y - from.y) / tt - 0.5 * GRAV * tt, (t.c.z - from.z) / tt), 'cpu');
@@ -1833,7 +1837,7 @@ function updateCpu(dt) {
   if (!c.route) { c.route = cpuRoute(c.pos, g.pos, g.h); c.ri = 0; c.stuckT = 0; c.lastPos.copy(c.pos); }
   const nx = c.route[c.ri];
   // 相手の家の玄関がふさがっていたら壊す
-  if (nx && (nx.n === 'doorIn' || (nx.n === 'goal' && navRegion(nx.h, nx.p) !== navRegion(nx.h, c.pos) && (navRegion(nx.h, nx.p) === 'west' || navRegion(nx.h, nx.p) === 'east'))) && nx.h !== houses[1] && !inHouse(c.pos, nx.h)) {
+  if (nx && (nx.n === 'doorIn' || (nx.n === 'goal' && navRegion(nx.h, nx.p) !== navRegion(nx.h, c.pos) && ['west', 'east', 'f2b', 'f2f'].includes(navRegion(nx.h, nx.p)))) && nx.h !== houses[1] && !inHouse(c.pos, nx.h)) {
     const b = doorBlocker(nx.h);
     if (b) { if (cpuMoveTo(c, D, dt, b.c) < 1.9) { cpuMoveTo(c, D, 0, b.c); cpuHit(c, D, b); } return; }
   }
@@ -1842,6 +1846,7 @@ function updateCpu(dt) {
   } else {
     const reach = g.type === 'attack' ? 1.9 : 1.2;
     const d = Math.hypot(g.pos.x - c.pos.x, g.pos.z - c.pos.z);
+    if (Math.abs(g.pos.y - 1 - c.pos.y) > 2) { c.route = null; c.goal = null; return; }   // 階が違う：道を引き直す
     if (d > reach) cpuMoveTo(c, D, dt, g.pos);
     else if (g.type === 'attack') { cpuMoveTo(c, D, 0, g.pos); cpuHit(c, D, g.p); c.stuckT = 0; c.lastPos.copy(c.pos); }
     else { c.work = { t: g.type === 'repair' ? 1.4 : 0.4, g }; return; }
@@ -1867,7 +1872,6 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { attackHeld = true; e.preventDefault(); }
   if (e.code === 'KeyQ' || e.code === 'KeyE') useSkill();
   if (e.code === 'KeyT') taunt();
-  if (e.code === 'KeyF' || e.code === 'KeyR') doAct();
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'Space') attackHeld = false; });
 const stickEl = $('stick'), knob = stickEl.firstElementChild;
@@ -1913,8 +1917,7 @@ const atkBtn = $('atk'), sklBtn = $('skl');
 atkBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); attackHeld = true; attack(); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) atkBtn.addEventListener(ev, () => { attackHeld = false; });
 sklBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); useSkill(); });
-const tntBtn = $('tnt'), actBtn = $('act');
-actBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); doAct(); });
+const tntBtn = $('tnt');
 tntBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); taunt(); });
 $('muteBtn').addEventListener('click', () => { muted = !muted; $('muteBtn').textContent = muted ? '音OFF' : '音ON'; });
 $('menuBtn').addEventListener('click', () => showTitle());
@@ -2046,7 +2049,8 @@ function finish(reason) {
 // ================= 更新 =================
 function moveChar(c, dt) {
   if (c.kv.lengthSq() > 0.01) { c.pos.addScaledVector(c.kv, dt); c.kv.multiplyScalar(Math.max(0, 1 - 6 * dt)); }
-  if (c.dash > 0) { c.pos.x = Math.max(-30, Math.min(30, c.pos.x)); c.pos.z = Math.max(-25, Math.min(25, c.pos.z)); } else collide(c.pos, 0.4, c === player ? 'own' : 'foe');
+  if (c.dash > 0) { c.pos.x = Math.max(-22, Math.min(22, c.pos.x)); c.pos.z = Math.max(-28.5, Math.min(28.5, c.pos.z)); } else collide(c.pos, 0.4, c === player ? 'own' : 'foe');
+  fallTo(c, dt);
   c.swing = Math.max(0, c.swing - dt);
   if (c.taunt > 0) c.taunt -= dt;
   poseChar(c, dt, NOW);
@@ -2120,7 +2124,7 @@ function sim(dt) {
   if (player.stun > 0) player.stun -= dt;
   if (player.work) {                                   // 修理・設置の作業中は動けない
     if (player.stun > 0) player.work = null;
-    else { player.work.t -= dt; if (player.work.t <= 0) { const w = player.work; player.work = null; applyAct(w.ctx, 'player'); } }
+    else { player.work.t -= dt; if (player.work.t <= 0) { player.work = null; } }
   }
   if (player.stun > 0 || player.work) { /* 動けない */ }
   else if (player.dash <= 0 && !(player.taunt > 0)) {
@@ -2140,7 +2144,7 @@ function sim(dt) {
     player.jumpY = Math.sin(Math.max(0, player.jump) / 0.6 * Math.PI) * 3.4;
     if (player.jump <= 0) {
       player.jumpY = 0;
-      const g = new THREE.Vector3(player.pos.x, 0.6, player.pos.z);
+      const g = new THREE.Vector3(player.pos.x, 0.6 + player.pos.y, player.pos.z);
       blast(g, 2.9, 5.2, 'player', true); ring(g); slowT = Math.max(slowT, 0.18);
       if (--player.stamps > 0) player.jump = 0.6;
     }
@@ -2245,7 +2249,7 @@ function frame(now) {
     // カメラ（右肩越し、壁にめり込まない）
     const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
     aimDir.set(-sy * cp, sp, -cy * cp);
-    tmpV.set(player.pos.x + cy * 0.6, 1.75, player.pos.z - sy * 0.6);
+    tmpV.set(player.pos.x + cy * 0.6, 1.75 + (player.pos.y || 0), player.pos.z - sy * 0.6);
     let dist = 4.4;
     if (solidDirty) refreshSolid();
     tmpDir.copy(aimDir).multiplyScalar(-1);
@@ -2271,13 +2275,6 @@ function frame(now) {
     }
     if (beamT > 0) { beamT -= real; if (beamT <= 0) beam.visible = false; }
     for (const h of houses) for (const m of h.markers) { m.rotation.y = now / 400; m.children[0].position.y = Math.sin(now / 250) * 0.12; }
-    actT -= real;
-    if (actT <= 0) {                                    // 資材ボタンの表示
-      actT = 0.15; actCtxNow = actCtx();
-      $('mat').textContent = '資材 ' + matP;
-      actBtn.textContent = player.work ? (player.work.ctx.kind === 'repair' ? '修理中…' : '設置中…') : actCtxNow ? actCtxNow.label : '—';
-      actBtn.className = player.work ? 'work' : !actCtxNow || matP < actCtxNow.cost ? 'off' : '';
-    }
     for (let n = bolts.length - 1; n >= 0; n--) { const b = bolts[n]; b.t -= real; b.mesh.material.opacity = Math.max(0, b.t / 0.35) * (Math.random() < 0.5 ? 1 : 0.4); if (b.t <= 0) { scene.remove(b.mesh); bolts.splice(n, 1); } }
     if (ev && ev.id === 'blackout' && feverT <= 0) { scene.background.set(0x05070d); scene.fog.color.set(0x05070d); }
     fovKick = Math.max(0, fovKick - real * 30);
@@ -2345,7 +2342,7 @@ function frame(now) {
       if (drawT > 5.5) beginRound();
       if (camera.view) camera.clearViewOffset();
       const a = now / 5000;
-      camera.position.set(Math.sin(a) * 33, 19, Math.cos(a) * 33);
+      camera.position.set(Math.sin(a) * 40, 24, Math.cos(a) * 40);
       camera.lookAt(0, 2, 0);
       updateDogs(0); updateFamily(0);
       if (flareT > 0) { flareT -= real; if (flareT <= 0) document.body.classList.remove('flare'); }
@@ -2383,7 +2380,7 @@ cpu.g.visible = false; player.g.visible = true; player.pos.set(0, 0, 2); player.
 window.__taunt = taunt;
 let last = performance.now();
 requestAnimationFrame(frame);
-window.__game = { get dbg() { return { matP, matC, totWP, totWC, cpuGoal: cpu.goal && (cpu.goal.type + ':' + (cpu.goal.p ? cpu.goal.p.name : '')), endT,  folks: folks.length, dozers: dozers.length, slippers: slippers.length, tauntCam, round, ev: ev && ev.id, MP, MC, koWin, feverT, readyT, tauntCD, cpuScore, koCount, lostCount, freeze, slowT, endT, feverT, fever, cool: player.cool, stun: player.stun, jump: player.jump, dash: player.dash, skillCD, timeLeft }; }, houses, player, cpu, attack, blast, useSkill, doAct, actCtx, sel(i) { selChar = i; }, beginRound, taunt: () => taunt(), get dogs() { return dogs; }, get folks() { return folks; }, fallers, debris, startGame, get state() { return state; }, get score() { return score; }, get combo() { return maxCombo; }, pct, bombs };
+window.__game = { get dbg() { return { matP, matC, totWP, totWC, cpuGoal: cpu.goal && (cpu.goal.type + ':' + (cpu.goal.p ? cpu.goal.p.name : '')), endT,  folks: folks.length, dozers: dozers.length, slippers: slippers.length, tauntCam, round, ev: ev && ev.id, MP, MC, koWin, feverT, readyT, tauntCD, cpuScore, koCount, lostCount, freeze, slowT, endT, feverT, fever, cool: player.cool, stun: player.stun, jump: player.jump, dash: player.dash, skillCD, timeLeft }; }, houses, player, cpu, attack, blast, useSkill, sel(i) { selChar = i; }, beginRound, taunt: () => taunt(), get dogs() { return dogs; }, get folks() { return folks; }, fallers, debris, startGame, get state() { return state; }, get score() { return score; }, get combo() { return maxCombo; }, pct, bombs };
 </script>
 </body>
 </html>
