@@ -236,6 +236,7 @@ body.calm #rays,body.calm #pulse,body.calm .led{display:none!important}
   <div id="chars"></div>
   <div id="cinfo"></div>
   <div class="btns" style="margin-top:8px"><button class="sub" id="fxBtn" style="font-size:12px;padding:9px 0">光の演出：ビカビカ（強い点滅あり）</button></div>
+  <div class="btns" style="margin-top:8px"><button class="sub" id="camBtn" style="font-size:12px;padding:9px 0">視点：移動方向に自動で合わせる</button></div>
   <div class="lbl">CPUと対戦</div>
   <div class="btns"><button data-d="0">ゆるい</button><button data-d="1">ふつう</button><button data-d="2">鬼</button></div>
   <div class="btns" style="margin-top:8px"><button class="sub" data-d="-1">フリー破壊（CPUなし）</button></div>
@@ -1877,6 +1878,7 @@ window.addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === '
 const stickEl = $('stick'), knob = stickEl.firstElementChild;
 let stickId = null, stickO = null;
 const looks = new Map();
+let autoCam = true, lookT = 0;
 canvas.addEventListener('pointerdown', (e) => {
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   const touch = e.pointerType !== 'mouse';
@@ -1900,6 +1902,7 @@ canvas.addEventListener('pointermove', (e) => {
   const l = looks.get(e.pointerId);
   if (!l) return;
   const k = l.mouse ? 0.0042 : 0.0058;
+  if (Math.abs(e.clientX - l.x) + Math.abs(e.clientY - l.y) > 0) lookT = 0.9;
   player.yaw -= (e.clientX - l.x) * k;
   player.pitch = Math.max(-1.1, Math.min(0.9, player.pitch - (e.clientY - l.y) * k));
   l.x = e.clientX; l.y = e.clientY;
@@ -1932,6 +1935,15 @@ function renderChars() {
   for (const b of charsEl.querySelectorAll('button')) b.addEventListener('click', () => { selChar = +b.dataset.c; initAudio(); sfx.ping(selChar * 4); setChar(player, CHARS[selChar]); player.taunt = 1.3; renderChars(); });
 }
 renderChars();
+const camBtn = $('camBtn');
+function setAutoCam(v) {
+  autoCam = v; camBtn.textContent = v ? '視点：移動方向に自動で合わせる' : '視点：手動（ドラッグで回す）';
+  $('help').innerHTML = v ? '<span class="pc">WASD 移動（視点は自動） ／ ドラッグ 視点の微調整 ／ Space・クリック 攻撃 ／ Q スキル ／ T 煽り</span><span class="sp">左下ドラッグで移動（視点は自動） ／ 右側ドラッグで微調整</span>'
+    : '<span class="pc">WASD 移動 ／ ドラッグ 視点 ／ Space・クリック 攻撃 ／ Q スキル ／ T 煽り</span><span class="sp">左下ドラッグで移動 ／ 右側ドラッグで視点</span>';
+  try { localStorage.setItem('nkb_autocam', v ? '1' : '0'); } catch (e) {}
+}
+camBtn.addEventListener('click', () => setAutoCam(!autoCam));
+try { setAutoCam(localStorage.getItem('nkb_autocam') !== '0'); } catch (e) { setAutoCam(true); }
 const fxBtn = $('fxBtn');
 function setCalm(v) { calm = v; document.body.classList.toggle('calm', v); fxBtn.textContent = v ? '光の演出：ひかえめ' : '光の演出：ビカビカ（強い点滅あり）'; try { localStorage.setItem('nkb_calm', v ? '1' : '0'); } catch (e) {} }
 fxBtn.addEventListener('click', () => setCalm(!calm));
@@ -2116,6 +2128,7 @@ function fx(dt) {
 function sim(dt) {
   // プレイヤー
   const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+  lookT = Math.max(0, lookT - dt);
   skillCD = Math.max(0, skillCD - dt * MP.cd); tauntCD = Math.max(0, tauntCD - dt);
   if (koWin > 0) { koWin -= dt; if (koWin <= 0) $('tnt').classList.remove('hot'); }
   if (cpuFrenzy > 0) cpuFrenzy -= dt;
@@ -2138,6 +2151,16 @@ function sim(dt) {
     const sp = player.def.speed * MP.move * (feverT > 0 ? 1.2 : 1) * floodMul(player.pos);
     player.pos.x += (-sy * mz + cy * mx) * sp * dt;
     player.pos.z += (-cy * mz - sy * mx) * sp * dt;
+    // 視点を移動方向へ自動で向ける（手で視点を動かした直後は待つ）
+    if (autoCam && ml > 0.15 && lookT <= 0) {
+      const wx = -sy * mz + cy * mx, wz = -cy * mz - sy * mx;
+      if (mz > -0.35) {
+        let d = Math.atan2(-wx, -wz) - player.yaw;
+        while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+        player.yaw += Math.max(-1.7, Math.min(1.7, d * 2.4)) * dt * Math.min(1, ml);
+      }
+      player.pitch += (-0.12 - player.pitch) * Math.min(1, dt * 2);
+    }
   }
   if (player.jump > 0) {                               // メガトンスタンプ
     player.jump -= dt;
