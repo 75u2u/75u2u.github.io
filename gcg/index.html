@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GCG デッキシミュレータ</title>
+<meta name="claude:search" content="ガンダムカードゲームの非公式シミュレーター。カードを検索して50枚のデッキを組み、大会優勝デッキを使うAIと自分で対戦したり、AI同士を自動で対戦させて勝率を調べたりできる。盤面と手札のタイル、行動ボタン、勝率表で構成。TCGの対戦シミュ、デッキビルダー。">
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--ink:#1b1f24;--sub:#5d6673;--line:#dfe3e8;--acc:#0b5cad;--accink:#fff;--good:#177245;--bad:#b3261e;--warn:#8a5a00;--chip:#eef1f5}
+@media (prefers-color-scheme:dark){:root{--bg:#14171b;--panel:#1d2127;--ink:#e8ebef;--sub:#9aa4b1;--line:#2e343c;--acc:#6aa9f0;--accink:#0c1116;--good:#5fc790;--bad:#ff8a80;--warn:#e2b458;--chip:#272c34}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:12px;padding:8px 14px;max-width:1100px;margin:auto}
+h1{font-size:16px;margin:0;white-space:nowrap}
+#status{font-size:12px;color:var(--sub);margin-left:auto;text-align:right}
+nav{display:flex;max-width:1100px;margin:auto;overflow-x:auto}
+nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:9px 10px;color:var(--sub);font:inherit;white-space:nowrap;cursor:pointer}
+nav button.on{color:var(--acc);border-color:var(--acc);font-weight:600}
+main{max-width:1100px;margin:auto;padding:12px 14px 60px}
+section{display:none}section.on{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=search],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+input[type=search]{flex:1;min-width:160px}
+button.b{background:var(--acc);color:var(--accink);border:0;border-radius:7px;padding:8px 14px;cursor:pointer;font-weight:600}
+button.g{background:var(--chip);border:1px solid var(--line);border-radius:7px;padding:7px 11px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.muted{color:var(--sub);font-size:13px}
+.err{color:var(--bad)}.ok{color:var(--good)}.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+#restab{min-width:600px}#restab td:first-child{min-width:170px}
+th{font-size:12px;color:var(--sub);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;padding:8px 2px;border-bottom:1px solid var(--line);align-items:start}
+.card .id{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.card .nm{font-weight:600;cursor:pointer}
+.card .tx{grid-column:1/4;font-size:12.5px;color:var(--sub);white-space:pre-wrap}
+.chip{display:inline-block;background:var(--chip);border-radius:20px;padding:0 8px;font-size:12px;margin-right:4px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
+.c-blue{background:#2f7de1}.c-green{background:#2f9e57}.c-red{background:#d6453d}.c-white{background:#f2f2f2}.c-purple{background:#8a55c8}.c-none{background:#999}
+.pm{display:flex;gap:4px;align-items:center}
+.pm button{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-weight:700}
+.pm b{min-width:16px;text-align:center}
+.meter{height:8px;background:var(--chip);border-radius:5px;overflow:hidden;min-width:70px}
+.meter i{display:block;height:100%;background:var(--acc)}
+pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;margin:0}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:min(92vw,420px);padding:14px}
+dialog img{max-width:100%;border-radius:8px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:860px){.grid2{grid-template-columns:1.25fr 1fr}}
+.curve{display:flex;align-items:flex-end;gap:4px;height:64px}
+.curve div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.curve span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--sub)}
+.curve em{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:11px;font-style:normal}
+#board{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#board>*,main section,.grid2>*{min-width:0}
+.info{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px}
+.info b{font-size:15px}
+.zone{display:flex;gap:6px;overflow-x:auto;padding:4px 2px;min-height:118px;align-items:flex-start}
+.tile{flex:0 0 84px;width:84px;border:2px solid var(--line);border-radius:8px;background:var(--bg);padding:3px;font-size:11px;line-height:1.25;cursor:pointer;position:relative;text-align:left;color:inherit}
+.tile img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:5px;display:block;background:var(--chip)}
+.tile .t1{font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tile .st{position:absolute;right:5px;top:5px;background:rgba(0,0,0,.72);color:#fff;border-radius:5px;padding:0 5px;font-weight:700;font-size:12px}
+.tile .co{position:absolute;left:5px;top:5px;background:var(--acc);color:var(--accink);border-radius:50%;width:20px;height:20px;text-align:center;font-weight:700;line-height:20px}
+
+.tile.can{border-color:var(--acc)}
+.tile.sel{border-color:var(--good);box-shadow:0 0 0 2px var(--good)}
+.tile.dim{opacity:.55}
+.tile.unit{flex-basis:92px;width:92px}
+#prompt{border:2px solid var(--acc);border-radius:10px;padding:10px;background:var(--panel)}
+#prompt .row button{flex:1 1 auto}
+#plog{max-height:220px;overflow-y:auto}
+.vs{border-top:1px dashed var(--line)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:9px;z-index:20;max-width:90vw;font-size:14px;display:none}
+.tile .st,.tile .co{position:absolute}
+.tile:not(:has(img)){min-height:74px;padding-top:28px}
+.tile{border-top-width:7px}
+.k-blue{border-top-color:#2f7de1}.k-green{border-top-color:#2f9e57}.k-red{border-top-color:#d6453d}.k-white{border-top-color:#c9ccd1}.k-purple{border-top-color:#8a55c8}
+.tile.can{border-left-color:var(--acc);border-right-color:var(--acc);border-bottom-color:var(--acc)}
+.tile.sel{border-left-color:var(--good);border-right-color:var(--good);border-bottom-color:var(--good)}
+.face{position:relative;border-radius:5px;overflow:hidden;background:var(--chip);min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding-top:24px}
+.face .ty{font-size:11px;color:var(--sub)}
+.face .big{font-size:19px;font-weight:800;letter-spacing:.5px}
+.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+body.imgs .face{aspect-ratio:5/7;min-height:0}
+body.imgs .face img{display:block}
+.tile.rest .face{transform:rotate(7deg);filter:grayscale(.6) brightness(.85)}
+.tile:not(:has(img)){min-height:0;padding-top:3px}
+.kwb{display:inline-block;background:var(--acc);color:var(--accink);border-radius:4px;padding:0 4px;font-size:10px;margin:1px 2px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:none;padding:5px 10px;cursor:pointer}.seg button.on{background:var(--acc);color:var(--accink)}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.guide{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.guide h2{font-size:16px;margin:0 0 2px}
+.guide p{margin:0;color:var(--sub);font-size:13.5px}
+.guide ol{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px;counter-reset:g}
+.guide li{counter-increment:g;background:var(--chip);border-radius:8px;padding:4px 9px 4px 6px;font-size:13px}
+.guide li::before{content:counter(g);display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:var(--acc);color:var(--accink);font-size:11px;font-weight:700;margin-right:6px}
+#act{display:none;background:var(--acc);color:var(--accink);font-size:13px;padding:5px 14px;text-align:center}
+.steps{display:grid;gap:6px;margin-top:10px}
+.step{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:9px}
+.step .no{flex:0 0 26px;height:26px;border-radius:50%;background:var(--chip);text-align:center;line-height:26px;font-weight:700}
+.step.run{border-color:var(--acc)}.step.run .no{background:var(--acc);color:var(--accink)}
+.step.done .no{background:var(--good);color:#fff}
+.step .d{font-size:13px;color:var(--sub)}
+.result{border:2px solid var(--good);border-radius:10px;padding:12px;margin-top:10px}
+.result .big{font-size:22px;font-weight:800}
+details.adv{margin-bottom:12px}details.adv>summary{cursor:pointer;padding:8px 2px;color:var(--sub)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.flow button{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left}
+.flow b{display:block}.flow span{font-size:12px;color:var(--sub)}
+.lead{margin:2px 2px 10px;color:var(--sub);font-size:14px}
+details.panel>summary{cursor:pointer}
+#help{margin-left:8px;width:32px;height:32px;padding:0;border-radius:50%;font-weight:700}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#tm{position:fixed;z-index:15;left:12px;right:12px;bottom:12px;max-width:560px;margin-left:auto;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:10px 12px}
+#tm .hd{display:flex;align-items:center;gap:8px}
+#tm .hd b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tm .pct{font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc)}
+#tm .bar{height:10px;background:var(--chip);border-radius:6px;overflow:hidden;margin:8px 0 6px;position:relative}
+#tm .bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+#tm .bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:sh 1.4s linear infinite;transform:translateX(-100%)}
+@keyframes sh{to{transform:translateX(100%)}}
+#tmStep{font-size:13px;min-height:18px}
+#tm .st{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--sub);margin-top:4px}
+#tm .st b{color:var(--ink);font-variant-numeric:tabular-nums}
+#tmEng{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lamp{font-size:11.5px;border:1px solid var(--line);border-radius:20px;padding:1px 8px 1px 6px;color:var(--sub)}
+.lamp::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-right:5px;vertical-align:0}
+.lamp.on{color:var(--ink)}.lamp.on::before{background:var(--good);animation:pl 1s ease-in-out infinite}
+@keyframes pl{50%{opacity:.25}}
+#tmDots{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;min-height:8px}
+#tmDots i{width:8px;height:8px;border-radius:2px;background:var(--bad);animation:pop .3s}
+#tmDots i.w{background:var(--good)}
+@keyframes pop{from{transform:scale(0)}}
+#tm.min .bar,#tm.min .st,#tm.min #tmEng,#tm.min #tmDots,#tm.min #tmStep{display:none}
+body.tmon main{padding-bottom:230px}
+#ver{position:fixed;left:8px;bottom:6px;z-index:5;font-size:11px;line-height:1.35;color:var(--sub);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 8px;cursor:pointer;opacity:.92}
+body.tmon #ver{display:none}
+.vshort{display:none}
+main{padding-bottom:60px}
+button{min-height:36px}
+@media (max-width:640px){
+  input,select,textarea{font-size:16px}
+  main{padding:8px 8px 70px}
+  .panel{padding:10px;border-radius:9px}
+  .bar{padding:6px 10px}
+  h1{font-size:15px}
+  #status{font-size:11px}
+  nav button{flex:0 0 auto;padding:10px 14px}
+  .row>label{display:flex;align-items:center;gap:6px;flex:1 1 100%}
+  .row>label select{flex:1;min-width:0}
+  .row>button.b{flex:1 1 auto;min-height:44px}
+  #prompt .row button{min-height:46px}
+  table{font-size:13px}
+  #tm{left:6px;right:6px;bottom:6px;padding:8px 10px}
+  .grid2{gap:8px}
+  .tile.unit{flex-basis:86px;width:86px}
+  #ver{left:auto;right:6px;bottom:6px;padding:1px 7px;font-size:10.5px}
+  .vfull{display:none}.vshort{display:inline}
+}
+label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><h1>GCG デッキシミュレータ</h1><div id="status">読み込み中…</div><button class="g" id="help" aria-label="このサイトについて">？</button></div>
+  
+  <nav id="nav">
+    <button data-t="play" class="on">対戦</button>
+    <button data-t="deck">デッキ <span id="navn"></span></button>
+    <button data-t="eval">評価</button>
+    <button data-t="build">最強デッキ</button>
+    <button data-t="learn">AI学習</button>
+  </nav>
+</header>
+<main>
+
+<section id="play" class="on">
+  <p class="lead">今のデッキで、大会優勝デッキを使うAIと対戦します。青枠のカードを押すと行動を選べます。</p>
+  <div class="panel" id="psetup">
+    <div class="row">
+      <label>相手 <select id="popp" style="max-width:70vw"></select></label>
+      <label>強さ <select id="plvl"><option value="s">標準</option><option value="L">学習版</option><option value="f">弱い</option></select></label>
+      <label>順番 <select id="pfirst"><option value="r">ランダム</option><option value="0">先攻</option><option value="1">後攻</option></select></label>
+      <button class="b" id="pstart">対戦を始める</button>
+    </div>
+    <div class="muted" id="pdeckinfo" style="margin-top:6px"></div>
+  </div>
+  <div id="board" style="display:none">
+    <div class="panel">
+      <div class="info" id="oinfo"></div>
+      <div class="zone" id="ounits"></div>
+      <div class="vs"></div>
+      <div class="zone" id="munits"></div>
+      <div class="info" id="minfo"></div>
+    </div>
+    <div id="prompt"></div>
+    <div class="panel"><div class="muted">手札</div><div class="zone" id="mhand"></div></div>
+    <details class="panel"><summary class="muted">経過</summary><pre id="plog" style="margin-top:6px"></pre></details>
+  </div>
+  <details class="panel"><summary><b>戦績</b> <span class="muted">デッキと相手のタイプごと</span></summary>
+    <div id="precord" style="margin-top:6px"></div><div class="row" style="margin-top:6px"><button class="g" id="precclear">消す</button></div></details>
+</section>
+
+<section id="deck">
+  <p class="lead">ここで用意したデッキが、対戦・評価・最強デッキで使われます。大会ルールは自動でチェックします。</p>
+  <div class="grid2">
+    <div>
+      <div class="panel">
+        <div class="row">
+          <input type="text" id="dname" placeholder="デッキ名" style="flex:1;min-width:140px">
+          <button class="b" id="dsave">保存</button>
+          <button class="g" id="dclear">空にする</button>
+        </div>
+        <div id="dsum" style="margin-top:8px"></div>
+        <div id="derr" style="margin-top:4px"></div>
+        <div class="row" style="margin-top:8px">
+          <select id="dload" style="flex:1;min-width:180px"></select>
+          <button class="g" id="dloadb">読み込む</button>
+          <button class="g" id="ddel">削除</button>
+        </div>
+        <div class="row" style="margin-top:8px"><label>このデッキを動かすAI <select id="myai"><option value="aggro2">アグロ（速攻）</option><option value="default">バランス</option><option value="trade">盤面重視</option><option value="g_def_kd">コントロール（守り）</option><option value="mf">MF（必殺技）</option></select></label></div>
+      </div>
+      <div class="panel"><div id="dlist"></div>
+        <div class="curve" id="curve" style="margin:26px 0 22px"></div><div class="muted" id="dtypes"></div></div>
+      <details class="panel"><summary><b>カード別の勝率</b> <span class="muted">プレイした試合としなかった試合の差</span></summary>
+        <div class="row" style="margin-top:6px"><label>記録 <select id="csmode"><option value="auto">評価（AI同士）</option><option value="play">対戦（自分で操作）</option></select></label><button class="g" id="csclear">消す</button></div>
+        <div id="cs" style="margin-top:6px"></div></details>
+      <details class="panel"><summary><b>テキストで入出力</b></summary>
+        <div class="muted" style="margin-top:6px">「4 GD01-008」「GD01-008 x4」のどちらの書き方でも読めます。</div>
+        <textarea id="dtext" rows="7" style="width:100%;margin-top:6px"></textarea>
+        <div class="row" style="margin-top:6px"><button class="g" id="dimport">この内容を読み込む</button><button class="g" id="dexport">今のデッキを書き出す</button></div></details>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="row">
+          <input type="search" id="q" placeholder="カードを検索（番号・名前・効果）">
+          <select id="fcol"><option value="">色</option><option value="blue">青</option><option value="green">緑</option><option value="red">赤</option><option value="white">白</option><option value="purple">紫</option></select>
+          <select id="ftype"><option value="">種類</option><option value="unit">ユニット</option><option value="pilot">パイロット</option><option value="command">コマンド</option><option value="base">ベース</option></select>
+          <select id="fcost"><option value="">コスト</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option value="5+">5以上</option></select>
+          <select id="fset"><option value="">弾</option></select>
+          <label class="muted"><input type="checkbox" id="fdeck" checked> デッキの色だけ</label>
+        </div>
+        <div class="muted" id="cardcount" style="margin-top:6px"></div>
+        <div id="cardlist" style="margin-top:4px"></div>
+        <div class="row"><button class="g" id="more">もっと表示</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="eval">
+  <p class="lead">今のデッキをAIに持たせ、大会優勝デッキと自動で対戦させて勝率を測ります。</p>
+  <div class="panel">
+    <div class="row">
+      <label>強さ <select id="lvl"><option value="f">速い</option><option value="s">標準（遅い）</option><option value="L">学習版（遅い）</option></select></label>
+      <label>相手ごと <select id="ngames"><option>10</option><option selected>20</option><option>40</option><option>100</option></select> 試合</label>
+      <button class="b" id="run">評価を始める</button>
+      <button class="g" id="stop" disabled>止める</button>
+    </div>
+    <div class="muted" id="evalmsg" style="margin-top:6px"></div>
+    <div class="meter" style="margin-top:6px"><i id="prog" style="width:0"></i></div>
+    <details style="margin-top:8px"><summary class="muted">相手を絞る <span id="metainfo"></span></summary>
+      <div class="row" style="margin-top:6px"><button class="g" id="selall">全選択</button><button class="g" id="selnone">全解除</button></div>
+      <div id="opps" style="margin-top:6px"></div></details>
+  </div>
+  <div class="panel" id="respanel" style="display:none">
+    <div id="ressum" style="margin-bottom:8px"></div>
+    <div style="overflow-x:auto"><table id="restab"></table></div>
+    <div class="muted" style="margin-top:6px">±は95%信頼区間の目安。「全体」は環境での多さで加重した平均です。「棋譜」でその相手との1試合を表示します。</div>
+  </div>
+  <div class="panel" id="logpanel" style="display:none"><div class="muted" id="logmsg"></div><pre id="logtxt" style="margin-top:6px"></pre></div>
+</section>
+
+<section id="build">
+  <p class="lead">デッキを優勝デッキ全部と戦わせて順位をつけ、上位のデッキのカードを入れ替えて勝率を上げます。ボタン1つで最後まで進みます。</p>
+  <div class="panel">
+    <div class="row">
+      <label>出発点 <select id="astart"><option value="samples">サンプル全部</option><option value="cur">今のデッキだけ</option><option value="all">サンプル＋保存したデッキ＋今のデッキ</option></select></label>
+      <label>丁寧さ <select id="alevel"><option value="q">おためし（短い）</option><option value="s" selected>標準</option><option value="d">じっくり（長い）</option></select></label>
+      <button class="b" id="arun">自動で最強デッキを作る</button><button class="g" id="astop" disabled>止める</button>
+    </div>
+    <div class="muted" id="ainfo" style="margin-top:6px"></div>
+    <div class="steps">
+      <div class="step" id="as1"><div class="no">1</div><div><b>対戦して順位づけ</b><div class="d" id="as1d">出発点のデッキを、優勝デッキ全部と戦わせます。</div></div></div>
+      <div class="step" id="as2"><div class="no">2</div><div><b>カードを入れ替えて調整</b><div class="d" id="as2d">勝率が上がり、別の乱数でも上回った入れ替えだけ残します。</div></div></div>
+      <div class="step" id="as3"><div class="no">3</div><div><b>試合数を増やして比べ直す</b><div class="d" id="as3d">偶然の当たりを除くための再試合です。</div></div></div>
+      <div class="step" id="as4"><div class="no">4</div><div><b>一番勝率の高いデッキを選ぶ</b><div class="d" id="as4d">調整しても上回らなければ、元のデッキを選びます。</div></div></div>
+    </div>
+    <div class="meter" style="margin-top:8px"><i id="aprog" style="width:0"></i></div>
+    <div id="aresult"></div>
+    <div style="overflow-x:auto;margin-top:8px"><table id="atab"></table></div>
+    <details style="margin-top:8px"><summary class="muted">調整の経過を見る</summary><pre id="alog" style="max-height:260px;overflow-y:auto;margin-top:6px"></pre></details>
+  </div>
+</section>
+
+<section id="learn">
+  <p class="lead">AI同士を対戦させた棋譜から「この局面で勝てる確率」を学び、今のAIに勝ち越した性格だけを「学習版」として採用します。</p>
+  <div class="panel">
+    <div class="row">
+      <label>自己対戦 <select id="lgames"><option>400</option><option selected>800</option><option>1600</option><option>3200</option></select> 試合</label>
+      <label>検証 <select id="lver"><option>80</option><option selected>120</option><option>200</option></select> 試合／性格</label>
+      <button class="b" id="lrun">学習を1世代まわす</button><button class="g" id="lstop" disabled>止める</button>
+    </div>
+    <div class="muted" id="lmsg" style="margin-top:6px"></div>
+    <div class="meter" style="margin-top:6px"><i id="lprog" style="width:0"></i></div>
+    <div id="lcur" style="margin-top:10px"></div>
+  </div>
+  <details class="panel"><summary><b>学習の記録</b> <span class="muted">採用の基準は検証の勝率55%以上</span></summary>
+    <div style="overflow-x:auto;margin-top:6px"><table id="lhist"></table></div>
+    <div class="row" style="margin-top:6px"><button class="g" id="lreset">学習を消す</button></div></details>
+</section>
+</main>
+<div id="infobox" hidden></div>
+<div id="toast" role="status"></div>
+<div id="tm" hidden role="status" aria-live="polite">
+  <div class="hd"><span class="spin"></span><b id="tmTitle"></b><span class="pct" id="tmPct">0%</span><button class="g" id="tmMin" aria-label="小さくする">▾</button><button class="g" id="tmStop">止める</button></div>
+  <div class="bar"><i id="tmBar" style="width:0"></i></div>
+  <div id="tmStep"></div>
+  <div class="st"><span>経過 <b id="tmTime">0秒</b></span><span>残り <b id="tmEta">-</b></span><span>対戦 <b id="tmN">0</b> 試合</span><span id="tmWw">勝率 <b id="tmW">-</b></span><span>速さ <b id="tmRate">-</b> 試合/秒</span></div>
+  <div id="tmEng"></div>
+  <div id="tmDots" title="直近の試合結果（緑=勝ち、赤=負け）"></div>
+</div>
+<div id="ver" role="button" tabindex="0"></div>
+<dialog id="dlg"><div id="dlgbody"></div><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="g" onclick="dlg.close()">閉じる</button></div></dialog>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const COL = { blue: "青", green: "緑", red: "赤", white: "白", purple: "紫", none: "無" };
+const TYP = { unit: "ユニット", pilot: "パイロット", command: "コマンド", base: "ベース" };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境では無視 */ } },
+};
+
+const APP_VERSION = "1.6.0";
+const REPO_RAW = "https://raw.githubusercontent.com/75u2u/75u2u.github.io/master/gcg/";   // 毎日の自動更新が書き込む場所
+const UPSTREAM_CARDS = "https://raw.githubusercontent.com/yzRobo/gcg-api/main/data/cards.json";
+// 実行中の処理を見える化するパネル
+const TM = (() => {
+  let t0 = 0, frac = 0, n = 0, w = 0, timer = 0, stopFn = null, active = false;
+  const fmt = (s) => s >= 90 ? `${Math.floor(s / 60)}分${Math.round(s % 60)}秒` : `${Math.round(s)}秒`;
+  function tick() {
+    if (!active) return;
+    const el = (performance.now() - t0) / 1000;
+    $("#tmTime").textContent = fmt(el);
+    $("#tmEta").textContent = frac > 0.03 && frac < 1 ? "約" + fmt(el / frac * (1 - frac)) : "-";
+    $("#tmRate").textContent = el > 1 && n ? (n / el).toFixed(1) : "-";
+    renderEng();
+  }
+  return {
+    get active() { return active; },
+    start(title, stop, opt = {}) {
+      active = true; t0 = performance.now(); frac = 0; n = 0; w = 0; stopFn = stop || null;
+      $("#tmTitle").textContent = title; $("#tmStep").textContent = ""; $("#tmDots").innerHTML = ""; $("#tmN").textContent = "0"; $("#tmW").textContent = "-";
+      $("#tmWw").style.display = opt.noWins ? "none" : ""; $("#tmStop").hidden = !stop; $("#tmStop").disabled = false;
+      this.progress(0); $("#tm").hidden = false; document.body.classList.add("tmon");
+      clearInterval(timer); timer = setInterval(tick, 400); tick();
+    },
+    step(s) { if (active) $("#tmStep").textContent = s; },
+    progress(x) { frac = Math.max(0, Math.min(1, x || 0)); $("#tmBar").style.width = (frac * 100).toFixed(1) + "%"; $("#tmPct").textContent = Math.floor(frac * 100) + "%"; },
+    feed(r) {   // 対戦結果を受け取り、件数と勝敗の点を増やす
+      if (!active || !r) return;
+      if (r.turns) for (const [, win] of r.turns) { n++; w += win; const d = document.createElement("i"); if (win) d.className = "w"; const box = $("#tmDots"); box.appendChild(d); while (box.children.length > 90) box.firstChild.remove(); }
+      else if (r.n) n += r.n;
+      $("#tmN").textContent = n; $("#tmW").textContent = n && r.turns ? Math.round(w / n * 100) + "%" : $("#tmW").textContent;
+    },
+    stop() { if (stopFn) { stopFn(); $("#tmStop").disabled = true; this.step("止めています…（いま計算中の試合が終わるまで待ちます）"); } },
+    end() { active = false; clearInterval(timer); $("#tm").hidden = true; document.body.classList.remove("tmon"); renderEng(); },
+  };
+})();
+const LABEL = { boot: "起動中", batch: "対戦中", selfplay: "自己対戦中", replay: "棋譜を作成中", play_new: "対戦中", play_do: "相手の手番" };
+function renderEng() {
+  const el = $("#tmEng"); if (!el || !TM.active) return;
+  el.innerHTML = workers.map((w, i) => `<span class="lamp ${w.inflight ? "on" : ""}">エンジン${i + 1}：${w.inflight ? w.what : "待機"}</span>`).join("") || '<span class="lamp">エンジン準備前</span>';
+}
+let toastT = 0, sureKey = "", sureT = 0;
+function say(msg) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = "none"; }, 3800); }
+// 確認ダイアログの代わり：同じボタンを続けて2回押したら実行する
+function sure(key, msg) { const now = Date.now(); if (sureKey === key && now - sureT < 4000) { sureKey = ""; return true; } sureKey = key; sureT = now; say(msg + " もう一度押すと実行します。"); return false; }
+let CARDS = [], BY = {}, META = { decks: [] }, SAMPLES = { decks: [] }, VER = {};
+let deck = store.get("gcg.cur", {}), deckName = store.get("gcg.curname", "");
+let saved = store.get("gcg.decks", {});
+let shown = 120;
+
+// ---------------------------------------------------------------- ワーカー
+const workers = []; let seq = 0; const pending = new Map();
+function mkWorker() {
+  const w = new Worker("worker.js", { type: "module" }); w.busy = false;
+  w.onmessage = (ev) => {
+    if (ev.data.progress) { TM.step(ev.data.progress); return; }
+    const p = pending.get(ev.data.id); if (!p) return; pending.delete(ev.data.id);
+    if (p.track) { w.inflight--; renderEng(); }
+    ev.data.ok ? p.res(ev.data.res) : p.rej(new Error(ev.data.err));
+  };
+  w.onerror = (e) => { for (const [id, p] of pending) if (p.w === w) { pending.delete(id); p.rej(new Error(e.message || "ワーカーの起動に失敗しました")); } };
+  w.inflight = 0;
+  w.call = (msg) => new Promise((res, rej) => {
+    const id = ++seq, track = !!LABEL[msg.type];
+    if (track) { w.inflight++; w.what = LABEL[msg.type]; renderEng(); }
+    pending.set(id, { res, rej, w, track }); w.postMessage({ ...msg, id });
+  });
+  const first = !workers.length;
+  // 1台目が最新のカードリストを取り込み、2台目以降はその結果を使って起動する
+  w.ready = (first ? Promise.resolve() : workers[0].ready.catch(() => 0))
+    .then(() => w.call({ type: "boot", ver: VER.built || "", sync: first ? SYNC_URL : null, cardsText: first ? CACHED_CARDS : CARDS_TEXT }))
+    .then(async (r) => { await w.call({ type: "models", models: MODELS }); return r; });
+  workers.push(w); return w;
+}
+let MODELS = store.get("gcg.models", {});
+let SYNC_URL = null, CACHED_CARDS = null, CARDS_TEXT = null, SYNCINFO = { when: null, added: [], err: null };
+const sendModels = (models, cand) => Promise.all(workers.map((w) => w.ready.then(() => w.call({ type: "models", models, cand })).catch(() => 0)));
+// 仕事の一覧を全ワーカーで分担して実行する
+async function poolRun(msgs, onRes, isStop) {
+  while (workers.length < wantWorkers()) mkWorker();
+  let i = 0, err = null, ok = 0;
+  await Promise.all(workers.map(async (w) => {
+    try { await w.ready; } catch (e) { err = e.message; return; }
+    while (i < msgs.length && !(isStop && isStop())) { const k = i++; try { const r = await w.call(msgs[k]); TM.feed(r); onRes(r, msgs[k], k); ok++; } catch (e) { err = e.message; } }
+  }));
+  if (err && !ok) throw new Error(err);
+}
+function selectedOpps() { const ids = [...document.querySelectorAll("[data-opp]")].filter((x) => x.checked).map((x) => x.dataset.opp); const o = META.decks.filter((d) => ids.includes(d.id)); return o.length ? o : META.decks; }
+// デッキ1つを相手一覧と戦わせ、環境での多さで加重した勝率を返す
+async function evalDeck(cards, myai, opps, n, seed, lvl, isStop) {
+  const R = {};
+  await poolRun(opps.map((o) => ({ type: "batch", deck: cards, ai: myai, opp: o.cards, oppAi: aiName(o.ai, lvl), n, seed, _o: o.id })), (r, m) => { R[m._o] = r; }, isStop);
+  let sw = 0, sp = 0, min = 1; const arch = {};
+  for (const o of opps) { const r = R[o.id]; if (!r) continue; const p = r.w / r.n; sw += o.weight; sp += o.weight * p; min = Math.min(min, p); const a = arch[o.arch] = arch[o.arch] || [0, 0]; a[0] += r.w; a[1] += r.n; }
+  return { wr: sw ? sp / sw : 0, min, arch, done: Object.keys(R).length === opps.length };
+}
+function wantWorkers() { return Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); }
+
+// ---------------------------------------------------------------- 起動
+function setCards(db) {
+  CARDS = db.cards.filter((c) => c.color !== "none" || c.type !== "unit").sort((a, b) => a.id < b.id ? -1 : 1);
+  BY = {}; for (const c of CARDS) BY[c.id] = c;
+}
+// 毎日の自動更新が書いた最新データ（GitHub 上）を先に試し、だめならサイトに置いたデータを使う
+async function getJSON(path, dflt) {
+  const tryOne = async (u, ms) => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms); try { const r = await fetch(u, { cache: "no-cache", signal: ac.signal }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(t); } };
+  try { return { v: await tryOne(REPO_RAW + path, 6000), remote: true }; } catch (e) { /* 次へ */ }
+  try { return { v: await tryOne(path, 20000), remote: false }; } catch (e) { if (dflt !== undefined) return { v: dflt, remote: false }; throw new Error(path + " を読み込めません"); }
+}
+function renderVer() {
+  const cd = SYNCINFO.when ? new Date(SYNCINFO.when).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" }) + "確認" : (VER.cards_updated || "-");
+  $("#ver").innerHTML = `<span class="vfull">v${APP_VERSION} · build ${esc((VER.built || "local").slice(0, 7))}<br>カード ${CARDS.length}種（${esc(cd)}）· 優勝デッキ ${META.decks.length}件（${esc(META.updated || "-")}）</span><span class="vshort">v${APP_VERSION}</span>`;
+}
+async function boot() {
+  TM.start("起動中", null, { noWins: true });
+  TM.step("最新の優勝デッキとカードリストを読み込み中…"); TM.progress(0.05);
+  const [v, m, s, c] = await Promise.all([getJSON("data/version.json", {}), getJSON("data/meta_decks.json"), getJSON("data/sample_decks.json", { decks: [] }), getJSON("data/cards_gcg.json")]);
+  VER = v.v; META = m.v; SAMPLES = s.v;
+  // 公式カードリストとの照合は、端末ごとに6時間に1回。結果は端末に保存して次回の起動を速くする
+  const cs = store.get("gcg.cardsync", null), fresh = cs && Date.now() - cs.when < 6 * 3600e3 && cs.base === (VER.cards_hash || "");
+  if (fresh && cs.db) { try { setCards(JSON.parse(cs.db)); CACHED_CARDS = cs.db; SYNCINFO = { when: cs.when, added: cs.added || [], err: null }; } catch (e) { setCards(c.v); } }
+  else { setCards(c.v); SYNC_URL = UPSTREAM_CARDS; }
+  for (const k of Object.keys(deck)) if (!BY[k]) delete deck[k];
+  if (!Object.keys(deck).length && SAMPLES.decks.length) { deck = { ...SAMPLES.decks[0].cards }; deckName = SAMPLES.decks[0].label; }
+  const sets = [...new Set(CARDS.map((c) => c.id.split("-")[0]))];
+  $("#fset").insertAdjacentHTML("beforeend", sets.map((s) => `<option>${s}</option>`).join(""));
+  $("#dname").value = deckName;
+  renderAll(); renderOpps(); renderInfo(); renderPlaySetup(); renderLearn(); renderVer();
+  TM.step("対戦エンジンを起動中…（初回は数秒かかります）"); TM.progress(0.3);
+  $("#status").textContent = "準備中…";
+  try {
+    const r = await mkWorker().ready;
+    TM.progress(0.9);
+    if (r.sync) {
+      if (r.sync.ok) {
+        CARDS_TEXT = r.sync.db; SYNCINFO = { when: Date.now(), added: r.sync.added, err: null };
+        try { store.set("gcg.cardsync", { when: SYNCINFO.when, base: VER.cards_hash || "", added: r.sync.added, db: r.sync.db }); } catch (e) { /* 保存できなくても動く */ }
+        setCards(JSON.parse(r.sync.db)); renderAll(); renderInfo();
+        if (r.sync.added.length) say(`新しいカードを ${r.sync.added.length}種 取り込みました。`);
+      } else SYNCINFO.err = r.sync.err;
+    } else CARDS_TEXT = CACHED_CARDS;
+    renderVer();
+    $("#status").textContent = SYNCINFO.err ? "準備完了（カードの最新確認はできませんでした）" : "準備完了";
+    validateDeck();
+  } catch (e) { $("#status").innerHTML = `<span class="err">対戦エンジンを起動できません：${esc(e.message)}</span>`; }
+  TM.progress(1); TM.end();
+}
+
+// ---------------------------------------------------------------- カード一覧
+function implOf(c) {
+  if (c.unparsed && c.unparsed.length) return ["一部未対応", "warn", "効果の一部がシミュレーターで再現されていません（その部分は無いものとして対戦します）。"];
+  if (!c.auto) return ["調整済", "ok", "効果を手作業で確認して実装しています。"];
+  return ["自動変換", "", "効果テキストから自動変換しています。"];
+}
+function deckColors() { return [...new Set(Object.keys(deck).map((k) => BY[k].color))]; }
+function filtered() {
+  const q = $("#q").value.trim().toLowerCase(), col = $("#fcol").value, ty = $("#ftype").value, co = $("#fcost").value, st = $("#fset").value;
+  const dc = $("#fdeck").checked ? deckColors() : null;
+  return CARDS.filter((c) => {
+    if (col && c.color !== col) return false;
+    if (ty && c.type !== ty) return false;
+    if (st && !c.id.startsWith(st + "-")) return false;
+    if (co !== "" && (co === "5+" ? c.cost < 5 : c.cost !== +co)) return false;
+    if (dc && dc.length && !dc.includes(c.color)) return false;
+    if (q && !(c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.text || "").toLowerCase().includes(q) || (c.traits || []).join(" ").toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+function cardRow(c, withText) {
+  const n = deck[c.id] || 0, im = implOf(c);
+  const st = c.type === "unit" ? ` ${c.ap}/${c.hp}` : c.type === "base" ? ` HP${c.hp}` : (c.ap || c.hp) ? ` +${c.ap || 0}/+${c.hp || 0}` : "";
+  return `<div class="card"><div class="id"><span class="dot c-${c.color}"></span>${c.id}</div>
+    <div><span class="nm" data-show="${c.id}">${esc(c.name)}</span><br><span class="chip">${TYP[c.type] || c.type}</span><span class="chip">Lv${c.level} / コスト${c.cost}${st}</span><span class="chip ${im[1]}">${im[0]}</span></div>
+    <div class="pm"><button data-add="${c.id}" data-d="-1" aria-label="減らす">−</button><b>${n}</b><button data-add="${c.id}" data-d="1" aria-label="増やす">＋</button></div>
+    ${withText && c.text && c.text !== "-" ? `<div class="tx">${esc(c.text)}</div>` : ""}</div>`;
+}
+function renderCards() {
+  const f = filtered();
+  $("#cardcount").textContent = `${f.length}種（表示 ${Math.min(shown, f.length)}）`;
+  $("#cardlist").innerHTML = f.slice(0, shown).map((c) => cardRow(c, true)).join("") || '<div class="muted">該当するカードがありません。</div>';
+  $("#more").style.display = f.length > shown ? "" : "none";
+}
+function showCard(id) {
+  const c = BY[id], im = implOf(c);
+  $("#dlgbody").innerHTML = `<b>${esc(c.name)}</b> <span class="muted">${c.id}</span><div class="muted">${COL[c.color]} ／ ${TYP[c.type]} ／ Lv${c.level} ／ コスト${c.cost}${c.type === "unit" ? ` ／ AP${c.ap} HP${c.hp}` : ""}</div>
+    <div class="muted">${esc((c.traits || []).join("・"))}</div>
+    ${HASIMG ? `<img loading="lazy" alt="" src="${IMG(c.id)}" onerror="this.remove()" style="margin:8px 0">` : ""}
+    <pre>${esc(c.text && c.text !== "-" ? c.text : "（効果なし）")}</pre>
+    <div class="${im[1]}" style="margin-top:8px;font-size:13px">${im[0]}：${im[2]}</div>
+    ${c.unparsed && c.unparsed.length ? `<div class="muted" style="margin-top:4px">未対応の文：<br>${c.unparsed.map(esc).join("<br>")}</div>` : ""}`;
+  $("#dlg").showModal();
+}
+
+// ---------------------------------------------------------------- デッキ
+function total() { return Object.values(deck).reduce((a, b) => a + b, 0); }
+function addCard(id, d) {
+  const n = Math.max(0, Math.min(4, (deck[id] || 0) + d));
+  if (n) deck[id] = n; else delete deck[id];
+  store.set("gcg.cur", deck); renderAll(); validateDeck();
+}
+let vtimer = 0, lastErrs = null;
+function validateDeck() {
+  clearTimeout(vtimer);
+  vtimer = setTimeout(async () => {
+    if (!workers.length) return;
+    try { lastErrs = await workers[0].call({ type: "validate", deck }); } catch (e) { lastErrs = ["検証できません: " + e.message]; }
+    renderDeckErr();
+  }, 250);
+}
+function renderDeckErr() {
+  const e = lastErrs;
+  $("#derr").innerHTML = e == null ? "" : e.length ? e.map((x) => `<div class="err">・${esc(x)}</div>`).join("") : '<div class="ok">大会ルールに適合しています（50枚・2色以内・禁止制限）。</div>';
+}
+function renderDeck() {
+  const ids = Object.keys(deck).sort((a, b) => (BY[a].type === "unit" ? 0 : 1) - (BY[b].type === "unit" ? 0 : 1) || BY[a].level - BY[b].level || (a < b ? -1 : 1));
+  const t = total();
+  $("#navn").textContent = `${t}/50`;
+  $("#dsum").innerHTML = `<b>${t} / 50 枚</b>　${deckColors().map((c) => `<span class="dot c-${c}"></span>${COL[c]}`).join("　")}`;
+  $("#dlist").innerHTML = ids.map((id) => cardRow(BY[id], false)).join("") || '<div class="muted">検索欄のカードで ＋ を押すか、上の「読み込む」からデッキを選んでください。</div>';
+  const cur = [0, 0, 0, 0, 0, 0]; const ty = {};
+  for (const id of ids) { const c = BY[id]; cur[Math.min(5, c.cost)] += deck[id]; ty[c.type] = (ty[c.type] || 0) + deck[id]; }
+  const mx = Math.max(1, ...cur);
+  $("#curve").innerHTML = cur.map((n, i) => `<div style="height:${n / mx * 100}%"><em>${n}</em><span>${i === 5 ? "5+" : i}</span></div>`).join("");
+  $("#dtypes").textContent = Object.keys(TYP).filter((k) => ty[k]).map((k) => `${TYP[k]} ${ty[k]}`).join(" ／ ");
+  const opts = ['<option value="">— 選ぶ —</option>'];
+  const sv = Object.keys(saved);
+  if (sv.length) opts.push(`<optgroup label="保存したデッキ">${sv.map((k) => `<option value="s:${esc(k)}">${esc(k)}</option>`).join("")}</optgroup>`);
+  if (SAMPLES.decks.length) opts.push(`<optgroup label="サンプル">${SAMPLES.decks.map((d) => `<option value="p:${d.id}">${esc(d.label)}</option>`).join("")}</optgroup>`);
+  opts.push(`<optgroup label="大会優勝デッキ">${META.decks.map((d) => `<option value="m:${d.id}">${esc(d.arch)}｜${esc(d.event)}</option>`).join("")}</optgroup>`);
+  $("#dload").innerHTML = opts.join("");
+}
+function setDeck(cards, name) {
+  deck = {}; for (const [k, n] of Object.entries(cards)) if (BY[k] && n > 0) deck[k] = Math.min(4, n);
+  if (name != null) { deckName = name; $("#dname").value = name; store.set("gcg.curname", name); }
+  store.set("gcg.cur", deck); renderAll(); validateDeck();
+}
+function parseDeckText(t) {
+  const out = {}, unknown = [];
+  const re = /(?:(\d)\s*[x×]?\s+)?([A-Z]{1,4}\d{0,2}-\d{3})(?:\s*[x×]\s*(\d))?/g; let m;
+  while ((m = re.exec(t))) { const n = +(m[3] || m[1] || 1); if (BY[m[2]]) out[m[2]] = (out[m[2]] || 0) + n; else unknown.push(m[2]); }
+  return [out, unknown];
+}
+function renderAll() { renderCards(); renderDeck(); renderDeckInfo(); renderCS(); autoInfo(); }
+
+// ---------------------------------------------------------------- 対戦評価
+function renderOpps() {
+  $("#metainfo").textContent = `${META.decks.length}件（更新 ${META.updated || "-"}）`;
+  const groups = {};
+  for (const d of META.decks) (groups[d.arch] = groups[d.arch] || []).push(d);
+  const off = new Set(store.get("gcg.oppoff", []));
+  $("#opps").innerHTML = Object.entries(groups).map(([a, ds]) => `<div style="margin-bottom:6px"><b>${esc(a)}</b>${ds.map((d) => `<label class="ck"><input type="checkbox" data-opp="${d.id}" ${off.has(d.id) ? "" : "checked"}><span>${esc(d.event)} <span class="muted">重み${d.weight}</span></span></label>`).join("")}</div>`).join("");
+}
+let running = false, stopFlag = false, RES = {};
+const LBASES = ["mf", "aggro2", "trade", "default", "g_def", "g_def_kd", "trade_kd"];
+const LNAME = { mf: "MF", aggro2: "アグロ", trade: "盤面重視", default: "バランス", g_def: "守り", g_def_kd: "コントロール", trade_kd: "盤面重視（守り）" };
+const baseOf = (ai) => ai.replace(/_(s|L|C)$/, "");
+function aiName(base, lvl) { const b = baseOf(base); return lvl === "f" ? b : lvl === "L" && LBASES.includes(b) ? b + "_L" : b + "_s"; }
+async function runEval() {
+  if (running || BUSY) return say("ほかの計算が動いています。終わってから実行してください。");
+  if (lastErrs && lastErrs.length) say("デッキが大会ルールに合っていませんが、そのまま評価します。");
+  if (total() === 0) { $("#evalmsg").innerHTML = '<span class="err">デッキが空です。</span>'; return; }
+  const ids = [...document.querySelectorAll("[data-opp]")].filter((x) => x.checked).map((x) => x.dataset.opp);
+  store.set("gcg.oppoff", META.decks.map((d) => d.id).filter((i) => !ids.includes(i)));
+  const opps = META.decks.filter((d) => ids.includes(d.id));
+  if (!opps.length) { $("#evalmsg").innerHTML = '<span class="err">相手を1つ以上選んでください。</span>'; return; }
+  const lvl = $("#lvl").value, N = +$("#ngames").value, myai = aiName($("#myai").value, lvl), chunk = lvl === "s" ? 2 : 10;
+  running = true; setAct("評価：今のデッキ 対 優勝デッキ", () => { stopFlag = true; }); stopFlag = false; $("#run").disabled = true; $("#stop").disabled = false; RES = {};
+  for (const o of opps) RES[o.id] = { o, w: 0, n: 0, fw: 0, fn: 0, ts: 0, tw: 0, ai: aiName(o.ai, lvl) };
+  const jobs = [];
+  for (let k = 0; k < N; k += chunk) for (const o of opps) jobs.push({ o, n: Math.min(chunk, N - k), seed: 1000 + k });
+  const totalGames = opps.length * N; let done = 0; const t0 = performance.now();
+  $("#respanel").style.display = ""; renderRes(myai);
+  $("#evalmsg").textContent = "対戦エンジンを起動中…";
+  while (workers.length < wantWorkers()) mkWorker();
+  const myDeck = { ...deck }, evName = curName();
+  let bootErr = null;
+  const loop = async (w) => {
+    try { await w.ready; } catch (e) { bootErr = e.message; return; }
+    while (jobs.length && !stopFlag) {
+      const j = jobs.shift();
+      try {
+        TM.step(`${j.o.arch}（${j.o.event}）と対戦中`);
+        const r = await w.call({ type: "batch", deck: myDeck, ai: myai, opp: j.o.cards, oppAi: RES[j.o.id].ai, n: j.n, seed: j.seed });
+        TM.feed(r);
+        const R = RES[j.o.id]; R.w += r.w; R.n += r.n; R.fw += r.fw; R.fn += r.fn;
+        for (const [t, win] of r.turns) if (win) { R.ts += t; R.tw++; }
+        if (r.played) csAdd("auto", evName, r.played.map((p, i) => [p, r.turns[i][1]]));
+      } catch (e) { RES[j.o.id].err = e.message; }
+      done += j.n;
+      const el = (performance.now() - t0) / 1000, rem = el / done * (totalGames - done);
+      $("#prog").style.width = (done / totalGames * 100) + "%"; TM.progress(done / totalGames);
+      $("#evalmsg").textContent = `${done} / ${totalGames} 試合　残り約 ${rem > 90 ? Math.round(rem / 60) + "分" : Math.round(rem) + "秒"}`;
+      renderRes(myai);
+    }
+  };
+  await Promise.all(workers.map(loop));
+  await Promise.all(workers.map((w) => w.ready.catch(() => 0)));
+  running = false; setAct(""); $("#run").disabled = false; $("#stop").disabled = true;
+  if (!done && bootErr) { $("#evalmsg").innerHTML = `<span class="err">対戦エンジンを起動できません：${esc(bootErr)}</span>`; return; }
+  $("#evalmsg").textContent = stopFlag ? `途中で止めました（${done} 試合）` : `完了：${done} 試合、${Math.round((performance.now() - t0) / 1000)} 秒`;
+}
+function pm(w, n) { if (!n) return "-"; const p = w / n; return `${(p * 100).toFixed(0)}% <span class="muted">±${(196 * Math.sqrt(Math.max(p * (1 - p), 0.01) / n)).toFixed(0)}</span>`; }
+function renderRes(myai) {
+  const rows = Object.values(RES); let sw = 0, sp = 0, tw = 0, tn = 0, min = null; const arch = {};
+  for (const R of rows) if (R.n) {
+    const p = R.w / R.n; sw += R.o.weight; sp += R.o.weight * p; tw += R.w; tn += R.n;
+    if (!min || p < min.p) min = { p, R };
+    const a = arch[R.o.arch] = arch[R.o.arch] || { w: 0, n: 0 }; a.w += R.w; a.n += R.n;
+  }
+  $("#ressum").innerHTML = sw ? `<b style="font-size:20px">全体 ${(sp / sw * 100).toFixed(1)}%</b>　<span class="muted">${tn}試合${min ? `／最も苦手：${esc(min.R.o.arch)}（${(min.p * 100).toFixed(0)}%）` : ""}</span>
+    <div style="margin-top:4px">${Object.entries(arch).map(([a, v]) => `<span class="chip">${esc(a)} ${(v.w / v.n * 100).toFixed(0)}%</span>`).join("")}</div>` : "";
+  $("#restab").innerHTML = `<tr><th>相手</th><th class="n">勝率</th><th class="n">先攻</th><th class="n">後攻</th><th class="n">勝ち平均T</th><th class="n">試合</th><th></th></tr>` +
+    rows.map((R) => `<tr><td><b>${esc(R.o.arch)}</b><br><span class="muted">${esc(R.o.event)}</span>${R.err ? `<br><span class="err">${esc(R.err)}</span>` : ""}</td>
+      <td class="n">${pm(R.w, R.n)}</td><td class="n">${R.fn ? (R.fw / R.fn * 100).toFixed(0) + "%" : "-"}</td><td class="n">${R.n - R.fn ? ((R.w - R.fw) / (R.n - R.fn) * 100).toFixed(0) + "%" : "-"}</td>
+      <td class="n">${R.tw ? (R.ts / R.tw).toFixed(1) : "-"}</td><td class="n">${R.n}</td><td><button class="g" data-replay="${R.o.id}" data-ai="${myai}">棋譜</button></td></tr>`).join("");
+}
+let rseed = 7;
+async function replay(id, myai) {
+  const R = RES[id]; if (!R) return; $("#logpanel").style.display = ""; $("#logpanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("#logmsg").textContent = "対戦中…"; $("#logtxt").textContent = "";
+  try {
+    const w = workers.find((x) => true); await w.ready;
+    const r = await w.call({ type: "replay", deck: { ...deck }, ai: myai, opp: R.o.cards, oppAi: R.ai, seed: rseed++, names: [deckName || "自分", R.o.arch] });
+    $("#logmsg").innerHTML = `${esc(R.o.arch)}（${esc(R.o.event)}）との1試合。もう一度「棋譜」を押すと別の試合を表示します。`;
+    $("#logtxt").textContent = r.log;
+  } catch (e) { $("#logmsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+
+// ---------------------------------------------------------------- 自分で対戦
+let PG = null;   // {st: 直近の応答, opp, sel, busy, log:[]}
+function showInfo() { $("#dlgbody").innerHTML = $("#infobox").innerHTML; $("#dlg").showModal(); }
+const IMG = (id) => `https://www.gundam-gcg.com/en/images/cards/card/${id}.webp`;
+let HASIMG = false;   // 外部の画像を読み込める環境か（このチャット内のページでは読み込めない）
+(() => { const p = new Image(); p.onload = () => { HASIMG = true; document.body.classList.add("imgs"); renderBoard(); }; p.onerror = () => {}; p.src = IMG("GD01-001"); })();
+const imgTag = (id) => HASIMG ? `<img loading="lazy" alt="" src="${IMG(id)}" onerror="this.remove()">` : "";
+const KW = { blocker: "ブロッカー", breach: "ブリーチ", repair: "リペア", first_strike: "先制", high_maneuver: "高機動", support: "サポート", suppression: "制圧" };
+function renderPlaySetup() {
+  $("#popp").innerHTML = META.decks.map((d) => `<option value="${d.id}">${esc(d.arch)}｜${esc(d.event)}</option>`).join("");
+  const last = store.get("gcg.popp", ""); if (last && META.decks.some((d) => d.id === last)) $("#popp").value = last;
+  renderRecord(); renderDeckInfo();
+}
+function renderDeckInfo() { const el = $("#pdeckinfo"); if (el) el.innerHTML = `自分のデッキ：<b>${esc(deckName || "（名前なし）")}</b> ${total()}/50枚　<span class="muted">「デッキ」で変更できます。効果の対象は自動で選ばれます。</span>`; }
+function renderRecord() {
+  const rec = store.get("gcg.record", {}), ks = Object.keys(rec);
+  $("#precord").innerHTML = ks.length ? `<table><tr><th>自分のデッキ</th><th>相手</th><th class="n">勝</th><th class="n">敗</th><th class="n">勝率</th></tr>` + ks.map((k) => { const r = rec[k], [a, b] = k.split("｜"); return `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td class="n">${r.w}</td><td class="n">${r.l}</td><td class="n">${(r.w / (r.w + r.l) * 100).toFixed(0)}%</td></tr>`; }).join("") + "</table>" : '<div class="muted">まだ記録がありません。対戦が終わると、デッキと相手のタイプごとに勝敗が残ります。</div>';
+}
+async function pcall(msg) {
+  if (!workers.length) mkWorker();
+  PG.busy = true; renderBoard();
+  try { await workers[0].ready; const r = await workers[0].call(msg); PG.st = r; if (r.log) PG.log.push(...r.log); PG.sel = null; if (r.over) pfinish(r); }
+  catch (e) { PG.err = e.message; }
+  PG.busy = false; renderBoard();
+}
+async function pstart() {
+  if (total() === 0) return say("デッキが空です。「デッキ」タブで組むか、読み込んでください。");
+  if (total() !== 50) say(`デッキが ${total()} 枚ですが、そのまま始めます。`);
+  const opp = META.decks.find((d) => d.id === $("#popp").value); store.set("gcg.popp", opp.id);
+  const f = $("#pfirst").value, seed = Math.floor(Math.random() * 1e9);
+  PG = { opp, st: null, sel: null, busy: false, log: [], name: deckName || "（名前なし）" };
+  $("#board").style.display = ""; $("#psetup").style.display = "none";
+  await pcall({ type: "play_new", deck: { ...deck }, opp: opp.cards, oppAi: aiName(opp.ai, $("#plvl").value), seed, first: f === "r" ? seed % 2 : +f });
+}
+function pfinish(r) {
+  if (!r.result) return;
+  const rec = store.get("gcg.record", {}), k = PG.name + "｜" + PG.opp.arch;
+  rec[k] = rec[k] || { w: 0, l: 0 }; rec[k][r.result === "win" ? "w" : "l"]++; store.set("gcg.record", rec); renderRecord();
+  if (r.played) csAdd("play", PG.name, [[r.played, r.result === "win" ? 1 : 0]]);
+}
+function tileUnit(u, i, mine, cls) {
+  return `<button class="tile unit k-${u.color} ${u.rested ? "rest" : ""} ${cls}" data-pu="${mine ? "m" : "o"}${i}">
+    <div class="face"><span class="ty">Lv${u.lv}${u.rested ? "・レスト" : ""}</span><span class="big">${u.ap}/${u.hp}</span>${imgTag(u.id)}</div>
+    <span class="st">${u.ap}/${u.hp}</span><div class="t1">${esc(u.name)}</div>
+    <div class="muted">${u.pilot ? "＋" + esc(u.pilot) : "パイロットなし"}${u.link ? "・LINK" : ""}</div>
+    <div>${u.kw.map((k) => `<span class="kwb">${KW[k]}</span>`).join("")}${u.new && !u.link ? '<span class="muted">出たばかり</span>' : ""}</div></button>`;
+}
+function tileHand(c, i, cls) {
+  const st = c.type === "unit" ? `${c.ap}/${c.hp}` : c.type === "base" ? `HP${c.hp}` : c.type === "pilot" ? `+${c.ap}/+${c.hp}` : "効果";
+  return `<button class="tile k-${c.color} ${cls}" data-ph="${i}"><div class="face"><span class="ty">${TYP[c.type]} Lv${c.lv}</span><span class="big">${st}</span>${imgTag(c.id)}</div>
+    <span class="co">${c.cost}</span>${c.type === "unit" ? `<span class="st">${c.ap}/${c.hp}</span>` : ""}<div class="t1">${esc(c.name)}</div></button>`;
+}
+function sideInfo(s, label) {
+  return `<b>${label}</b><span>シールド <b>${s.shields}</b></span><span>${s.base ? `ベース ${esc(s.base.name)}（HP${s.base.hp}）` : "ベースなし"}</span><span>Lv ${s.level}／使える ${s.avail}</span><span>手札 ${s.hand_n}</span><span>山札 ${s.deck}</span><span>トラッシュ ${s.trash}</span>`;
+}
+function renderBoard() {
+  if (!PG) return;
+  const st = PG.st, P = $("#prompt");
+  if (PG.err) { P.innerHTML = `<span class="err">${esc(PG.err)}</span> <button class="g" id="pquit">設定に戻る</button>`; return; }
+  if (!st) { P.textContent = "対戦エンジンを準備中…（初回は少し時間がかかります）"; return; }
+  const v = st.ask ? st.ask.view : st.view, me = v.sides[v.me], op = v.sides[1 - v.me], acts = st.actions || [];
+  const canH = new Set(acts.filter((a) => a.hand != null).map((a) => a.hand)), canU = new Set(acts.filter((a) => a.unit != null && a.hand == null).map((a) => a.unit));
+  const sel = PG.sel;
+  $("#oinfo").innerHTML = sideInfo(op, "相手：" + esc(PG.opp.arch));
+  $("#minfo").innerHTML = sideInfo(me, "あなた") + `<span class="muted">ターン ${v.turn}</span>`;
+  $("#ounits").innerHTML = op.units.map((u, i) => tileUnit(u, i, false, "")).join("") || '<span class="muted">ユニットなし</span>';
+  $("#munits").innerHTML = me.units.map((u, i) => tileUnit(u, i, true, (sel && sel.t === "u" && sel.i === i ? "sel " : "") + (canU.has(i) ? "can" : ""))).join("") || '<span class="muted">ユニットなし</span>';
+  $("#mhand").innerHTML = (me.hand || []).map((c, i) => tileHand(c, i, (sel && sel.t === "h" && sel.i === i ? "sel " : "") + (canH.has(i) ? "can" : st.ask || st.over ? "" : "dim"))).join("") || '<span class="muted">手札なし</span>';
+  const lines = PG.log.concat(st.ask ? st.ask.log || [] : []);
+  $("#plog").textContent = lines.slice(-80).map((l) => l.replace(/^T\d+ /, "")).join("\n"); $("#plog").scrollTop = 1e9;
+  const dis = PG.busy ? "disabled" : "";
+  if (st.over) {
+    P.innerHTML = `<b style="font-size:18px" class="${st.result === "win" ? "ok" : "err"}">${st.result === "win" ? "勝ち" : st.result === "lose" ? "負け" : "引き分け"}</b>　<span class="muted">${v.turn}ターン目</span>
+      <div class="row" style="margin-top:8px"><button class="b" id="pagain">同じ相手ともう一度</button><button class="g" id="pquit">設定に戻る</button></div>`;
+  } else if (st.ask) {
+    P.innerHTML = `<b>${esc(st.ask.text)}</b><div class="row" style="margin-top:8px">${st.ask.options.map((o, i) => `<button class="${i ? "g" : "b"}" data-pans="${i}" ${dis}>${esc(o.label)}</button>`).join("")}</div>`;
+  } else {
+    let body = '<span class="muted">手札か自分のユニットを選んでください（青枠が行動できるカード）。</span>', btns = "";
+    if (sel) {
+      const mine = acts.map((a, i) => [a, i]).filter(([a]) => sel.t === "h" ? a.hand === sel.i : (a.unit === sel.i && a.hand == null));
+      const c = sel.t === "h" ? me.hand[sel.i] : me.units[sel.i];
+      body = `<b>${esc(c.name)}</b> <button class="g" data-show="${c.id}">効果を見る</button>` + (mine.length ? "" : ' <span class="muted">いまは行動できません。</span>');
+      btns = mine.map(([a, i]) => `<button class="b" data-pact="${i}" ${dis}>${esc(a.label)}</button>`).join("");
+    }
+    const baseActs = acts.map((a, i) => [a, i]).filter(([a]) => a.base).map(([a, i]) => `<button class="g" data-pact="${i}" ${dis}>${esc(a.label)}</button>`).join("");
+    P.innerHTML = `${body}<div class="row" style="margin-top:8px">${btns}${baseActs}<button class="g" id="pend" ${dis}>ターン終了</button><button class="g" id="pquit" style="flex:0 0 auto">やめる</button></div>${PG.busy ? '<div class="muted" style="margin-top:6px"><span class="spin"></span>相手が考えています…</div>' : ""}`;
+  }
+}
+document.addEventListener("click", (e) => {
+  if (!PG) return;
+  const t = e.target, q = (s) => t.closest(s);
+  if (q("#pquit")) { PG = null; $("#board").style.display = "none"; $("#psetup").style.display = ""; return; }
+  if (q("#pagain")) return pstart();
+  if (PG.busy || !PG.st) return;
+  if (q("#pend")) return pcall({ type: "play_do", kind: "end" });
+  const a = q("[data-pact]"); if (a) return pcall({ type: "play_do", kind: "act", arg: +a.dataset.pact });
+  const n = q("[data-pans]"); if (n) return pcall({ type: "play_do", kind: "answer", arg: PG.st.ask.options[+n.dataset.pans].v });
+  const hc = q("[data-ph]"); if (hc) { PG.sel = { t: "h", i: +hc.dataset.ph }; return renderBoard(); }
+  const u = q("[data-pu]"); if (u) { const d = u.dataset.pu, i = +d.slice(1), v = (PG.st.ask ? PG.st.ask.view : PG.st.view); if (d[0] === "m") { PG.sel = { t: "u", i }; renderBoard(); } else showCard(v.sides[1 - v.me].units[i].id); }
+});
+
+// ---------------------------------------------------------------- カード別の勝率
+const curName = () => deckName || "（名前なし）";
+function csAdd(mode, name, games) {   // games: [[プレイしたカード番号の配列, 勝ち=1], …]
+  const all = store.get("gcg.cardstats", {}), m = all[mode] = all[mode] || {}, d = m[name] = m[name] || { t: [0, 0], c: {} };
+  for (const [played, win] of games) { d.t[0]++; d.t[1] += win; for (const id of played) { const e = d.c[id] = d.c[id] || [0, 0]; e[0]++; e[1] += win; } }
+  store.set("gcg.cardstats", all); renderCS();
+}
+function renderCS() {
+  const el = $("#cs"); if (!el) return;
+  const all = store.get("gcg.cardstats", {}), mode = $("#csmode").value, d = (all[mode] || {})[curName()];
+  if (!d || !d.t[0]) { el.innerHTML = `<div class="muted">「${esc(curName())}」の記録はまだありません。${mode === "play" ? "対戦" : "評価"}をするたびに、プレイしたカードごとの勝敗がたまります。</div>`; return; }
+  const [N, W] = d.t, rows = Object.entries(d.c).filter(([id]) => BY[id]).sort((a, b) => b[1][0] - a[1][0]);
+  const pc = (w, n) => n ? (w / n * 100).toFixed(0) + "%" : "-";
+  el.innerHTML = `<div class="muted">${N}試合、勝率 ${pc(W, N)}。長引いた試合ほど多くのカードをプレイするので、重いカードは低く出やすい点に注意。</div>
+    <div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table><tr><th>カード</th><th class="n">プレイした試合</th><th class="n">その勝率</th><th class="n">しなかった時</th><th class="n">差</th></tr>` +
+    rows.map(([id, [n, w]]) => { const a = n ? w / n : 0, b = N - n ? (W - w) / (N - n) : null, df = b == null ? null : (a - b) * 100;
+      return `<tr><td><span class="dot c-${BY[id].color}"></span><span class="nm" data-show="${id}">${esc(BY[id].name)}</span></td><td class="n">${n}</td><td class="n">${pc(w, n)}</td><td class="n">${b == null ? "-" : pc(W - w, N - n)}</td><td class="n ${df == null ? "" : df >= 0 ? "pos" : "neg"}">${df == null ? "-" : (df >= 0 ? "+" : "") + df.toFixed(0)}</td></tr>`; }).join("") + "</table></div>";
+}
+
+// ---------------------------------------------------------------- 最強デッキ（比較と自動構築）
+let BUSY = false;
+const pct = (x) => (x * 100).toFixed(1) + "%";
+function setAct(s, stop, opt) { if (s) TM.start(s, stop, opt); else TM.end(); }
+// 入れ替え候補にするカード：同じ色で、優勝デッキ・サンプル・保存デッキに使われているもの
+function swapPool(cards) {
+  const cols = [...new Set(Object.keys(cards).map((k) => BY[k].color))], pool = new Set(Object.keys(cards));
+  for (const src of [...META.decks, ...SAMPLES.decks, ...Object.values(saved).map((c) => ({ cards: c }))]) for (const id of Object.keys(src.cards || {})) if (BY[id] && cols.includes(BY[id].color)) pool.add(id);
+  return [...pool];
+}
+// 1〜2枚の入れ替えを試し、勝率が上がって再確認でも上回ったものだけ残す
+async function optimize(start, myai, opps, n, rounds, K, lvl, log, stop, onRound) {
+  let cur = { ...start }, accepted = 0; const P = swapPool(cur), rnd = (a) => a[Math.floor(Math.random() * a.length)];
+  while (workers.length < 1) mkWorker(); await workers[0].ready;
+  const seedA = 1 + Math.floor(Math.random() * 1e6);
+  let base = await evalDeck(cur, myai, opps, n, seedA, lvl, stop);
+  log(`出発点：${pct(base.wr)}（入れ替え候補 ${P.length}種）`);
+  for (let r = 1; r <= rounds && !stop(); r++) {
+    if (onRound) onRound(r, rounds);
+    const cands = [];
+    for (let t = 0; t < 80 && cands.length < K; t++) {
+      const out = rnd(Object.keys(cur)), inn = rnd(P), k = Math.min(cur[out], Math.random() < 0.5 ? 1 : 2);
+      if (inn === out || (cur[inn] || 0) + k > 4) continue;
+      const d = { ...cur }; d[out] -= k; if (!d[out]) delete d[out]; d[inn] = (d[inn] || 0) + k;
+      if (cands.some((c) => JSON.stringify(c.d) === JSON.stringify(d))) continue;
+      if ((await workers[0].call({ type: "validate", deck: d })).length) continue;
+      cands.push({ d, desc: `${BY[out].name} −${k} → ${BY[inn].name} +${k}` });
+    }
+    let best = null;
+    for (const c of cands) { if (stop()) break; c.r = await evalDeck(c.d, myai, opps, n, seedA, lvl, stop); if (c.r.done && (!best || c.r.wr > best.r.wr)) best = c; }
+    if (!best || stop()) break;
+    if (best.r.wr <= base.wr + 0.01) { log(`${r}回目：上回る候補なし（最良 ${pct(best.r.wr)}：${best.desc}）`); continue; }
+    const seedB = 1 + Math.floor(Math.random() * 1e6);
+    const c2 = await evalDeck(best.d, myai, opps, n, seedB, lvl, stop), b2 = await evalDeck(cur, myai, opps, n, seedB, lvl, stop);
+    if (!c2.done || !b2.done) break;
+    if (c2.wr > b2.wr) { cur = best.d; base = best.r; accepted++; log(`${r}回目：採用　${best.desc}（${pct(b2.wr)} → ${pct(c2.wr)}、再確認の値）`); }
+    else log(`${r}回目：再確認で伸びず不採用　${best.desc}（1回目 ${pct(best.r.wr)}、再確認 ${pct(c2.wr)} 対 ${pct(b2.wr)}）`);
+  }
+  return { cards: cur, accepted };
+}
+const deckDiff = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((id) => (a[id] || 0) !== (b[id] || 0)).map((id) => ({ id, from: a[id] || 0, to: b[id] || 0 }));
+// ---------------------------------------------------------------- 最強デッキ（おまかせ：対戦 → 調整 → 最終確認 → 結果）
+const APRE = { q: { n1: 10, T: 1, rounds: 8, K: 4, n: 10, n3: 30 }, s: { n1: 20, T: 2, rounds: 12, K: 5, n: 15, n3: 40 }, d: { n1: 30, T: 3, rounds: 24, K: 8, n: 30, n3: 60 } };
+let AUTO = { stop: false, best: null, name: "" };
+function autoInfo() {
+  const p = APRE[$("#alevel").value], src = autoStarts();
+  $("#ainfo").textContent = `出発点 ${src.length}デッキ ／ 相手は最新の大会優勝デッキ ${META.decks.length}件（更新 ${META.updated || "-"}）／ 上位${Math.min(p.T, src.length)}デッキを各${p.rounds}回調整 ／ 最終確認は相手ごと${p.n3}試合`;
+}
+function autoStarts() {
+  const v = $("#astart").value, out = [];
+  if (v !== "cur") for (const d of SAMPLES.decks) out.push({ name: d.label, cards: d.cards, ai: baseOf(d.ai || "default") });
+  if (v === "all") for (const [k, c] of Object.entries(saved)) out.push({ name: "保存：" + k, cards: c, ai: $("#myai").value });
+  if (v !== "samples" && total() === 50) out.push({ name: "今のデッキ：" + curName(), cards: { ...deck }, ai: $("#myai").value });
+  return out;
+}
+function stepState(i, state, text) { if (state === "run" && text) TM.step(`手順${i}/4：` + text.replace(/<[^>]+>/g, "")); const el = $("#as" + i); el.className = "step " + state; if (text != null) $("#as" + i + "d").innerHTML = text; el.querySelector(".no").textContent = state === "done" ? "✓" : i; }
+function rankTable(rows, opps) {
+  const archs = [...new Set(opps.map((o) => o.arch))];
+  return `<tr><th>順位</th><th>デッキ</th><th class="n">全体</th><th class="n">最低</th>${archs.map((a) => `<th class="n">${esc(a)}</th>`).join("")}</tr>` +
+    rows.map((d, k) => `<tr><td>${k + 1}</td><td><b>${esc(d.name)}</b>${d.tag ? ` <span class="chip">${d.tag}</span>` : ""}</td><td class="n"><b>${pct(d.wr)}</b></td><td class="n">${(d.min * 100).toFixed(0)}%</td>${archs.map((a) => `<td class="n">${d.arch[a] ? (d.arch[a][0] / d.arch[a][1] * 100).toFixed(0) + "%" : "-"}</td>`).join("")}</tr>`).join("");
+}
+async function autoBuild() {
+  if (BUSY) return say("ほかの計算が動いています。終わってから実行してください。");
+  const starts = autoStarts(); if (!starts.length) return say("出発点のデッキがありません。50枚のデッキを用意してください。");
+  const p = APRE[$("#alevel").value], lvl = "f", opps = META.decks, stop = () => AUTO.stop, L = [], log = (s) => { L.push(s); $("#alog").textContent = L.join("\n"); };
+  const bar = (x) => { $("#aprog").style.width = (x * 100) + "%"; TM.progress(x); };
+  BUSY = true; AUTO = { stop: false, best: null, name: "" }; $("#arun").disabled = true; $("#astop").disabled = false; $("#aresult").innerHTML = ""; $("#atab").innerHTML = ""; $("#alog").textContent = "";
+  for (let i = 1; i <= 4; i++) stepState(i, "", null); setAct("最強デッキを自動で作成中", () => { AUTO.stop = true; });
+  try {
+    // 1. 対戦
+    stepState(1, "run", "対戦中…"); const ranked = [];
+    for (let i = 0; i < starts.length && !stop(); i++) {
+      stepState(1, "run", `${i + 1} / ${starts.length}：${esc(starts[i].name)} を対戦中…`); bar(0.2 * i / starts.length);
+      ranked.push({ ...starts[i], ...(await evalDeck(starts[i].cards, aiName(starts[i].ai, lvl), opps, p.n1, 9001, lvl, stop)) });
+      ranked.sort((a, b) => b.wr - a.wr); $("#atab").innerHTML = rankTable(ranked, opps);
+    }
+    if (stop()) throw new Error("途中で止めました。");
+    const tops = ranked.slice(0, Math.min(p.T, ranked.length));
+    stepState(1, "done", `${starts.length}デッキを順位づけしました。1位は ${esc(ranked[0].name)}（${pct(ranked[0].wr)}）。`);
+    // 2. 調整
+    const tuned = [];
+    for (let i = 0; i < tops.length && !stop(); i++) {
+      log(`■ ${tops[i].name} を調整`);
+      const r = await optimize(tops[i].cards, aiName(tops[i].ai, lvl), opps, p.n, p.rounds, p.K, lvl, log, stop, (k, K) => { stepState(2, "run", `${i + 1} / ${tops.length}デッキ目：${esc(tops[i].name)}　入れ替え ${k} / ${K} 回目`); bar(0.2 + 0.6 * (i + k / K) / tops.length); });
+      tuned.push({ src: tops[i], cards: r.cards, accepted: r.accepted }); log("");
+    }
+    if (stop()) throw new Error("途中で止めました。");
+    stepState(2, "done", tuned.map((t) => `${esc(t.src.name)}：入れ替え ${t.accepted}回採用`).join("／"));
+    // 3. 最終確認
+    stepState(3, "run", "調整前と調整後を比べ直しています…"); const seedF = 1 + Math.floor(Math.random() * 1e6), fin = [];
+    for (let i = 0; i < tuned.length && !stop(); i++) {
+      const t = tuned[i], ai = aiName(t.src.ai, lvl); bar(0.8 + 0.2 * i / tuned.length);
+      fin.push({ name: t.src.name, tag: "調整前", cards: t.src.cards, ai: t.src.ai, ...(await evalDeck(t.src.cards, ai, opps, p.n3, seedF, lvl, stop)) });
+      if (t.accepted) fin.push({ name: t.src.name, tag: "調整後", cards: t.cards, ai: t.src.ai, base: t.src.cards, ...(await evalDeck(t.cards, ai, opps, p.n3, seedF, lvl, stop)) });
+    }
+    if (stop()) throw new Error("途中で止めました。");
+    fin.sort((a, b) => b.wr - a.wr); $("#atab").innerHTML = rankTable(fin, opps);
+    stepState(3, "done", `相手ごと${p.n3}試合で比べ直しました（下の表）。`);
+    // 4. 結果
+    const best = fin[0], before = fin.find((x) => x.name === best.name && x.tag === "調整前"), diff = best.base ? deckDiff(best.base, best.cards) : [];
+    AUTO.best = best.cards; AUTO.name = best.name.replace(/^(保存|今のデッキ)：/, "") + (best.tag === "調整後" ? "（自動調整）" : ""); AUTO.ai = best.ai;
+    const games = opps.length * p.n3, ci = (196 * Math.sqrt(best.wr * (1 - best.wr) / games)).toFixed(0);
+    stepState(4, "done", best.tag === "調整後" ? "調整後のデッキが一番でした。" : "調整しても元のデッキを上回らなかったので、元のデッキを選びました。");
+    $("#aresult").innerHTML = `<div class="result"><div class="muted">一番勝率が高かったデッキ</div><div class="big">${esc(best.name)}${best.tag === "調整後" ? "（調整後）" : ""}　${pct(best.wr)} <span class="muted" style="font-size:14px">±${ci}</span></div>
+      <div class="muted">${best.tag === "調整後" ? `調整前は ${pct(before.wr)} でした。` : "調整による上積みは確認できませんでした。"}一番苦手な相手デッキへの勝率は ${(best.min * 100).toFixed(0)}%。</div>
+      <div style="margin-top:6px">${Object.entries(best.arch).map(([a, v]) => `<span class="chip">${esc(a)} ${(v[0] / v[1] * 100).toFixed(0)}%</span>`).join("")}</div>
+      ${diff.length ? `<div style="margin-top:8px"><b>入れ替えたカード</b><table>${diff.map((x) => `<tr><td><span class="dot c-${BY[x.id].color}"></span><span class="nm" data-show="${x.id}">${esc(BY[x.id].name)}</span></td><td class="n">${x.from}枚 → ${x.to}枚</td><td class="${x.to > x.from ? "pos" : "neg"}">${x.to > x.from ? "増やす" : "減らす"}</td></tr>`).join("")}</table></div>` : ""}
+      <div class="row" style="margin-top:10px"><button class="b" id="aload">このデッキを読み込む</button><button class="g" data-go="eval">評価タブで確かめる</button></div>
+      <div class="muted" style="margin-top:6px">AIは人間ほど上手くないので、勝率の数字は高めに出ます。デッキ同士の順位の比較として見てください。</div></div>`;
+    bar(1);
+  } catch (e) { for (let i = 1; i <= 4; i++) if ($("#as" + i).classList.contains("run")) stepState(i, "", `<span class="${AUTO.stop ? "muted" : "err"}">${esc(e.message)}</span>`); }
+  BUSY = false; setAct(""); $("#arun").disabled = false; $("#astop").disabled = true;
+}
+
+// ---------------------------------------------------------------- AI学習（自己対戦 → 学習 → 検証 → 採用）
+function trainLogit(X, Y) {
+  const n = X.length, d = X[0].length, idx = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  const nt = Math.floor(n * 0.85), mu = new Array(d).fill(0), sd = new Array(d).fill(0);
+  for (let a = 0; a < nt; a++) for (let j = 0; j < d; j++) mu[j] += X[idx[a]][j] / nt;
+  for (let a = 0; a < nt; a++) for (let j = 0; j < d; j++) sd[j] += (X[idx[a]][j] - mu[j]) ** 2 / nt;
+  for (let j = 0; j < d; j++) sd[j] = Math.max(Math.sqrt(sd[j]), 0.2);   // まれにしか動かない特徴量が暴れないよう下限を置く
+  const Z = new Float64Array(n * d); for (let a = 0; a < n; a++) for (let j = 0; j < d; j++) Z[a * d + j] = Math.max(-4, Math.min(4, (X[idx[a]][j] - mu[j]) / sd[j]));
+  const w = new Float64Array(d), g = new Float64Array(d); let b = 0;
+  for (let it = 0; it < 250; it++) {
+    g.fill(0); let gb = 0;
+    for (let a = 0; a < nt; a++) { let z = b; const o = a * d; for (let j = 0; j < d; j++) z += w[j] * Z[o + j]; const e = 1 / (1 + Math.exp(-z)) - Y[idx[a]]; gb += e; for (let j = 0; j < d; j++) g[j] += e * Z[o + j]; }
+    for (let j = 0; j < d; j++) w[j] -= 0.3 * (g[j] / nt + 0.02 * w[j]); b -= 0.3 * gb / nt;
+  }
+  const sc = []; for (let a = nt; a < n; a++) { let z = b; for (let j = 0; j < d; j++) z += w[j] * Z[a * d + j]; sc.push([z, Y[idx[a]]]); }
+  sc.sort((p, q) => p[0] - q[0]); let pos = 0, rank = 0; sc.forEach(([, y], i) => { if (y) { pos++; rank += i + 1; } });
+  const neg = sc.length - pos, auc = pos && neg ? (rank - pos * (pos + 1) / 2) / (pos * neg) : 0.5;
+  return { mu, sd, w: Array.from(w), b, auc, states: n };
+}
+let LRN = { stop: false };
+function renderLearn() {
+  const hist = store.get("gcg.learnlog", []);
+  $("#lcur").innerHTML = `<table><tr><th>AIの性格</th><th>使っているデッキ</th><th>状態</th></tr>` + LBASES.filter((b) => META.decks.some((d) => baseOf(d.ai) === b) || MODELS[b]).map((b) => `<tr><td>${LNAME[b]}</td><td class="muted">${[...new Set(META.decks.filter((d) => baseOf(d.ai) === b).map((d) => d.arch))].join("、") || "-"}</td><td>${MODELS[b] ? `<span class="ok">学習版 第${MODELS[b].gen}世代</span>` : "初期のまま"}</td></tr>`).join("") + "</table>";
+  $("#lhist").innerHTML = hist.length ? `<tr><th>日時</th><th>性格</th><th class="n">局面数</th><th class="n">予測の精度</th><th class="n">検証の勝率</th><th>結果</th></tr>` + hist.slice().reverse().map((e) => `<tr><td class="muted">${esc(e.t)}</td><td>${LNAME[e.base] || e.base}</td><td class="n">${e.states}</td><td class="n">${e.auc.toFixed(2)}</td><td class="n">${e.n ? (e.w / e.n * 100).toFixed(0) + "% (" + e.n + ")" : "-"}</td><td>${e.adopted ? '<span class="ok">採用</span>' : e.n ? "不採用" : '<span class="muted">局面不足</span>'}</td></tr>`).join("") : '<tr><td class="muted">まだ学習していません。</td></tr>';
+}
+async function learnRun() {
+  if (BUSY) return say("ほかの計算が動いています。終わってから実行してください。");
+  const G = +$("#lgames").value, V = +$("#lver").value, msg = (s) => { $("#lmsg").textContent = s; TM.step(s); }, bar = (x) => { $("#lprog").style.width = (x * 100) + "%"; TM.progress(x); };
+  BUSY = true; setAct("AI学習：自己対戦 → 学習 → 検証", () => { LRN.stop = true; }, { noWins: true }); LRN = { stop: false }; $("#lrun").disabled = true; $("#lstop").disabled = false; const stop = () => LRN.stop;
+  try {
+    while (workers.length < wantWorkers()) mkWorker();
+    await sendModels(MODELS, false);
+    const ws = META.decks.map((d) => d.weight), tw = ws.reduce((a, b) => a + b, 0), pick = () => { let r = Math.random() * tw; for (let i = 0; i < ws.length; i++) { r -= ws[i]; if (r <= 0) return META.decks[i]; } return META.decks[0]; };
+    const s0 = Math.floor(Math.random() * 1e8), jobs = [], D = {}; let done = 0;
+    for (let k = 0; k < G; k += 4) { const a = pick(), b = pick(); jobs.push({ type: "selfplay", deck: a.cards, ai: aiName(a.ai, "L"), opp: b.cards, oppAi: aiName(b.ai, "L"), n: 4, seed: s0 + k }); }
+    await poolRun(jobs, (r) => { for (const [b, v] of Object.entries(r.data)) { const d = D[b] = D[b] || { X: [], Y: [] }; d.X.push(...v.X); d.Y.push(...v.Y); } done += 4; bar(done / G * 0.6); msg(`自己対戦 ${Math.min(done, G)} / ${G} 試合`); }, stop);
+    if (LRN.stop) throw new Error("途中で止めました。");
+    msg("棋譜から学習しています…"); await new Promise((r) => setTimeout(r, 30));
+    const cand = {}, hist = store.get("gcg.learnlog", []), now = new Date().toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }), ent = {};
+    // 全性格の棋譜をまとめて1つのモデルを学習し、性格ごとに検証して勝ち越した性格だけ採用する
+    const AX = [], AY = []; for (const d of Object.values(D)) { AX.push(...d.X); AY.push(...d.Y); }
+    if (AY.length < 1500) throw new Error(`棋譜が足りません（${AY.length}局面）。自己対戦の試合数を増やしてください。`);
+    const m = trainLogit(AX, AY);
+    for (const [b, d] of Object.entries(D)) {
+      if (!LBASES.includes(b) || d.Y.length < 200) continue;
+      ent[b] = { t: now, base: b, states: AY.length, auc: m.auc, w: 0, n: 0, adopted: false };
+      cand[b] = { mu: m.mu, sd: m.sd, w: m.w, b: m.b, clip: 4 };
+    }
+    await sendModels(cand, true);
+    const vj = []; for (const b of Object.keys(cand)) { const ds = META.decks.filter((d) => baseOf(d.ai) === b); for (let k = 0; k < V; k += 4) { const d = ds[(k / 4) % ds.length]; vj.push({ type: "batch", deck: d.cards, ai: b + "_C", opp: d.cards, oppAi: b + "_L", n: 4, seed: s0 + 7777 + k, _b: b }); } }
+    let vd = 0; await poolRun(vj, (r, m) => { ent[m._b].w += r.w; ent[m._b].n += r.n; vd++; bar(0.6 + vd / vj.length * 0.4); msg(`検証：学習したAI 対 今のAI　${vd * 4} / ${vj.length * 4} 試合`); }, stop);
+    if (LRN.stop) throw new Error("途中で止めました（採用は行っていません）。");
+    const got = [];
+    for (const b of Object.keys(cand)) if (ent[b].n >= 40 && ent[b].w / ent[b].n >= 0.55) { MODELS[b] = { ...cand[b], gen: ((MODELS[b] || {}).gen || 0) + 1 }; ent[b].adopted = true; got.push(LNAME[b]); }
+    store.set("gcg.models", MODELS); store.set("gcg.learnlog", hist.concat(Object.values(ent)).slice(-60));
+    await sendModels(MODELS, false); bar(1);
+    msg(got.length ? `完了：${got.join("、")} のAIを学習版に更新しました。` : "完了：今回は今のAIを上回るものがなく、採用はありません。もう一度まわすか、自己対戦の試合数を増やしてください。");
+  } catch (e) { $("#lmsg").innerHTML = `<span class="${LRN.stop ? "muted" : "err"}">${esc(e.message)}</span>`; }
+  BUSY = false; setAct(""); $("#lrun").disabled = false; $("#lstop").disabled = true; renderLearn();
+}
+
+// ---------------------------------------------------------------- 情報
+function renderInfo() {
+  const un = CARDS.filter((c) => c.unparsed && c.unparsed.length).length, hand = CARDS.filter((c) => !c.auto).length;
+  $("#infobox").innerHTML = `<b>このサイトについて</b>
+  <p>ガンダムカードゲームのデッキを組み、大会優勝デッキを使うAIと自分で対戦したり、AI同士で自動対戦させて勝率を調べたりできる非公式ツールです。対戦はすべてこの端末のブラウザ内で計算します。</p>
+  <b>「対戦」での操作</b>
+  <ul><li>自分で決めるもの：引き直し、カードのプレイ、ペアリング先、攻撃と攻撃対象、起動効果、ブロック、捨てるカード、任意効果を使うか。</li>
+  <li>自動で決まるもの：効果の対象（「敵ユニット1体を選ぶ」など）、バトル中・ターン終了時のアクションステップでのコマンド使用。</li></ul>
+  <b>データ</b>
+  <table><tr><td>バージョン</td><td>v${APP_VERSION}（build ${esc((VER.built || "local").slice(0, 7))}）</td></tr>
+  <tr><td>カード</td><td>${CARDS.length}種${SYNCINFO.when ? `（${esc(new Date(SYNCINFO.when).toLocaleString("ja-JP"))} に公式データと照合）` : `（${esc(VER.cards_updated || "-")} 時点）`}${SYNCINFO.err ? `<br><span class="warn">起動時の照合に失敗：${esc(SYNCINFO.err)}</span>` : ""}<br><span class="muted">起動時に公式カードリスト（yzRobo/gcg-api 経由）と照合し、新しいカードを取り込みます（端末ごとに6時間に1回）。</span></td></tr>
+  <tr><td>優勝デッキ</td><td>${META.decks.length}件（${esc(META.updated || "-")} 更新）<br><span class="muted">${esc(META.source || "")}。起動時に、毎日の自動更新が保存した最新版を読み込みます。</span></td></tr>
+  <tr><td>効果の再現</td><td>調整済 ${hand}種 ／ 自動変換 ${CARDS.length - hand - un}種 ／ 一部未対応 ${un}種</td></tr></table>
+  <b>結果の読み方（重要）</b>
+  <ul><li>AIは人間ほど上手くありません。特にMFと青白ブロッカーは実際より弱く、アグロの勝率が高めに出ます。</li>
+  <li>勝率の絶対値ではなく、デッキ同士・構築同士の比較に使ってください。</li>
+  <li>「一部未対応」のカードは、再現できていない効果を無いものとして対戦します。新弾のカードは、追加直後はこの状態になります。</li>
+  <li>20試合では±20ポイントほどぶれます。差を見たいときは試合数を増やしてください。</li></ul>
+  <p class="muted">本サイトは非公式のファンツールです。カード名・画像の権利は各権利者に帰属します。</p>`;
+}
+
+// ---------------------------------------------------------------- 操作
+function tab(t) { document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === t)); document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === t)); }
+$("#nav").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) tab(b.dataset.t); });
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-add]"); if (a) return addCard(a.dataset.add, +a.dataset.d);
+  const s = e.target.closest("[data-show]"); if (s) return showCard(s.dataset.show);
+  const r = e.target.closest("[data-replay]"); if (r) return replay(r.dataset.replay, r.dataset.ai);
+});
+for (const id of ["q", "fcol", "ftype", "fcost", "fset", "fdeck"]) $("#" + id).addEventListener("input", () => { shown = 120; renderCards(); });
+$("#more").onclick = () => { shown += 200; renderCards(); };
+$("#dname").oninput = () => { deckName = $("#dname").value; store.set("gcg.curname", deckName); renderDeckInfo(); renderCS(); };
+$("#dsave").onclick = () => { const n = deckName.trim(); if (!n) return say("デッキ名を入れてください。"); saved[n] = { ...deck }; store.set("gcg.decks", saved); renderDeck(); say("保存しました。"); };
+$("#dclear").onclick = () => { if (!total() || sure("clear", "デッキを空にします。")) setDeck({}, ""); };
+$("#dloadb").onclick = () => {
+  const v = $("#dload").value; if (!v) return; const k = v.slice(2);
+  if (v[0] === "s") setDeck(saved[k], k);
+  else if (v[0] === "p") { const d = SAMPLES.decks.find((x) => x.id === k); setDeck(d.cards, d.label); if (d.ai) $("#myai").value = d.ai.replace(/_s$/, ""); }
+  else { const d = META.decks.find((x) => x.id === k); setDeck(d.cards, d.arch + "（" + d.event + "）"); const b = d.ai.replace(/_s$/, ""); if ([...$("#myai").options].some((o) => o.value === b)) $("#myai").value = b; }
+};
+$("#ddel").onclick = () => { const v = $("#dload").value; if (v[0] !== "s") return say("保存したデッキを選んでください。"); if (!sure("del" + v, "保存したデッキを削除します。")) return; delete saved[v.slice(2)]; store.set("gcg.decks", saved); renderDeck(); };
+$("#dexport").onclick = () => { $("#dtext").value = Object.keys(deck).sort().map((k) => `${deck[k]} ${k}  # ${BY[k].name}`).join("\n"); };
+$("#dimport").onclick = () => { const [d, u] = parseDeckText($("#dtext").value.replace(/#.*$/gm, "")); if (!Object.keys(d).length) return say("カード番号が見つかりません。"); setDeck(d, null); if (u.length) say("データに無いカード番号を飛ばしました：" + [...new Set(u)].join(", ")); };
+$("#run").onclick = runEval;
+$("#pstart").onclick = pstart;
+$("#arun").onclick = autoBuild; $("#astop").onclick = () => { AUTO.stop = true; };
+for (const id of ["astart", "alevel"]) $("#" + id).addEventListener("input", autoInfo);
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-go]"); if (g) { tab(g.dataset.go); window.scrollTo(0, 0); return; }
+  if (e.target.closest("#aload") && AUTO.best) { setDeck(AUTO.best, AUTO.name); if (AUTO.ai && [...$("#myai").options].some((o) => o.value === AUTO.ai)) $("#myai").value = AUTO.ai; tab("deck"); say("デッキを読み込みました。「保存」で名前を付けて残せます。"); }
+});
+$("#lrun").onclick = learnRun; $("#lstop").onclick = () => { LRN.stop = true; };
+$("#lreset").onclick = () => { if (sure("lreset", "学習したAIと記録を消します。")) { MODELS = {}; store.set("gcg.models", {}); store.set("gcg.learnlog", []); sendModels(MODELS, false); renderLearn(); } };
+$("#csmode").oninput = renderCS;
+$("#csclear").onclick = () => { const m = $("#csmode").value; if (sure("cs" + m, "このデッキのカード別勝率を消します。")) { const all = store.get("gcg.cardstats", {}); if (all[m]) delete all[m][curName()]; store.set("gcg.cardstats", all); renderCS(); } };
+$("#help").onclick = showInfo;
+$("#ver").onclick = showInfo; $("#ver").onkeydown = (e) => { if (e.key === "Enter") showInfo(); };
+$("#tmStop").onclick = () => TM.stop();
+$("#tmMin").onclick = () => { const m = $("#tm").classList.toggle("min"); $("#tmMin").textContent = m ? "▴" : "▾"; };
+if (0) document.addEventListener("click", (e) => { const c = e.target.closest("[data-csclear]"); if (c && sure("cs" + c.dataset.csclear, "このデッキのカード別勝率を消します。")) { const all = store.get("gcg.cardstats", {}); if (all[c.dataset.csclear]) delete all[c.dataset.csclear][curName()]; store.set("gcg.cardstats", all); renderCS(); } });
+$("#precclear").onclick = () => { if (sure("rec", "戦績を消します。")) { store.set("gcg.record", {}); renderRecord(); } };
+$("#stop").onclick = () => { stopFlag = true; };
+$("#selall").onclick = () => document.querySelectorAll("[data-opp]").forEach((x) => { x.checked = true; });
+$("#selnone").onclick = () => document.querySelectorAll("[data-opp]").forEach((x) => { x.checked = false; });
+boot().catch((e) => { $("#status").innerHTML = `<span class="err">${esc(e.message)}</span>`; });
+</script>
+</body>
+</html>

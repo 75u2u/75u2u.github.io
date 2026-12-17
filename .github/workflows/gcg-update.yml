@@ -1,0 +1,38 @@
+name: GCG シミュレータのデータ更新
+on:
+  schedule:
+    - cron: "17 */6 * * *"   # 6時間ごと（日本時間 3:17, 9:17, 15:17, 21:17）
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gcg-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gcg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: カードリストを取り込む
+        run: python tools/import_cards.py
+      - name: 優勝デッキを取り込む
+        run: python tools/update_meta.py || echo "優勝デッキの取り込みに失敗（既存データを維持）"
+      - name: 動作確認（優勝デッキ同士を対戦させる）
+        run: python tools/selftest.py
+      - name: 版情報を更新
+        run: python tools/stamp.py
+      - name: 変更があれば保存
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git commit -m "GCG: データ更新 $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep 5; done
+          exit 1
