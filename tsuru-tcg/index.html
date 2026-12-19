@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ツルカードゲーム</title>
-<meta name="claude:search" content="ツルカードゲーム（TSURU CARD GAME）。ブラウザで遊べるオリジナルのトレーディングカードゲーム。カードにはイラストがあり、クリックで効果の詳細を表示。タイトルから全カードリストを閲覧でき、カードの名前・イラスト・効果・数値の編集や新規カードの追加もできる。紅・蒼・翠の3色のデッキでCPUと1対1で対戦し、シールドを全て割ってとどめを刺すと勝ち。エネルギーチャージ、シールドトリガー、進化、2枚ブレイクの制圧といった仕組みを持つ。デッキ構築とルール説明の画面、操作を案内するチュートリアル、部屋コードで友人と遊べるオンライン対戦もある。自動生成されるBGMと効果音つき（ON/OFF可）。">
+<meta name="claude:search" content="ツルカードゲーム（TSURU CARD GAME）。ブラウザで遊べるオリジナルのトレーディングカードゲーム。カードにはイラストがあり、クリックで効果の詳細を表示。タイトルから全カードリストを閲覧でき、カードの名前・イラスト・効果・数値の編集や新規カードの追加もできる。紅・蒼・翠の3色のデッキでCPUと1対1で対戦し、シールドを全て割ってとどめを刺すと勝ち。1ターン1体の召喚とリリース、リーダー、シールドトリガー、進化、2枚ブレイクの制圧といった仕組みを持つ。デッキ構築とルール説明の画面、操作を案内するチュートリアル、部屋コードで友人と遊べるオンライン対戦もある。自動生成されるBGMと効果音つき（ON/OFF可）。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -300,6 +300,39 @@ button.aud.on{color:var(--acc);border-color:var(--acc);border-style:solid}
 .card.r-LR.tapped::after{opacity:.4}
 </style>
 <style>
+/* leader */
+.card.leader{background:linear-gradient(165deg,color-mix(in srgb,var(--c) 55%,#111) 0%,color-mix(in srgb,var(--c2) 40%,#141a33) 60%,#141a33 100%);border:3px solid var(--c);outline:2px solid var(--c2);outline-offset:-6px}
+.card.leader .cost{background:linear-gradient(135deg,#ffd35a,#ff9d3c);color:#1b1600}
+.card .kw .k-lead{background:linear-gradient(90deg,#ffd35a,#ff9d3c);color:#1b1600;font-weight:900;letter-spacing:.06em}
+.card .st .life{color:#ffd35a}
+.card .kw .k-rel{background:#ff8a3c;color:#2a1000;font-weight:800}
+.pinfo .sumi b{color:#7cf3a0;font-size:18px;margin:0 2px}
+.leadslot{flex:none;display:flex;align-items:center;padding-right:16px;margin-right:2px;border-right:2px dashed #ffffff22}
+.leadpick .lopt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border-radius:12px;border:2px solid transparent}
+.leadpick .lopt.on{border-color:var(--acc);background:#ffd35a14}
+.cnt.offc .card{opacity:.45}
+/* summoning sickness / ready */
+.card .zz{position:absolute;left:0;right:0;top:34px;height:60px;display:grid;place-items:center;font:900 30px Orbitron,sans-serif;color:#cfd8ff;text-shadow:0 0 8px #000,0 0 2px #000;background:#0b0f2299;border-radius:6px;margin:0 6px;letter-spacing:.05em;pointer-events:none;animation:zzf 2.4s ease-in-out infinite}
+@keyframes zzf{0%,100%{opacity:.75}50%{opacity:1}}
+.card .sbadge{position:absolute;left:50%;transform:translateX(-50%);bottom:-11px;white-space:nowrap;border-radius:999px;font-size:10px;font-weight:800;padding:1px 8px;z-index:2;pointer-events:none}
+.card .sbadge.sick{background:#3a4270;color:#dfe4ff;border:1px solid #7d86c4}
+.card .sbadge.rdy{background:#7cf3a0;color:#05250f}
+.card.big .zz,.card.big .sbadge{display:none}
+/* attack highlight & arrow */
+.card.atking{box-shadow:0 0 0 3px #ff5a4a,0 0 22px #ff5a4a}
+.card.atked{box-shadow:0 0 0 3px #ff5a4a,0 0 22px #ff5a4a;animation:pulse .8s infinite}
+#atkarrow{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:8}
+#atkarrow path.ln{fill:none;stroke:#ff5a4a;stroke-width:6;stroke-linecap:round;stroke-dasharray:14 10;animation:dash .6s linear infinite;filter:drop-shadow(0 0 6px #ff5a4acc)}
+@keyframes dash{to{stroke-dashoffset:-24}}
+/* docked prompt (block / response) */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:11;width:min(760px,calc(100vw - 16px));background:#141a33f2;border:2px solid #ff5a4a;border-radius:16px;padding:10px 12px;box-shadow:0 8px 30px #000c;backdrop-filter:blur(4px)}
+.dock .dtitle{font-weight:800;font-size:15px;margin-bottom:8px}
+.dock .dbtns{display:flex;flex-wrap:wrap;gap:8px}
+.dock .dbtns button{flex:1 1 auto;min-height:42px}
+.board.docked{padding-bottom:170px}
+@media(max-width:700px){.dock{bottom:0;border-radius:16px 16px 0 0;width:100vw;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}.dock .dtitle{font-size:13px}.board.docked{padding-bottom:220px}.leadslot{padding-right:10px}}
+</style>
+<style>
 .diag{margin-top:14px;max-width:620px;background:#0007;border:1px dashed var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
 .diag summary{cursor:pointer;color:var(--mut);min-height:32px}
 .diag ul{margin:6px 0 0;padding-left:18px}
@@ -310,7 +343,7 @@ button.aud.on{color:var(--acc);border-color:var(--acc);border-style:solid}
 const COLORS={
   R:{n:'紅',c:'#ec5a3c',a:'#ffd35a',d:'高い攻撃力と火力で一気に押し切る。'},
   B:{n:'蒼',c:'#3f8fe8',a:'#c8f0ff',d:'ドロー・手札戻し・ブロッカーで盤面を支配する。'},
-  G:{n:'翠',c:'#3dba62',a:'#e2ff8f',d:'エネルギー加速から大型ユニットで圧倒する。'},
+  G:{n:'翠',c:'#3dba62',a:'#e2ff8f',d:'召喚の回数を増やして展開し、大型ユニットで圧倒する。'},
   K:{n:'黒',c:'#8b55d6',a:'#e6c2ff',d:'確実な破壊と、破壊されても得をする粘り強さ。'},
   W:{n:'白',c:'#e6dbb0',a:'#fff4bf',d:'回復・シールド追加・味方強化で守り抜く。'}};
 const ALL_COLORS={...COLORS};
@@ -331,18 +364,20 @@ const EFF={
   rally:{t:'このターン、自分のユニット全てのAP+2。',need:'own'},
   bless:{t:'このターン、自分のユニット全てのAP+1。それらのダメージを全て回復。',need:'own'},
   healAll:{t:'自分のユニット全てのダメージを回復。'},
-  ramp1:{t:'エネルギーを1増やす（レスト状態で増える。最大10）。'},
-  ramp2:{t:'エネルギーを2増やす（レスト状態で増える。最大10）。'},
-  roar:{t:'相手のユニット1体に2ダメージ。エネルギーを1増やす（レスト状態）。'},
+  ramp1:{t:'このターン、ユニットをもう1体出せる（召喚の回数+1）。'},
+  ramp2:{t:'カードを1枚引く。このターン、ユニットをもう1体出せる（召喚の回数+1）。'},
+  roar:{t:'相手のユニット1体に2ダメージ。このターン、ユニットをもう1体出せる（召喚の回数+1）。'},
   shield1:{t:'山札の上1枚をシールドに加える（最大5枚）。'},
   raise:{t:'自分のトラッシュのユニット1枚を手札に戻す。',need:'trash'},
   raisedraw:{t:'自分のトラッシュのユニット1枚を手札に戻し、カードを1枚引く。'},
   sac2:{t:'自分のユニット1体を破壊し、カードを2枚引く。',need:'own'},
   grow2:{t:'自分のユニット1体のAP+1・HP+2（場にいる間ずっと）。',need:'own'},
+  pump2:{t:'このターン、自分のユニット1体のAP+2。',need:'own'},
 };
-const DEFF_OK=['draw1','draw2','ramp1','shield1','aoe1','ping1','raise','healAll'];
-const MAXE=10;
-const KWD={'ブロッカー':'相手が攻撃した時、このユニットをレストして代わりにバトルできる。','制圧':'プレイヤーを攻撃した時、シールドを2枚ブレイクする。'};
+const DEFF_OK=['draw1','draw2','shield1','aoe1','ping1','raise','healAll'];
+const relNeed=c=>c&&c.type==='unit'&&!c.evo?(c.cost>=7?2:c.cost>=5?1:0):0; // 遊戯王式：レベル5〜6はリリース1体、7以上は2体
+const RESP_NG=['draw1','draw2','ramp1','ramp2','raise','raisedraw','sac2']; // 相手の攻撃への対応としては出さない効果
+const KWD={'ブロッカー':'相手が攻撃した時、このユニットをレストして代わりにバトルできる。','制圧':'相手リーダーを攻撃した時、シールドを2枚ブレイクする。'};
 
 /* ============ CARD DATA ============ */
 const CARDS={
@@ -371,7 +406,7 @@ G02:{name:'ファングハンター',color:'G',type:'unit',cost:2,ap:2,hp:3,trai
 G03:{name:'ウッドガード',color:'G',type:'unit',cost:2,ap:1,hp:2,trait:'獣',kw:['ブロッカー'],trig:true},
 G04:{name:'ホーンバイソン',color:'G',type:'unit',cost:3,ap:4,hp:4,trait:'獣',kw:[]},
 G05:{name:'レオガルド',color:'G',type:'unit',cost:4,ap:6,hp:6,trait:'獣',evo:'獣',kw:['制圧']},
-G06:{name:'リーフィー',color:'G',type:'unit',cost:1,ap:1,hp:2,trait:'獣',kw:[],deff:'ramp1'},
+G06:{name:'リーフィー',color:'G',type:'unit',cost:1,ap:1,hp:2,trait:'獣',kw:[],deff:'draw1'},
 G07:{name:'ハーベスト',color:'G',type:'tactic',cost:3,eff:'ramp2'},
 G08:{name:'ワイルドロア',color:'G',type:'tactic',cost:4,eff:'roar',trig:true},
 G09:{name:'ギガマンモス',color:'G',type:'unit',cost:6,ap:6,hp:7,trait:'獣',kw:['制圧']},
@@ -396,16 +431,19 @@ W07:{name:'セイントプレア',color:'W',type:'tactic',cost:2,eff:'shield1',t
 W08:{name:'ジャッジメント',color:'W',type:'tactic',cost:3,eff:'judge',trig:true},
 W09:{name:'ユナイト',color:'W',type:'tactic',cost:2,eff:'bless'},
 W10:{name:'ガーディア',color:'W',type:'unit',cost:7,ap:3,hp:10,trait:'聖',kw:['ブロッカー'],eff:'shield1'},
+L01:{name:'カグラ',color:'R',color2:'B',type:'leader',cost:0,ap:2,life:6,eff:'shot2',rar:'R'},
+L02:{name:'ミナモ',color:'B',color2:'G',type:'leader',cost:0,ap:2,life:6,eff:'freeze',rar:'R'},
+L03:{name:'ガイア',color:'G',color2:'R',type:'leader',cost:0,ap:2,life:6,eff:'grow2',rar:'R'},
 };
 const COUNTS={R:{R01:2,R02:2,R03:2,R04:2,R05:1,R06:1,R07:1,R08:2,R09:1,R10:1},B:{B01:2,B02:2,B03:2,B04:1,B05:1,B06:2,B07:1,B08:2,B09:1,B10:1},G:{G01:2,G02:2,G03:2,G04:2,G05:1,G06:2,G07:1,G08:1,G09:1,G10:1},
   K:{K01:2,K02:2,K03:2,K04:1,K05:1,K06:2,K07:1,K08:1,K09:1,K10:2},W:{W01:2,W02:2,W03:2,W04:2,W05:1,W06:2,W07:1,W08:1,W09:1,W10:1}};
-const STARTERS=[{key:'RB',name:'紅蒼・テンポコントロール',cols:'RB'},{key:'BG',name:'蒼翠・鉄壁ランプ',cols:'BG'},{key:'GR',name:'翠紅・ビッグアタック',cols:'GR'}];
+const STARTERS=[{key:'RB',name:'紅蒼・テンポコントロール',cols:'RB',leader:'L01'},{key:'BG',name:'蒼翠・鉄壁ランプ',cols:'BG',leader:'L02'},{key:'GR',name:'翠紅・ビッグアタック',cols:'GR',leader:'L03'}];
 const RARITY={C:'コモン',U:'アンコモン',R:'レア',LR:'レジェンドレア'};
 const RAR={R07:'LR',R05:'R',R06:'R',R04:'U',R09:'U',R10:'U',B05:'LR',B04:'R',B07:'R',B03:'U',B08:'U',B10:'U',G10:'LR',G05:'R',G09:'R',G04:'U',G07:'U',G08:'U',
  K05:'LR',K04:'R',K07:'R',K03:'U',K09:'U',K10:'U',W10:'LR',W05:'R',W08:'R',W04:'U',W09:'U',W03:'U'};
 const rarOf=c=>c&&RARITY[c.rar]?c.rar:'C';
 const SETS={ST1:{name:'スターターデッキ Ver.1',code:'ST1'},ORG:{name:'オリジナル（自作カード）',code:'ORG'}};
-const VERSION='v1.6';
+const VERSION='v1.7';
 
 /* ============ ART MOTIFS ============ */
 const MOTIF_LBL={whelp:'ヒバナドラゴ',dragon:'竜',wyvern:'翼竜',warrior:'戦士',doll:'人形',fireball:'火球',banner:'旗',drone:'ドローン',mech:'機兵',fortress:'要塞',wave:'大波',book:'書物',ice:'氷結晶',critter:'小獣',wolf:'狼',bison:'バイソン',lion:'獅子',mammoth:'マンモス',treant:'大樹',seed:'芽吹き',roar:'咆哮',imp:'小鬼',skull:'骸骨',witch:'魔女',knight:'暗黒騎士',demon:'魔王',scythe:'大鎌',chalice:'杯',portal:'冥界の門',snake:'大蛇',priest:'僧侶',angel:'天使',barrier:'光の盾',sun:'聖なる光',cathedral:'大聖堂'};
@@ -414,8 +452,9 @@ const ART={R01:['whelp'],R02:['warrior',{sword:1}],R03:['warrior',{shield:1}],R0
 B01:['drone'],B02:['mech',{shield:1}],B03:['mech',{}],B04:['mech',{big:1,shield:1}],B05:['fortress'],B06:['drone',{eye:1}],B07:['wave'],B08:['book'],B09:['ice'],B10:['mech',{shield:1,twin:1}],
 G01:['critter'],G02:['wolf'],G03:['treant',{s:.75}],G04:['bison'],G05:['lion'],G06:['seed',{sprite:1}],G07:['seed'],G08:['roar'],G09:['mammoth'],G10:['treant',{s:1.1}],
 K01:['imp'],K02:['skull'],K03:['witch'],K04:['knight'],K05:['demon'],K06:['doll'],K07:['scythe'],K08:['chalice'],K09:['portal'],K10:['snake'],
+L01:['warrior',{sword:1}],L02:['priest'],L03:['knight'],
 W01:['priest',{s:.8}],W02:['warrior',{shield:1}],W03:['priest'],W04:['angel',{s:.85}],W05:['angel',{s:1.1}],W06:['barrier',{glow:1}],W07:['barrier'],W08:['sun'],W09:['banner'],W10:['cathedral']};
-const DEF_MOTIF={unit:{R:'dragon',B:'mech',G:'bison',K:'imp',W:'angel'},tactic:{R:'fireball',B:'wave',G:'seed',K:'scythe',W:'sun'}};
+const DEF_MOTIF={unit:{R:'dragon',B:'mech',G:'bison',K:'imp',W:'angel'},tactic:{R:'fireball',B:'wave',G:'seed',K:'scythe',W:'sun'},leader:{R:'warrior',B:'priest',G:'knight',K:'witch',W:'angel'}};
 
 /* ============ USER CARD STORE ============ */
 for(const[k,v]of Object.entries(CARDS))v.rar=v.rar||RAR[k]||'C';
@@ -427,12 +466,13 @@ const cardNo=id=>{if(CARDS[id]&&CARDS[id]._no)return CARDS[id]._no;const st=setO
 function sanitize(o){
   const n=(x,lo,hi,d)=>{x=Math.round(+x);return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d;};
   const str=(s,m)=>String(s??'').trim().slice(0,m);
-  if(!o||!ALL_COLORS[o.color]||!['unit','tactic'].includes(o.type))return null;
+  if(!o||!ALL_COLORS[o.color]||!['unit','tactic','leader'].includes(o.type))return null;
   const c={name:str(o.name,20)||'名無しのカード',color:o.color,type:o.type,cost:n(o.cost,0,10,1)};
   if(c.type==='unit'){c.ap=n(o.ap,0,20,1);c.hp=n(o.hp,1,30,1);c.trait=str(o.trait,8)||'無';c.kw=(Array.isArray(o.kw)?o.kw:[]).map(k=>k==='突破'?'制圧':k).filter(k=>KWD[k]);
     if(o.evo)c.evo=str(o.evo,8);if(EFF[o.eff])c.eff=o.eff;if(DEFF_OK.includes(o.deff))c.deff=o.deff;}
   if(c.type==='tactic')c.eff=EFF[o.eff]?o.eff:'draw1';
-  if(o.trig)c.trig=true;
+  if(c.type==='leader'){c.cost=0;c.ap=n(o.ap,0,20,2);c.life=n(o.life,1,8,5);if(EFF[o.eff])c.eff=o.eff;if(ALL_COLORS[o.color2]&&o.color2!==o.color)c.color2=o.color2;}
+  else if(o.trig)c.trig=true;
   if(typeof o.img==='string'&&o.img.length<400000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(o.img))c.img=o.img;
   if(MOTIFS.includes(o.art))c.art=o.art;
   if(o.custom)c.custom=true;
@@ -446,12 +486,21 @@ for(const[k,v]of Object.entries(USER)){const c=sanitize(v);if(c&&/^[A-Za-z0-9_]{
 function saveCards(){try{localStorage.setItem('tc_cards',JSON.stringify(USER));return true;}catch(e){return false;}}
 
 const cd=id=>CARDS[id];
-function typeLabel(c){return c.type==='tactic'?'タクティクス':c.evo?'進化ユニット':'ユニット';}
+function typeLabel(c){return c.type==='leader'?'リーダー':c.type==='tactic'?'タクティクス':c.evo?'進化ユニット':'ユニット';}
+const lcols=c=>[c.color,c.color2].filter(k=>k&&COLORS[k]);
+const colName=c=>c.type==='leader'?lcols(c).map(k=>COLORS[k].n).join('／'):COLORS[c.color].n;
+const LEADERS=()=>Object.keys(CARDS).filter(k=>cd(k).type==='leader');
+function autoLeader(ids){const cnt={};for(const id of ids)if(CARDS[id]&&cd(id).type!=='leader')cnt[cd(id).color]=(cnt[cd(id).color]||0)+1;
+  return best(LEADERS(),k=>lcols(cd(k)).reduce((s,c)=>s+(cnt[c]||0),0)*10+(BASE[k]?1:0))||null;}
 function fullText(c){
   const t=[];
-  if(c.evo)t.push(`【進化】場にいる自分の〈${c.evo}〉ユニット（進化していないもの）の上に重ねて出す。場のユニット数は増えず、受けているダメージ・強化はそのまま引き継ぐ。重ねたターンからすぐ攻撃できる（元がレスト中ならレストのまま）。`);
+  if(c.type==='leader'){t.push(`【リーダー】デッキに1枚（30枚とは別）。デッキには${lcols(c).map(k=>COLORS[k].n).join('・')}のカードだけを入れられる。ゲーム開始時のシールド＝ライフ${c.life}枚。`);
+    t.push('【リーダーの攻撃】自分のターンに1回、レストして攻撃できる（召喚酔いなし・先攻1ターン目は不可）。バトルでダメージを受けず、破壊されない。ブロックはできない。');
+    if(c.eff)t.push(`【起動・ターン1回】自分のターン中に使える：${EFF[c.eff].t}`);return t;}
+  if(c.evo)t.push(`【進化】場にいる自分の同じ色の〈${c.evo}〉ユニット（進化していないもの）の上に重ねて出す。場のユニット数は増えず、受けているダメージ・強化はそのまま引き継ぐ。重ねたターンからすぐ攻撃できる（元がレスト中ならレストのまま）。`);
   (c.kw||[]).forEach(k=>t.push(`【${k}】${KWD[k]}`));
-  if(c.trig)t.push('【トリガー】シールドからブレイクされた時、コストを払わずに使える。');
+  if(relNeed(c))t.push(`【リリース】出す時、自分の場のユニットを${relNeed(c)}体リリース（トラッシュへ）する。`);
+  if(c.trig)t.push('【トリガー】シールドからブレイクされた時、その場で無料で使える（ユニットならリリース不要・召喚の回数にも数えない）。');
   if(c.eff)t.push((c.type==='tactic'?'':'登場時：')+EFF[c.eff].t);
   if(c.type==='tactic')t.push('自分のターン中か、相手のユニットが攻撃してきた時に使える。');
   if(c.deff)t.push('破壊された時：'+EFF[c.deff].t+(c.deff==='ping1'?'（対象は自動で選ばれる）':''));
@@ -460,6 +509,7 @@ function fullText(c){
 const KCLS={'ブロッカー':'k-blk','制圧':'k-sup'};
 function kwText(t){return esc(t).replace(/【(速攻|ブロッカー|制圧|トリガー|進化)([^】]*)】/g,(m,k,rest)=>`<span class="kwtag ${k==='トリガー'?'tg':k==='進化'?'k-evo':KCLS[k]}">【${k}${rest}】</span>`);}
 const hasFx=c=>!!(c.eff||c.deff);
+function starterDeck(st){return [st.leader,...starterList(st.cols)].filter(id=>CARDS[id]);}
 function starterList(cols){const l=[];for(const c of cols)for(const[id,n]of Object.entries(COUNTS[c]))if(CARDS[id])for(let i=0;i<n;i++)l.push(id);return l;}
 
 /* ============ ENGINE ============ */
@@ -475,16 +525,19 @@ const apVs=(a,d)=>apOf(a);
 const costU=u=>cd(u.cardId).cost+u.stack.reduce((s,i)=>s+cd(i).cost,0);
 const best=(arr,score)=>{let b=null,bs=-1e9;for(const x of arr){const s=score(x);if(s>bs){bs=s;b=x;}}return b;};
 function log(m,cls=''){if(!G)return;G.log.unshift({m,cls});if(G.log.length>80)G.log.pop();sfxFromLog(m);tutOnLog(m);}
-function newPlayer(list,name,ai,keep){return{name,ai,deck:keep?list.filter(id=>CARDS[id]).reverse():shuffle(list.filter(id=>CARDS[id])),hand:[],energy:[],field:[],shields:[],trash:[],charged:false};}
+function newLeader(id){return{isL:true,uid:'L',cardId:id,stack:[],dmg:0,tapped:false,sick:false,apB:0,hpB:0,tmpAp:0,used:false};}
+function newPlayer(list,name,ai,keep){const ok=id=>CARDS[id]&&cd(id).type!=='leader';const main=list.filter(ok);
+  const lid=list.find(id=>CARDS[id]&&cd(id).type==='leader')||autoLeader(main);
+  return{name,ai,leader:lid?newLeader(lid):null,deck:keep?main.reverse():shuffle(main),hand:[],energy:[],sum:0,field:[],shields:[],trash:[],charged:false};}
+const lifeOf=p=>p.leader?cd(p.leader.cardId).life||5:5;
 function ownerOf(u){return G.p.findIndex(p=>p.field.includes(u));}
 
 async function startGame(d0,d1,ai0,ai1,opt={}){
   G={tut:opt.tut?{i:0,done:false,nudge:''}:null,p:[newPlayer(d0,opt.names?opt.names[0]:'あなた',ai0,opt.order),newPlayer(d1,opt.names?opt.names[1]:'CPU',ai1,opt.order)],turn:0,active:0,over:false,winner:null,log:[],pick:null,modal:null,busy:false,online:opt.remote?'host':null};
   if(opt.remote)G.p[1].remote=true;
-  for(const p of G.p){for(let i=0;i<5&&p.deck.length;i++)p.shields.push(p.deck.pop());for(let i=0;i<5&&p.deck.length;i++)p.hand.push(p.deck.pop());}
+  for(const p of G.p){for(let i=0;i<(opt.tut?5:lifeOf(p))&&p.deck.length;i++)p.shields.push(p.deck.pop());for(let i=0;i<5&&p.deck.length;i++)p.hand.push(p.deck.pop());}
   G.first=opt.first!=null?opt.first:Math.random()<.5?0:1;G.active=G.first;
-  G.p[1-G.first].energy.push({tapped:false,ex:true},{tapped:false,ex:true}); // 後攻：使い切りのEXエネルギー2つ
-  log(`${G.p[G.first].name}の先攻です。（先攻1ターン目はドローなし）`);
+  log(`${G.p[G.first].name}の先攻です。（先攻1ターン目はドローなし・攻撃なし）`);
   await startTurn();
 }
 function gameOver(w,why){if(G.over)return;G.over=true;G.winner=w;log(why,'y');render();}
@@ -493,7 +546,7 @@ async function startTurn(){
   if(G.over)return;
   const pi=G.active,p=G.p[pi];G.turn++;
   if(G.turn>120){G.over=true;G.winner=-1;log('規定ターン到達で引き分け','y');render();return;}
-  p.field.forEach(u=>{u.tapped=false;u.sick=false;});p.energy.forEach(e=>e.tapped=false);if(p.energy.filter(e=>!e.ex).length<MAXE)p.energy.push({tapped:false});
+  p.field.forEach(u=>{u.tapped=false;u.sick=false;});if(p.leader){p.leader.tapped=false;p.leader.used=false;}p.sum=1;
   if(G.turn>1){if(!draw(p)){gameOver(1-pi,`${p.name}の山札が尽きた！ ${G.p[1-pi].name}の勝利`);return;}}
   log(`── ターン${G.turn}：${p.name} ──`,pi?'c':'y');
   render();
@@ -501,11 +554,10 @@ async function startTurn(){
 }
 async function endTurn(){if(G.over)return;G.p.forEach(pl=>pl.field.forEach(u=>u.tmpAp=0));G.active=1-G.active;await startTurn();}
 
-const canAtk=u=>!u.tapped&&!u.sick&&G.turn>1; // 先攻の1ターン目は攻撃できない
-const untapped=p=>p.energy.filter(e=>!e.tapped).length;
-const canAfford=(p,id)=>untapped(p)>=cd(id).cost;
-function pay(p,n){for(const ex of[false,true])for(const e of p.energy){if(n<=0)break;if(!e.tapped&&!!e.ex===ex){e.tapped=true;n--;}}if(p.energy.some(e=>e.ex&&e.tapped)){p.energy=p.energy.filter(e=>!(e.ex&&e.tapped));log(`${p.name}：EXエネルギーを使った`);}}
-function evoBases(p,c){return p.field.filter(u=>traitOf(u)===c.evo&&!cd(u.cardId).evo);}
+const canAtk=u=>!!u&&!u.tapped&&!u.sick&&G.turn>1; // 先攻の1ターン目は攻撃できない
+function lAbilOk(pi){const p=G.p[pi],L=p&&p.leader;if(!L)return false;const c=cd(L.cardId);return !!(c&&c.eff&&EFF[c.eff])&&!L.used&&needOk(pi,EFF[c.eff].need);}
+async function useLeader(pi){const p=G.p[pi],L=p.leader,c=cd(L.cardId);L.used=true;log(`${p.name}：リーダー「${c.name}」の起動能力！`,'y');render();await doEff(c.eff,pi);}
+function evoBases(p,c){return p.field.filter(u=>traitOf(u)===c.evo&&colorOf(u)===c.color&&!cd(u.cardId).evo);}
 const trashUnits=p=>p.trash.filter(id=>cd(id).type==='unit');
 function needOk(pi,need){
   const me=G.p[pi],op=G.p[1-pi];
@@ -515,13 +567,17 @@ function needOk(pi,need){
 }
 function validUse(pi,id){
   const p=G.p[pi],c=cd(id);
-  if(c.type==='unit')return c.evo?evoBases(p,c).length>0:p.field.length<5;
+  if(c.type==='unit'){if(c.evo)return evoBases(p,c).length>0;const n=relNeed(c);return p.sum>0&&p.field.length>=n&&p.field.length-n<5;}
   return needOk(pi,EFF[c.eff].need);
 }
-const playable=(pi,id)=>canAfford(G.p[pi],id)&&validUse(pi,id);
+const playable=(pi,id)=>validUse(pi,id);
 
 function newUnit(id){return{uid:++uidc,cardId:id,stack:[],apB:0,hpB:0,dmg:0,tapped:false,sick:true,tmpAp:0};}
-async function playCard(pi,idx,target){const p=G.p[pi];const id=p.hand.splice(idx,1)[0];pay(p,cd(id).cost);await putCard(pi,id,target);}
+async function playCard(pi,idx,target,rel){const p=G.p[pi];const id=p.hand[idx],c=cd(id);
+  if(c.type==='unit'&&!c.evo){const n=relNeed(c);if(n){if(!rel||rel.length!==n)rel=p.field.slice().sort((a,b)=>valScore(a)-valScore(b)).slice(0,n);for(const u of rel)release(u);}p.sum--;}
+  p.hand.splice(p.hand.indexOf(id),1);await putCard(pi,id,target);}
+function release(u){const o=removeUnit(u);if(o<0)return;G.p[o].trash.push(u.cardId,...u.stack);log(`${G.p[o].name}：「${cd(u.cardId).name}」をリリースした`);}
+const relCands=(pi,c)=>relNeed(c)?G.p[pi].field:[];
 async function putCard(pi,id,target){
   const p=G.p[pi],c=cd(id);
   if(c.type==='unit'&&!c.evo){const u=newUnit(id);p.field.push(u);log(`${p.name}：「${c.name}」を登場させた`);render();if(c.eff)await doEff(c.eff,pi);}
@@ -536,7 +592,7 @@ async function chooseUnit(pi,cands,msg,score){
 }
 const dmgScore=n=>u=>(rem(u)<=n?100:0)+costU(u)*10+apOf(u);
 const valScore=u=>costU(u)*10+apOf(u);
-function ramp(p,n){let k=0;for(let i=0;i<n&&p.energy.filter(e=>!e.ex).length<MAXE;i++){p.energy.push({tapped:true});k++;}if(k)log(`${p.name}のエネルギーが${k}増えた`);}
+function gainSum(p,n){p.sum+=n;log(`${p.name}：このターン、ユニットをもう${n}体出せる`);}
 function addShield(p){if(p.deck.length&&p.shields.length<5){p.shields.push(p.deck.pop());log(`${p.name}のシールドが1枚増えた`);}}
 function raiseId(p,id){const i=p.trash.indexOf(id);if(i<0)return;p.trash.splice(i,1);p.hand.push(id);log(`${p.name}：トラッシュの「${cd(id).name}」を手札に戻した`);}
 const bestTrashUnit=p=>best(trashUnits(p),id=>cd(id).cost);
@@ -557,26 +613,27 @@ async function doEff(eff,pi){
     case 'bounce':t=await chooseUnit(pi,op.field,'手札に戻す相手ユニットを選択',valScore);if(t)bounce(t);break;
     case 'freeze':t=await chooseUnit(pi,op.field.filter(u=>!u.tapped),'レストする相手ユニットを選択',u=>(me.field.some(a=>!a.tapped&&!a.sick&&apVs(a,u)>=rem(u))?100:0)+costU(u)+(hasKw(u,'ブロッカー')?20:0));if(t){t.tapped=true;log(`「${cd(t.cardId).name}」をレストした`);}break;
     case 'healAll':me.field.forEach(u=>u.dmg=0);break;
-    case 'ramp1':ramp(me,1);break;
-    case 'ramp2':ramp(me,2);break;
-    case 'roar':t=await chooseUnit(pi,op.field,'2ダメージを与える相手ユニットを選択',dmgScore(2));if(t)damage(t,2);ramp(me,1);break;
+    case 'ramp1':gainSum(me,1);break;
+    case 'ramp2':draw(me,1);gainSum(me,1);break;
+    case 'roar':t=await chooseUnit(pi,op.field,'2ダメージを与える相手ユニットを選択',dmgScore(2));if(t)damage(t,2);gainSum(me,1);break;
     case 'shield1':addShield(me);break;
     case 'raise':case 'raisedraw':{
       const tu=trashUnits(me);
       if(tu.length){let id;
         if(me.ai)id=bestTrashUnit(me);
-        else{const opts=[...new Set(tu)].sort((a,b)=>cd(b).cost-cd(a).cost).slice(0,6);const i=await ask('トラッシュから手札に戻すユニットを選択',opts.map(x=>`${cd(x).name}（コスト${cd(x).cost}）`),null,pi);id=opts[i];}
+        else{const opts=[...new Set(tu)].sort((a,b)=>cd(b).cost-cd(a).cost).slice(0,6);const i=await ask('トラッシュから手札に戻すユニットを選択',opts.map(x=>`${cd(x).name}（レベル${cd(x).cost}）`),null,pi);id=opts[i];}
         if(id)raiseId(me,id);}
       if(eff==='raisedraw')draw(me,1);break;}
     case 'grow2':t=await chooseUnit(pi,me.field,'強化する自分のユニットを選択',u=>valScore(u)+(u.sick?0:5));if(t){t.apB=(t.apB||0)+1;t.hpB=(t.hpB||0)+2;log(`「${cd(t.cardId).name}」がAP+1・HP+2された`);}break;
     case 'sac2':t=await chooseUnit(pi,me.field,'破壊する自分のユニットを選択',u=>-valScore(u));if(t){destroy(t);draw(me,2);}break;
+    case 'pump2':t=await chooseUnit(pi,me.field,'このターンAP+2する自分のユニットを選択',u=>(canAtk(u)?50:0)+apOf(u));if(t){t.tmpAp=(t.tmpAp||0)+2;log(`「${cd(t.cardId).name}」のAPがこのターン+2`);}break;
   }
   render();
 }
 function runDeff(eff,pi){ // 破壊時効果：同期・自動対象
   const me=G.p[pi],op=G.p[1-pi];
   switch(eff){
-    case 'draw1':draw(me,1);break;case 'draw2':draw(me,2);break;case 'ramp1':ramp(me,1);break;case 'shield1':addShield(me);break;
+    case 'draw1':draw(me,1);break;case 'draw2':draw(me,2);break;case 'shield1':addShield(me);break;
     case 'healAll':me.field.forEach(u=>u.dmg=0);break;case 'aoe1':op.field.slice().forEach(u=>damage(u,1));break;
     case 'ping1':{const t=best(op.field,dmgScore(1));if(t){log(`→「${cd(t.cardId).name}」に1ダメージ`);damage(t,1);}break;}
     case 'raise':{const id=bestTrashUnit(me);if(id)raiseId(me,id);break;}
@@ -590,13 +647,13 @@ function bounce(u){const o=removeUnit(u);if(o<0)return;G.p[o].hand.push(u.cardId
 async function responseWindow(di,u,tu){
   if(G.tut&&!G.tut.done)return;
   const p=G.p[di];
-  const opts=p.hand.map((id,i)=>[id,i]).filter(([id])=>cd(id).type==='tactic'&&playable(di,id));
+  const opts=p.hand.map((id,i)=>[id,i]).filter(([id])=>cd(id).type==='tactic'&&!RESP_NG.includes(cd(id).eff)&&playable(di,id));
   if(!opts.length)return;
   let k=-1;
   if(p.ai)k=cpuResponse(di,u,tu,opts.map(o=>o[0]));
   else{
     const seen=new Set(),uniq=opts.filter(([id])=>!seen.has(id)&&seen.add(id));
-    const i=await ask(`「${cd(u.cardId).name}」(AP${apOf(u)})が${tu?`「${cd(tu.cardId).name}」`:'あなた'}を攻撃！ タクティクスで対応しますか？`,[...uniq.map(([id])=>`${cd(id).name}（コスト${cd(id).cost}）：${EFF[cd(id).eff].t}`),'使わない'],u.cardId,di,u);
+    const i=await ask(`「${cd(u.cardId).name}」(AP${apOf(u)})が${tu?`「${cd(tu.cardId).name}」`:'あなた'}を攻撃！ タクティクスで対応しますか？`,[...uniq.map(([id])=>`${cd(id).name}：${EFF[cd(id).eff].t}`),'使わない'],u.cardId,di,u,{dock:1});
     k=i<uniq.length?opts.findIndex(o=>o[0]===uniq[i][0]):-1;
   }
   if(k<0||G.over)return;
@@ -618,23 +675,27 @@ function cpuResponse(di,u,tu,ids){
   return bs>=18?best:-1;
 }
 async function attack(pi,u,tgt){
+  G.atk={pi,a:u.isL?'L':u.uid,t:tgt==='P'?'L':tgt.uid};
+  try{await attack0(pi,u,tgt);}finally{if(G){G.atk=null;render();}}
+}
+async function attack0(pi,u,tgt){
   const me=G.p[pi],op=G.p[1-pi];const di=1-pi;u.tapped=true;
   const tu=tgt==='P'?null:tgt;
-  log(`${me.name}：「${cd(u.cardId).name}」(AP${apOf(u)})が${tu?`「${cd(tu.cardId).name}」`:op.name}を攻撃！`);render();await sleep(400);
+  log(`${me.name}：${u.isL?'リーダー':''}「${cd(u.cardId).name}」(AP${apOf(u)})が${tu?`「${cd(tu.cardId).name}」`:op.name}を攻撃！`);render();await sleep(700);
   await responseWindow(di,u,tu);if(G.over)return;
-  if(ownerOf(u)<0){log('攻撃は中止された','y');render();return;}
+  if(!u.isL&&ownerOf(u)<0){log('攻撃は中止された','y');render();return;}
   if(tu&&ownerOf(tu)<0){log('攻撃対象がいなくなった','y');render();return;}
   const bl=op.field.filter(b=>!b.tapped&&hasKw(b,'ブロッカー')&&b!==tu);
-  if(bl.length){const b=await chooseBlock(di,u,tu,bl);if(b){b.tapped=true;log(`「${cd(b.cardId).name}」がブロック！`);await battle(u,b);return;}}
+  if(bl.length){const b=await chooseBlock(di,u,tu,bl);if(b){b.tapped=true;G.atk.t=b.uid;log(`「${cd(b.cardId).name}」がブロック！`);render();await sleep(500);await battle(u,b);return;}}
   if(tu){await battle(u,tu);return;}
   if(!op.shields.length){gameOver(pi,`${me.name}のダイレクトアタック！ ${me.name}の勝利！`);return;}
   const n=hasKw(u,'制圧')?2:1;
   for(let i=0;i<n&&op.shields.length&&!G.over;i++)await breakShield(di);
 }
 async function battle(a,d){
-  const x=apVs(a,d),y=apVs(d,a);a.dmg+=y;d.dmg+=x;
-  log(`バトル：${cd(a.cardId).name} ${x}ダメージ → ${cd(d.cardId).name}／反撃${y}`);
-  if(a.dmg>=hpOf(a))destroy(a);if(d.dmg>=hpOf(d))destroy(d);render();await sleep(300);
+  const x=apVs(a,d),y=a.isL?0:apVs(d,a);if(!a.isL)a.dmg+=y;d.dmg+=x;
+  log(`バトル：${cd(a.cardId).name} ${x}ダメージ → ${cd(d.cardId).name}${a.isL?'（リーダーはダメージを受けない）':'／反撃'+y}`);
+  if(!a.isL&&a.dmg>=hpOf(a))destroy(a);if(d.dmg>=hpOf(d))destroy(d);render();await sleep(300);
 }
 async function breakShield(di){
   const p=G.p[di];const id=p.shields.pop();const c=cd(id);
@@ -648,7 +709,7 @@ async function breakShield(di){
 }
 async function chooseBlock(di,a,tu,bl){
   const d=G.p[di];
-  if(!d.ai){const i=await ask(`「${cd(a.cardId).name}」(AP${apOf(a)})が${tu?`「${cd(tu.cardId).name}」`:'あなた'}を攻撃！ブロックしますか？`,[...bl.map(b=>`${cd(b.cardId).name}（AP${apOf(b)}/HP${rem(b)}）でブロック`),'ブロックしない'],a.cardId,di,a);return bl[i]||null;}
+  if(!d.ai){const i=await ask(`「${cd(a.cardId).name}」(AP${apOf(a)})が${tu?`「${cd(tu.cardId).name}」`:'あなた'}を攻撃！ブロックしますか？（光っているブロッカーをタップでも選べます）`,[...bl.map(b=>`${cd(b.cardId).name}（AP${apOf(b)}/HP${rem(b)}）でブロック`),'ブロックしない'],a.cardId,di,a,{dock:1,hl:bl.map(b=>b.uid)});return bl[i]||null;}
   let bb=null,bs=-1;
   for(const b of bl){
     const surv=apVs(a,b)<rem(b),kill=apVs(b,a)>=rem(a);
@@ -672,7 +733,7 @@ function tacticScore(pi,eff){
   const p=G.p[pi],op=G.p[1-pi];const mx=a=>a.length?Math.max(...a.map(costU)):0;
   switch(eff){
     case 'ping1':case 'shot2':case 'shot3':{const n={ping1:1,shot2:2,shot3:3}[eff];const k=op.field.filter(u=>rem(u)<=n);return k.length?16+mx(k)*5:0;}
-    case 'roar':{const k=op.field.filter(u=>rem(u)<=2);return k.length?16+mx(k)*4:(p.energy.length<6?7:2);}
+    case 'roar':{const k=op.field.filter(u=>rem(u)<=2);return k.length?16+mx(k)*4:(p.sum===0&&wantSum(pi)?7:0);}
     case 'kill':return op.field.length?14+mx(op.field)*6:0;
     case 'judge':{const k=op.field.filter(u=>apOf(u)>=4);return k.length?14+mx(k)*6:0;}
     case 'execute':{const k=op.field.filter(u=>u.dmg>0);return k.length?14+mx(k)*6:0;}
@@ -683,33 +744,36 @@ function tacticScore(pi,eff){
     case 'rally':return p.field.filter(u=>!u.tapped&&!u.sick).length>=2?11:0;
     case 'bless':return p.field.filter(u=>!u.tapped&&!u.sick).length>=2||p.field.reduce((s,u)=>s+u.dmg,0)>=3?10:0;
     case 'healAll':return p.field.reduce((s,u)=>s+u.dmg,0)>=3?8:0;
-    case 'ramp1':return p.energy.length<6?9:1;
-    case 'ramp2':return p.energy.length<6?13:1;
+    case 'ramp1':return p.sum===0&&wantSum(pi)?12:0;
+    case 'ramp2':return p.sum===0&&wantSum(pi)?14:5;
     case 'aoe1':{const k=op.field.filter(u=>rem(u)<=1);return k.length*9+op.field.length;}
     case 'shield1':return p.shields.length<5?8:0;
     case 'raise':return trashUnits(p).length?7:0;
     case 'raisedraw':return trashUnits(p).length?9:4;
     case 'grow2':return p.field.length?8:0;
     case 'sac2':return p.hand.length<=2&&p.field.some(u=>costU(u)<=2)?6:0;
+    case 'pump2':return p.field.some(canAtk)?(op.shields.length<=2?12:6):0;
   }
   return 3;
 }
+function wantSum(pi){const p=G.p[pi];return p.hand.some(id=>{const c=cd(id);return c.type==='unit'&&!c.evo&&p.field.length>=relNeed(c)&&p.field.length-relNeed(c)<5;});}
 function cpuBestPlay(pi){
   const p=G.p[pi];let bp=null,bs=0;
   p.hand.forEach((id,i)=>{
     if(!playable(pi,id))return;const c=cd(id);let s=0,tgt=null;
-    if(c.type==='unit'&&!c.evo)s=c.cost*10+c.ap+c.hp+(c.eff&&c.eff!=='sac2'?3:0);
+    if(c.type==='unit'&&!c.evo){const n=relNeed(c);const rel=p.field.slice().sort((a,b)=>valScore(a)-valScore(b)).slice(0,n);s=c.cost*10+c.ap+c.hp+(c.eff&&c.eff!=='sac2'?3:0)-rel.reduce((a,u)=>a+valScore(u)+4,0);}
     else if(c.evo){tgt=evoBases(p,c).sort((a,b)=>(b.tapped?0:5)-(a.tapped?0:5)||b.dmg-a.dmg)[0];s=c.cost*10+18;}
     else s=tacticScore(pi,c.eff);
     if(s>bs){bs=s;bp={i,tgt};}
   });
+  if(!(G.tut&&!G.tut.done)&&lAbilOk(pi)){const s=tacticScore(pi,cd(p.leader.cardId).eff)-1;if(s>bs)return ()=>useLeader(pi);}
   if(!bp)return null;
   return ()=>playCard(pi,bp.i,bp.tgt);
 }
 async function cpuAttacks(pi){
   const me=G.p[pi],op=G.p[1-pi];
   for(let g=0;g<12&&!G.over;g++){
-    const ready=me.field.filter(canAtk);let bb=null,bs=0;
+    const ready=[...me.field.filter(canAtk),...(canAtk(me.leader)?[me.leader]:[])];let bb=null,bs=0;
     const bl=op.field.filter(b=>!b.tapped&&hasKw(b,'ブロッカー'));
     for(const u of ready){
       for(const t of op.field.filter(t=>t.tapped)){
@@ -940,7 +1004,7 @@ function sfx(name){
     case 'draw':[60,62,60].forEach((m,i)=>T(m,.25,{type:'triangle',vol:.08,at:i*.2}));break;
   }
 }
-const LOGSFX=[['── ターン',null],['シールドトリガー発動','trigger'],['ダイレクトアタック','finisher'],['シールドがブレイク','shield'],['シールドが1枚増えた','shieldup'],['が破壊された','destroy'],['バトル：','hit'],['がブロック','block'],['を攻撃！','attack'],['に進化','evolve'],['を登場させた','summon'],['を使った','spell'],['をエネルギーにした','charge'],['手札に戻','bounce'],['をレストした','freeze'],['AP+1・HP+2','buff']];
+const LOGSFX=[['── ターン',null],['シールドトリガー発動','trigger'],['ダイレクトアタック','finisher'],['シールドがブレイク','shield'],['シールドが1枚増えた','shieldup'],['が破壊された','destroy'],['バトル：','hit'],['がブロック','block'],['を攻撃！','attack'],['に進化','evolve'],['を登場させた','summon'],['をリリースした','destroy'],['を使った','spell'],['をエネルギーにした','charge'],['手札に戻','bounce'],['をレストした','freeze'],['AP+1・HP+2','buff']];
 function sfxFromLog(m){
   for(const[k,n]of LOGSFX)if(m.includes(k)){
     if(n)return sfx(n);
@@ -971,50 +1035,64 @@ function audioBtns(){return `<button data-a="settings" class="aud">設定</butto
 /* ============ UI ============ */
 const UI={view:'title',sheet:null,myDeck:'RB',cpuDeck:'random',ed:null,bf:{col:'all',only:false},filter:{col:'all',type:'all'},draft:null,confirm:null,msg:''};
 UI.decks=[];
-try{const d=JSON.parse(localStorage.getItem('tc_decks')||'null');if(Array.isArray(d))UI.decks=d.filter(x=>x&&typeof x.id==='string'&&x.cards&&typeof x.cards==='object').map(x=>({id:x.id.slice(0,24),name:String(x.name||'デッキ').slice(0,20),cards:Object.fromEntries(Object.entries(x.cards).filter(([k,n])=>typeof k==='string'&&Number.isInteger(n)&&n>0&&n<=3))}));
+try{const d=JSON.parse(localStorage.getItem('tc_decks')||'null');if(Array.isArray(d))UI.decks=d.filter(x=>x&&typeof x.id==='string'&&x.cards&&typeof x.cards==='object').map(x=>({id:x.id.slice(0,24),name:String(x.name||'デッキ').slice(0,20),cards:Object.fromEntries(Object.entries(x.cards).filter(([k,n])=>typeof k==='string'&&Number.isInteger(n)&&n>0&&n<=3)),leader:typeof x.leader==='string'?x.leader.slice(0,30):null}));
   else{const s=JSON.parse(localStorage.getItem('tc_custom')||'null');if(s&&typeof s==='object')UI.decks=[{id:'d'+Date.now().toString(36),name:'マイデッキ',cards:s}];}}catch(e){}
 function saveDecks(){try{localStorage.setItem('tc_decks',JSON.stringify(UI.decks));return true;}catch(e){return false;}}
-const deckTotal=d=>Object.entries(d.cards).filter(([k])=>CARDS[k]).reduce((a,[,n])=>a+n,0);
+const deckTotal=d=>Object.entries(d.cards).filter(([k])=>CARDS[k]&&cd(k).type!=='leader').reduce((a,[,n])=>a+n,0);
+const leaderOf=d=>d.leader&&CARDS[d.leader]&&cd(d.leader).type==='leader'?d.leader:autoLeader(Object.keys(d.cards));
+const offColor=d=>{const L=leaderOf(d);const ok=L?lcols(cd(L)):[];return Object.entries(d.cards).filter(([k])=>CARDS[k]&&cd(k).type!=='leader'&&!ok.includes(cd(k).color)).reduce((a,[,n])=>a+n,0);};
+const deckOk=d=>deckTotal(d)===30&&!!leaderOf(d)&&offColor(d)===0;
 const deckCols=d=>[...new Set(Object.keys(d.cards).filter(k=>d.cards[k]>0&&CARDS[k]).map(k=>cd(k).color))].join('');
-function deckList(d){const l=[];for(const[k,n]of Object.entries(d.cards))if(CARDS[k])for(let i=0;i<n;i++)l.push(k);return l;}
+function deckList(d){const l=[];const L=leaderOf(d);if(L)l.push(L);for(const[k,n]of Object.entries(d.cards))if(CARDS[k]&&cd(k).type!=='leader')for(let i=0;i<n;i++)l.push(k);return l;}
 const findDeck=k=>typeof k==='string'&&k.startsWith('d:')?UI.decks.find(d=>'d:'+d.id===k):null;
-function deckOpts(){return [...STARTERS.map(s=>({k:s.key,n:s.name,cols:s.cols})),...UI.decks.filter(d=>deckTotal(d)===30).map(d=>({k:'d:'+d.id,n:d.name,cols:deckCols(d)}))];}
+function deckOpts(){return [...STARTERS.map(s=>({k:s.key,n:s.name,cols:s.cols})),...UI.decks.filter(deckOk).map(d=>({k:'d:'+d.id,n:d.name,cols:deckCols(d)}))];}
 function pick(keys,msg,cancel,pi=0){if(G&&G.p[pi]&&G.p[pi].remote)return remotePrompt({k:'pick',keys,msg,cancel:!!cancel});return new Promise(res=>{const o={keys:new Set(keys),msg,cancel,res};G.pick=o;if(NET.role==='guest')NET.lpick=o;render();});}
 const unitArr=u=>u?[u.uid,u.cardId,u.stack,u.dmg,u.tapped?1:0,u.sick?1:0,u.apB||0,u.hpB||0,u.tmpAp||0]:null;
-function ask(title,options,cardId,pi=0,unit=null){if(G&&G.p[pi]&&G.p[pi].remote)return remotePrompt({k:'ask',title,options,cardId:cardId||null,u:unitArr(unit)});return new Promise(res=>{G.modal={title,options,res,cardId,u:unit};render();});}
+function ask(title,options,cardId,pi=0,unit=null,o={}){if(G&&G.p[pi]&&G.p[pi].remote)return remotePrompt({k:'ask',title,options,cardId:cardId||null,u:unitArr(unit),dock:o.dock?1:0,hl:o.hl||null});return new Promise(res=>{G.modal={title,options,res,cardId,u:unit,dock:!!o.dock,hl:o.hl||null};render();});}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 function cardHTML(id,o={}){
   const c=o.card||cd(id),u=o.u;const cls=['card'];
-  if(o.cls)cls.push(o.cls);if(o.big)cls.push('big');if(c.evo)cls.push('evocard');const rr=rarOf(c);cls.push('r-'+rr);if(c.color==='W')cls.push('lite');
+  if(o.cls)cls.push(o.cls);if(o.big)cls.push('big');if(c.evo)cls.push('evocard');if(c.type==='leader')cls.push('leader');const rr=rarOf(c);cls.push('r-'+rr);if(c.color==='W')cls.push('lite');
   let st='';
   if(c.type==='unit'){const ap=u?apOf(u):c.ap,hp=u?rem(u):c.hp,mx=u?hpOf(u):c.hp;st=`<div class="st"><span class="ap">⚔${ap}</span><span class="hp ${hp<mx?'hurt':''}">♥${hp}</span></div>`;}
+  else if(c.type==='leader')st=`<div class="st"><span class="ap">⚔${u?apOf(u):c.ap}</span><span class="life" title="ライフ（開始時のシールド枚数）">◆${c.life}</span></div>`;
   else st=`<div class="st"><span class="ty2">TACTICS</span></div>`;
   const kws=[...(c.kw||[]).map(k=>`<span class="${KCLS[k]||''}">${k}</span>`)];
   if(c.evo)kws.unshift(`<span class="k-evo">〈${esc(c.evo)}〉に進化</span>`);
+  if(relNeed(c))kws.unshift(`<span class="k-rel">リリース${relNeed(c)}</span>`);
   if(c.trig)kws.push('<span class="tg">トリガー</span>');
-  if(hasFx(c))kws.push('<span class="fx">効果あり</span>');
+  if(c.type==='leader'){kws.unshift('<span class="k-lead">LEADER</span>');if(c.eff)kws.push('<span class="fx">起動能力</span>');}
+  else if(hasFx(c))kws.push('<span class="fx">効果あり</span>');
   let extra='';
-  if(u){const b=[];if(u.tapped)b.push('レスト');else if(u.sick)b.push('召喚酔い');if(u.apB||u.hpB)b.push('強化');if(u.stack.length)b.push('進化');if(b.length)extra+=`<div class="badge">${b.join('・')}</div>`;}
+  if(u){const b=[];if(u.tapped)b.push('レスト');if(u.apB||u.hpB)b.push('強化');if(u.stack.length)b.push('進化');if(u.isL&&u.used)b.push('能力使用済');if(b.length)extra+=`<div class="badge">${b.join('・')}</div>`;
+    if(o.state==='sick')extra+=`<div class="zz" aria-hidden="true">Zz</div><div class="sbadge sick">${o.why||'召喚酔い'}</div>`;else if(o.state==='ready')extra+='<div class="sbadge rdy">攻撃OK</div>';}
   if(o.mark)extra+=`<div class="badge mk">${o.mark}</div>`;
   const full=o.full||o.big&&!o.kwOnly;if(o.full)cls.push('full');
   const no=(o.full||o.big)&&id&&id!=='NEW'?`<div class="cno">${esc(cardNo(id))}</div>`:'';
   const body=full?`<div class="tx">${fullText(c).map(t=>`<p>${kwText(t)}</p>`).join('')||'<p class="none">効果なし</p>'}</div>`:`<div class="kw">${kws.join('')}</div>`;
-  return `<div class="${cls.join(' ')}" style="--c:${COLORS[c.color].c}${o.r?`;--r:${o.r}`:''}" data-card="${esc(id)}" ${o.a?`data-a="${o.a}" data-v="${esc(o.v)}"`:''} tabindex="0" role="button" aria-label="${esc(c.name)}"${o.big?'':` title="${esc([c.name,...fullText(c)].join('\n'))}"`}><div class="cost">${c.cost}</div><div class="rar">${rr}</div><div class="nm">${esc(c.name)}</div><div class="art">${art(id,c)}</div><div class="ty">${COLORS[c.color].n}・${typeLabel(c)}${c.trait?'・'+esc(c.trait):''}</div>${body}${extra}${st}${no}</div>`;
+  const c2=c.type==='leader'&&c.color2&&COLORS[c.color2]?COLORS[c.color2].c:COLORS[c.color].c;
+  return `<div class="${cls.join(' ')}" style="--c:${COLORS[c.color].c};--c2:${c2}${o.r?`;--r:${o.r}`:''}" data-card="${esc(id)}" ${o.a?`data-a="${o.a}" data-v="${esc(o.v)}"`:''}${o.lp!=null?` data-lp="${o.lp}"`:''}${u&&!u.isL?` data-uid="${u.uid}"`:''} tabindex="0" role="button" aria-label="${esc(c.name)}"${o.big?'':` title="${esc([c.name,...fullText(c)].join('\n'))}"`}>${c.type==='tactic'?'':`<div class="cost" title="${c.type==='leader'?'リーダー':'レベル'}">${c.type==='leader'?'L':c.cost}</div>`}<div class="rar">${rr}</div><div class="nm">${esc(c.name)}</div><div class="art">${art(id,c)}</div><div class="ty">${colName(c)}・${typeLabel(c)}${c.trait?'・'+esc(c.trait):''}</div>${body}${extra}${st}${no}</div>`;
 }
 function enHTML(p){return `<div class="en">${p.energy.map(e=>`<i class="${e.tapped?'t':''}${e.ex?' ex':''}" title="${e.ex?'EXエネルギー（1回だけ使える）':'エネルギー'}"></i>`).join('')||'<span class="stat">なし</span>'}</div>`;}
 function pinfo(pi){
   const p=G.p[pi];const tg=G.pick&&pi===1&&G.pick.keys.has('P');
   return `<div class="pinfo ${pi?'op':'me'} ${tg?'tgt':''}" ${pi===1?'data-a="opp" data-v="P"':''}><span class="who">${pi?esc(p.name):'あなた'}</span>
   <span class="stat lb">シールド</span><span class="shields" aria-label="シールド${p.shields.length}枚">${p.shields.map(()=>'<span class="sh"></span>').join('')||'<b style="color:#ff6b6b">0！</b>'}</span>
-  <span class="stat"><span class="lb">エネルギー </span>⚡${untapped(p)}/${p.energy.length}</span>${enHTML(p)}
+  ${G.active===pi&&!G.over?`<span class="stat sumi" title="このターンにあと何体ユニットを出せるか（進化は数えない）">召喚 あと<b>${p.sum}</b>回</span>`:''}
   <span class="stat cnt">手札${p.hand.length}・山札${p.deck.length}・<button class="trashbtn" data-a="trash" data-v="${pi}" aria-label="${pi?esc(p.name)+'の':'自分の'}トラッシュを見る">トラッシュ ${p.trash.length}</button></span></div>`;
 }
+function atkCls(pi,u){const A=G.atk;if(!A)return '';const isA=A.pi===pi&&(u.isL?A.a==='L':A.a===u.uid),isT=A.pi!==pi&&(u.isL?A.t==='L':A.t===u.uid);return isA?' atking':isT?' atked':'';}
+function unitState(pi,u){if(G.active!==pi||u.tapped||G.over)return {};if(G.turn<=1)return {state:'sick',why:'先攻1ターン目'};if(u.sick)return {state:'sick'};return pi===0&&!G.busy&&!G.pick?{state:'ready'}:{};}
+function leaderHTML(pi){const L=G.p[pi].leader;if(!L)return '';
+  let cls=L.tapped?'tapped':'';if(G.pick&&pi===1&&G.pick.keys.has('P'))cls='tgt';
+  const st=unitState(pi,L);if(pi===0&&!L.tapped&&G.active===0&&!G.busy&&!G.pick&&canAtk(L))cls='ready';
+  return `<div class="leadslot">${cardHTML(L.cardId,{u:L,cls:cls+atkCls(pi,L),a:'leader',v:pi,lp:pi,...st})}</div>`;}
 function fieldHTML(pi){
-  const p=G.p[pi];const myTurn=G.active===0&&!G.busy&&!G.pick;
-  return p.field.map(u=>{let cls='';
-    if(G.pick&&G.pick.keys.has(u.uid))cls='tgt';else if(u.tapped)cls='tapped';else if(pi===0&&myTurn&&canAtk(u))cls='ready';
-    return cardHTML(u.cardId,{u,cls,a:'unit',v:u.uid});}).join('')||'<span class="empty">ユニットなし（最大5体）</span>';
+  const p=G.p[pi];const myTurn=G.active===0&&!G.busy&&!G.pick;const hl=G.modal&&G.modal.hl||[];
+  return leaderHTML(pi)+(p.field.map(u=>{let cls='';
+    if(G.pick&&G.pick.keys.has(u.uid))cls='tgt';else if(hl.includes(u.uid))cls='tgt';else if(u.tapped)cls='tapped';else if(pi===0&&myTurn&&canAtk(u))cls='ready';
+    return cardHTML(u.cardId,{u,cls:cls+atkCls(pi,u),a:'unit',v:u.uid,...unitState(pi,u)});}).join('')||'<span class="empty">ユニットなし（最大5体）</span>');
 }
 function midHTML(){
   const me=G.p[0];let msg,sub='',btns='';
@@ -1022,7 +1100,7 @@ function midHTML(){
   else if(NET.prompt&&G.online==='host'){msg=`${G.p[1].name}の選択を待っています…`;}
   else if(G.active!==0){msg=`${G.p[1].name}のターン…`;}
   else if(G.busy){msg=G.online==='guest'?'通信中…':'処理中…';}
-  else{msg=`あなたのターン（ターン${G.turn}）`;sub='カードをタップ → 詳細・プレイ／緑枠のユニットをタップ → 攻撃';btns=`<button class="pri" data-a="end">ターン終了</button>`;}
+  else{msg=`あなたのターン（ターン${G.turn}）`;sub='カードをタップ → 詳細・プレイ／「攻撃OK」のユニットやリーダーをタップ → 攻撃';btns=`<button class="pri" data-a="end">ターン終了</button>`;}
   return `<div class="mid"><div class="msg">${esc(msg)}<small>${esc(sub)}</small></div><div class="row">${btns}</div></div>`;
 }
 const canEdit=()=>!NET.room&&(!G||G.over||UI.view!=='game'&&UI.prev!=='game');
@@ -1034,6 +1112,10 @@ function sheetHTML(){
      <div class="cgrid tgrid">${ids.map(id=>cardHTML(id,{a:'tview',v:id})).join('')||'<p class="stat">まだ何もありません。</p>'}</div><div class="row" style="justify-content:flex-end"><button data-a="sclose">閉じる</button></div></div></div>`;}
   let id=S.id,u=null,btns='',note='';
   const inGame=G&&UI.view==='game'&&!G.over;
+  if(S.ctx==='leader'){if(!G||!G.p[S.pi]||!G.p[S.pi].leader){UI.sheet=null;return '';}u=G.p[S.pi].leader;id=u.cardId;
+    if(inGame&&S.pi===0&&G.active===0&&!G.busy){const c=cd(id),can=canAtk(u),ab=lAbilOk(0);
+      btns=`<button class="pri" data-a="latk" ${can?'':'disabled'}>攻撃する</button>${c.eff?`<button class="pri" data-a="labil" ${ab?'':'disabled'}>起動能力を使う</button>`:''}`;
+      const n=[];if(!can)n.push(u.tapped?'このターンはもう攻撃した。':'先攻の1ターン目は攻撃できない。');if(c.eff&&!ab)n.push(u.used?'起動能力はこのターン使用済み。':'起動能力の対象がいない。');note=n.join('　');}}
   if(S.ctx==='unit'&&inGame){u=G.p.flatMap(p=>p.field).find(x=>x.uid===S.uid);if(!u){UI.sheet=null;return '';}id=u.cardId;
     const mine=G.p[0].field.includes(u);const myTurn=G.active===0&&!G.busy;
     if(mine&&myTurn){const can=canAtk(u);btns=`<button class="pri" data-a="atk" ${can?'':'disabled'}>攻撃する</button>`;if(!can)note=u.tapped?'レスト中なので攻撃できません。':u.sick?'出したターンは攻撃できません（召喚酔い）。':'先攻の1ターン目はどのユニットも攻撃できません。';}
@@ -1041,14 +1123,14 @@ function sheetHTML(){
     if(parts.length)note=parts.join('／')+(note?'　'+note:'');
   }
   if(S.ctx==='hand'&&inGame){const me=G.p[0];id=me.hand[S.idx];if(!id){UI.sheet=null;return '';}
-    if(G.active!==0&&cd(id).type==='tactic')note='相手のユニットが攻撃してきた時、エネルギーが足りていれば使うか確認が出ます。';
+    if(G.active!==0&&cd(id).type==='tactic')note=RESP_NG.includes(cd(id).eff)?'このカードは自分のターンに使います。':'相手のユニットが攻撃してきた時、使うか確認が出ます。';
     if(G.active===0&&!G.busy){const c=cd(id);
-      const why=!canAfford(me,id)?`エネルギー不足（あと${c.cost-untapped(me)}）`:!validUse(0,id)?(c.evo?`場に〈${c.evo}〉のユニットがいないので進化できない（進化元が必要）`:c.type==='unit'?'場がいっぱい（5体まで）':'使える対象がいない'):'';
-      note=why;btns=`<button class="pri" data-a="play" ${why?'disabled':''}>プレイ（コスト${c.cost}）</button>`;}
+      const n=relNeed(c);const why=!validUse(0,id)?(c.evo?`場に同じ色の〈${c.evo}〉のユニット（進化していないもの）がいないので進化できない`:c.type==='unit'?(me.sum<=0?'このターンはもうユニットを出した（1ターンに1体まで。進化は別）':me.field.length<n?`リリースするユニットが足りない（自分の場に${n}体必要）`:'場がいっぱい（5体まで）'):'使える対象がいない'):'';
+      note=why;btns=`<button class="pri" data-a="play" ${why?'disabled':''}>${c.type==='tactic'?'使う':c.evo?'進化する':n?`リリース${n}体で出す`:'出す'}</button>`;}
   }
   const c=cd(id);if(!c){UI.sheet=null;return '';}
   if(S.ctx==='view'&&canEdit())btns=`<button data-a="edit" data-v="${esc(id)}">✎ 編集</button>`;
-  return `<div class="overlay" data-a="sclose"><div class="modal sheet" data-a="noop"><div class="sheetgrid">${cardHTML(id,{big:1,u,kwOnly:1})}<div><h2 style="color:${COLORS[c.color].c}">${esc(c.name)}</h2><p class="stat">${COLORS[c.color].n}・${typeLabel(c)}${c.trait?'・〈'+esc(c.trait)+'〉':''}・コスト${c.cost}${c.type==='unit'?`・AP${c.ap}／HP${c.hp}`:''}</p>${fullText(c).map(t=>`<p>${kwText(t)}</p>`).join('')||'<p class="stat">特殊な効果はありません。</p>'}${note?`<p class="note">${esc(note)}</p>`:''}<p class="stat">${esc(COLORS[c.color].n)}の特徴：${esc(COLORS[c.color].d)}</p><p class="stat">レア度：<b class="rartx r-${rarOf(c)}">${rarOf(c)}</b>（${RARITY[rarOf(c)]}）　収録：${esc(SETS[setOf(id)].name)}（${esc(cardNo(id))}）</p></div></div><div class="row" style="justify-content:flex-end">${btns}<button data-a="sclose">閉じる</button></div></div></div>`;
+  return `<div class="overlay" data-a="sclose"><div class="modal sheet" data-a="noop"><div class="sheetgrid">${cardHTML(id,{big:1,u,kwOnly:1})}<div><h2 style="color:${COLORS[c.color].c}">${esc(c.name)}</h2><p class="stat">${colName(c)}・${typeLabel(c)}${c.trait?'・〈'+esc(c.trait)+'〉':''}${c.type==='leader'?`・AP${c.ap}・ライフ${c.life}`:c.type==='tactic'?'':`・レベル${c.cost}`}${c.type==='unit'?`・AP${c.ap}／HP${c.hp}`:''}</p>${fullText(c).map(t=>`<p>${kwText(t)}</p>`).join('')||'<p class="stat">特殊な効果はありません。</p>'}${note?`<p class="note">${esc(note)}</p>`:''}<p class="stat">${esc(COLORS[c.color].n)}の特徴：${esc(COLORS[c.color].d)}</p><p class="stat">レア度：<b class="rartx r-${rarOf(c)}">${rarOf(c)}</b>（${RARITY[rarOf(c)]}）　収録：${esc(SETS[setOf(id)].name)}（${esc(cardNo(id))}）</p></div></div><div class="row" style="justify-content:flex-end">${btns}<button data-a="sclose">閉じる</button></div></div></div>`;
 }
 function confirmHTML(){const f=UI.confirm;if(!f)return '';return `<div class="overlay"><div class="modal"><h2>${esc(f.msg)}</h2><div class="row" style="justify-content:flex-end"><button class="pri" data-a="cyes">${esc(f.yes||'はい')}</button><button data-a="cno">やめる</button></div></div></div>`;}
 function render(){
@@ -1068,15 +1150,17 @@ function render(){
   else if(G)html=gameHTML();
   app.innerHTML=html+(G&&G.modal&&UI.view==='game'?'':sheetHTML())+confirmHTML();
   if(UI.view==='edit')updatePreview();
+  drawArrow();
   if(UI.view==='game'&&G&&G.tut&&!G.tut.done&&!G.over){const was=G.tut.i;tutAuto();if(G.tut.i!==was){render();return;}const st=TUT[G.tut.i];if(st&&st.hi)document.querySelectorAll(st.hi).forEach(e=>e.classList.add('hint'));}
 }
 function gameHTML(){
   const me=G.p[0];
   const handCards=me.hand.map((id,i)=>cardHTML(id,{cls:G.active===0&&!playable(0,id)?'no':'',a:'hand',v:i})).join('');
   let ov='';
-  if(G.modal)ov=`<div class="overlay"><div class="modal"><h2>${esc(G.modal.title)}</h2>${G.modal.cardId?`<div class="row" style="justify-content:center">${cardHTML(G.modal.cardId,{big:1,u:G.modal.u||null})}</div>`:''}<div class="row" style="flex-direction:column;align-items:stretch">${G.modal.options.map((o,i)=>`<button data-a="modal" data-v="${i}" class="${i===0?'pri':''}">${esc(o)}</button>`).join('')}</div></div></div>`;
+  if(G.modal&&G.modal.dock)ov=`<div class="dock" role="dialog" aria-label="${esc(G.modal.title)}"><div class="dtitle">${esc(G.modal.title)}</div><div class="dbtns">${G.modal.options.map((o,i)=>`<button data-a="modal" data-v="${i}" class="${i===G.modal.options.length-1?'':'pri'}">${esc(o)}</button>`).join('')}</div></div>`;
+  else if(G.modal)ov=`<div class="overlay"><div class="modal"><h2>${esc(G.modal.title)}</h2>${G.modal.cardId?`<div class="row" style="justify-content:center">${cardHTML(G.modal.cardId,{big:1,u:G.modal.u||null})}</div>`:''}<div class="row" style="flex-direction:column;align-items:stretch">${G.modal.options.map((o,i)=>`<button data-a="modal" data-v="${i}" class="${i===0?'pri':''}">${esc(o)}</button>`).join('')}</div></div></div>`;
   else if(G.over)ov=`<div class="overlay"><div class="modal" style="text-align:center"><div class="logo" style="font-size:44px">${G.winner===0?'YOU WIN':G.winner===1?'YOU LOSE':'DRAW'}</div><p>${esc(G.log[0]?.m||'')}</p><div class="row" style="justify-content:center">${G.online==='guest'?'<p class="stat">ホストが「再戦」を押すと次の対戦が始まります。</p><button data-a="totitle">退出してタイトルへ</button>':G.online==='host'?'<button class="pri" data-a="again">再戦</button><button data-a="totitle">退出してタイトルへ</button>':G.tut?'<button class="pri" data-a="tutorial">チュートリアルをもう一度</button><button data-a="start">CPUと対戦</button><button data-a="totitle">タイトルへ</button>':'<button class="pri" data-a="again">もう一度</button><button data-a="totitle">タイトルへ</button>'}</div></div></div>`;
-  return `<div class="board"><div class="main">${coachHTML()}
+  return `<div class="board${G.modal&&G.modal.dock?' docked':''}"><div class="main">${coachHTML()}
    ${pinfo(1)}<div class="field opp" aria-label="相手の場">${fieldHTML(1)}</div>${midHTML()}<div class="field mine" aria-label="自分の場">${fieldHTML(0)}</div>${pinfo(0)}
    <div class="lbl">手札</div><div class="hand">${handCards||'<span class="stat">手札なし</span>'}</div></div>
    <div class="side"><details class="logbox" ${(UI.logOpen??(typeof innerWidth!=='undefined'&&innerWidth>900))?'open':''}><summary data-a="logtog">ログ</summary><div class="zone log">${G.log.map(l=>`<div class="${l.cls}">${esc(l.m)}</div>`).join('')}</div></details>
@@ -1102,9 +1186,9 @@ function titleHTML(){
 }
 function listHTML(){
   const F=UI.filter;F.set=F.set||'all';F.rar=F.rar||'all';if(F.col!=='all'&&!COLORS[F.col])F.col='all';
-  const types=[['all','すべて'],['unit','ユニット'],['evo','進化'],['tactic','タクティクス'],['trig','トリガー'],['mine','編集・追加したカード']];
-  const ok=k=>{const c=cd(k);if(F.col!=='all'&&c.color!==F.col)return false;if((F.rar||'all')!=='all'&&rarOf(c)!==F.rar)return false;if((F.set||'all')!=='all'&&setOf(k)!==F.set)return false;
-    if(F.type==='unit')return c.type==='unit'&&!c.evo;if(F.type==='evo')return !!c.evo;if(F.type==='trig')return !!c.trig;if(F.type==='mine')return !!USER[k];if(F.type!=='all')return c.type===F.type;return true;};
+  const types=[['all','すべて'],['unit','ユニット'],['evo','進化'],['tactic','タクティクス'],['leader','リーダー'],['trig','トリガー'],['mine','編集・追加したカード']];
+  const ok=k=>{const c=cd(k);if(F.col!=='all'&&c.color!==F.col&&c.color2!==F.col)return false;if((F.rar||'all')!=='all'&&rarOf(c)!==F.rar)return false;if((F.set||'all')!=='all'&&setOf(k)!==F.set)return false;
+    if(F.type==='unit')return c.type==='unit'&&!c.evo;if(F.type==='leader')return c.type==='leader';if(F.type==='evo')return !!c.evo;if(F.type==='trig')return !!c.trig;if(F.type==='mine')return !!USER[k];if(F.type!=='all')return c.type===F.type;return true;};
   const ids=Object.keys(CARDS).filter(ok);
   const chip=(grp,val,lab,col)=>`<button class="chip ${F[grp]===val?'on':''}" data-a="filt" data-v="${grp}:${val}" ${col?`style="--c:${col}"`:''}>${lab}</button>`;
   const mark=k=>!USER[k]?'':USER[k].custom?'追加':'編集済';
@@ -1120,13 +1204,15 @@ function listHTML(){
 
 /* ---- editor ---- */
 const EFF_OPTS=(list,none)=>(none?[['','なし']]:[]).concat(list.map(k=>[k,EFF[k].t]));
-function draftFromCard(id){const c=JSON.parse(JSON.stringify(cd(id)));c.kind=c.type==='unit'?(c.evo?'evo':'unit'):c.type;if(c.kind==='evo'&&!c.trait)c.trait=c.evo;return{id,isNew:false,c};}
+function draftFromCard(id){const c=JSON.parse(JSON.stringify(cd(id)));c.kind=c.type==='unit'?(c.evo?'evo':'unit'):c.type;if(c.kind==='leader'&&!c.color2)c.color2='';if(c.kind==='evo'&&!c.trait)c.trait=c.evo;return{id,isNew:false,c};}
 function newDraft(){const col=UI.filter.col!=='all'?UI.filter.col:'R';return{id:null,isNew:true,c:{name:'新しいカード',color:col,type:'unit',kind:'unit',cost:2,ap:2,hp:2,trait:'',kw:[],custom:true}};}
 function draftCard(){
   const d=UI.draft.c;const o={...d};
   o.type=d.kind==='evo'?'unit':d.kind;
   if(d.kind==='evo'){o.evo=d.evo||d.trait;}else delete o.evo;
   if(o.type!=='unit'){delete o.kw;delete o.deff;delete o.trait;}
+  if(o.type==='leader'){delete o.trig;if(o.ap==null||o.ap==='')o.ap=2;if(!o.life)o.life=5;if(!o.eff)delete o.eff;}else{delete o.color2;delete o.life;}
+  if(o.type==='tactic')o.cost=0;delete o.lcost;
   if(o.type==='tactic'&&!o.eff)o.eff='draw1';
   return sanitize(o);
 }
@@ -1137,12 +1223,14 @@ function editHTML(){
   const txt=(f,lab,val,max,list)=>`<label>${lab}<input id="f_${f}" data-f="${f}" type="text" maxlength="${max}" value="${esc(val??'')}" ${list?'list="traits"':''}></label>`;
   const traits=[...new Set(Object.values(CARDS).flatMap(c=>[c.trait,c.evo]).filter(Boolean))];
   let fields=`<fieldset><legend>基本</legend>${txt('name','名前',d.name,20)}
-   <div class="two"><label>色${sel('color',Object.entries(COLORS).map(([v,c])=>[v,c.n]),d.color)}</label><label>種類${sel('kind',[['unit','ユニット'],['evo','進化ユニット'],['tactic','タクティクス']],k)}</label></div>
-   <div class="two">${num('cost','コスト（0〜10）',d.cost,0,10)}<label>レア度${sel('rar',Object.entries(RARITY).map(([k,v])=>[k,k+'（'+v+'）']),d.rar||'C')}</label></div></fieldset>`;
+   <div class="two"><label>色${sel('color',Object.entries(COLORS).map(([v,c])=>[v,c.n]),d.color)}</label><label>種類${sel('kind',[['unit','ユニット'],['evo','進化ユニット'],['tactic','タクティクス'],['leader','リーダー']],k)}</label></div>
+   <div class="two">${k==='leader'?`<label>2つ目の色${sel('color2',[['','なし（1色）'],...Object.entries(COLORS).filter(([v])=>v!==d.color).map(([v,c])=>[v,c.n])],d.color2||'')}</label>`:k==='tactic'?'<span></span>':num('cost','レベル（1〜10。5〜6はリリース1体、7以上は2体）',d.cost,1,10)}<label>レア度${sel('rar',Object.entries(RARITY).map(([k,v])=>[k,k+'（'+v+'）']),d.rar||'C')}</label></div></fieldset>`;
   if(k==='unit'||k==='evo')fields+=`<fieldset><legend>ステータス</legend><div class="two">${num('ap','AP（攻撃）',d.ap,0,20)}${num('hp','HP（体力）',d.hp,1,30)}</div>
    <div class="two">${txt('trait','種族',d.trait,8,1)}${k==='evo'?txt('evo','進化元の種族',d.evo??d.trait,8,1):''}</div>
    <div class="checks">${Object.keys(KWD).map(w=>`<label class="ck"><input type="checkbox" data-f="kw" value="${w}" ${(d.kw||[]).includes(w)?'checked':''}> 【${w}】</label>`).join('')}<label class="ck"><input type="checkbox" data-f="trig" ${d.trig?'checked':''} ${k==='evo'?'disabled':''}> 【トリガー】</label></div></fieldset>
    <fieldset><legend>効果</legend><label>登場時${sel('eff',EFF_OPTS(Object.keys(EFF),1),d.eff)}</label><label>破壊された時${sel('deff',EFF_OPTS(DEFF_OK,1),d.deff)}</label></fieldset>`;
+  if(k==='leader')fields+=`<fieldset><legend>リーダー</legend><div class="two">${num('ap','AP（攻撃）',d.ap??2,0,20)}${num('life','ライフ（開始時のシールド 1〜8）',d.life??5,1,8)}</div>
+   <label>起動能力（自分のターンに1回・無料）${sel('eff',EFF_OPTS(Object.keys(EFF),1),d.eff)}</label><p class="stat">デッキにはリーダーの色のカードだけを入れられます。</p></fieldset>`;
   if(k==='tactic')fields+=`<fieldset><legend>効果</legend><label>使った時${sel('eff',EFF_OPTS(Object.keys(EFF)),d.eff||'draw1')}</label><label class="ck"><input type="checkbox" data-f="trig" ${d.trig?'checked':''}> 【トリガー】シールドから無料で使える</label></fieldset>`;
   fields+=`<fieldset><legend>イラスト</legend><label>絵柄${sel('art',[['','おまかせ（標準）'],...MOTIFS.map(m=>[m,MOTIF_LBL[m]])],d.art)}</label>
    <div class="row" style="justify-content:flex-start"><label class="upl">画像をアップロード<input type="file" id="f_img" accept="image/png,image/jpeg,image/webp"></label>${d.img?'<button data-a="noimg">画像を外す</button>':''}</div><p class="stat">アップロードした画像は自動で縮小され、絵柄より優先して表示されます。</p></fieldset>`;
@@ -1183,28 +1271,30 @@ function saveDraft(){
 
 function rulesHTML(){
   return `<div class="page"><div class="row" style="justify-content:space-between"><h2>ルール</h2><button data-a="back">戻る</button></div>
-  <p><b>勝ち方：</b>相手のシールド（5枚）をユニットの攻撃で全てブレイクし、シールドが0枚の相手にもう一度攻撃を通せば勝ち。自分のターン開始時に山札が引けなくても負け。</p>
-  <h3>準備</h3><ul><li>デッキ30枚（同じカードは3枚まで）。シャッフルして上から5枚を裏向きでシールドに、次の5枚を手札に。</li><li>先攻は1ターン目だけドローせず、攻撃もできない。後攻は<b>EXエネルギー</b>を2つ持って始まる（使うとなくなる）。</li></ul>
+  <p><b>勝ち方：</b>相手のシールド（＝相手リーダーのライフ。スターターのリーダーは6枚）を攻撃で全てブレイクし、シールドが0枚の相手リーダーにもう一度攻撃を通せば勝ち。自分のターン開始時に山札が引けなくても負け。</p>
+  <h3>準備</h3><ul><li>デッキは<b>リーダー1枚＋30枚</b>（同じカードは3枚まで）。30枚に入れられるのはリーダーの色のカードだけ。</li><li>リーダーを場の左端に置く。30枚をシャッフルし、上からリーダーのライフの枚数をシールドに、次の5枚を手札に。</li><li>先攻は1ターン目だけドローせず、攻撃もできない。</li></ul>
   <h3>ターンの流れ</h3><ol class="steps">
-   <li><b>1. スタート</b>：自分のユニットとエネルギーを全てアクティブ（縦向き）に戻す。カードを1枚引く。</li>
-   <li><b>2. エネルギー補給</b>：エネルギーが自動で1つ増える（最大10）。手札を使う必要はない。</li>
-   <li><b>3. メイン</b>：好きな順に、カードのプレイと攻撃を何回でも。コストの数だけエネルギーをレストして払う（色は問わない）。</li>
-   <li><b>4. エンド</b>：ターン終了。「このターン」の効果が切れる。</li></ol>
-  <h3>5つの色</h3><div class="colors">${Object.entries(COLORS).map(([k,c])=>`<div style="--c:${c.c}"><b>${c.n}</b>${esc(c.d)}</div>`).join('')}</div>
-  <h3>カードの見かた</h3><ul><li>右上の記号は<b>レア度</b>：C（コモン）・U（アンコモン）・R（レア）・LR（レジェンドレア）。LRはキラキラ加工。</li><li>右下の番号は<b>収録弾とカード番号</b>（例：ST1-001＝スターターデッキ Ver.1の1番）。今後、拡張パックのカードが追加されていく。</li><li>左上の丸＝コスト。下の⚔＝AP（攻撃力）、♥＝HP（残り体力）。</li><li>カード中央のラベルはキーワード。色で見分けられる：<span class="kwtag k-blk">ブロッカー</span> <span class="kwtag k-sup">制圧</span> <span class="kwtag tg">トリガー</span> <span class="kwtag k-evo">〈竜〉に進化</span>。「効果あり」のカードは登場時などの効果を持つ。カードをタップすると全文が読める。</li></ul>
+   <li><b>1. スタート</b>：自分のユニットとリーダーを全てアクティブ（縦向き）に戻す。カードを1枚引く。</li>
+   <li><b>2. メイン</b>：好きな順に行う。<br>・ユニットを出せるのは<b>1ターンに1体</b>（召喚。進化は数えない）。<br>・タクティクスは何枚でも使える。<br>・攻撃は何回でも（各ユニット1回）。リーダーの攻撃と起動能力はそれぞれ1ターンに1回。</li>
+   <li><b>3. エンド</b>：ターン終了。「このターン」の効果が切れる。</li></ol>
+  <h3>3つの色</h3><div class="colors">${Object.entries(COLORS).map(([k,c])=>`<div style="--c:${c.c}"><b>${c.n}</b>${esc(c.d)}</div>`).join('')}</div>
+  <h3>カードの見かた</h3><ul><li>右上の記号は<b>レア度</b>：C（コモン）・U（アンコモン）・R（レア）・LR（レジェンドレア）。LRはキラキラ加工。</li><li>右下の番号は<b>収録弾とカード番号</b>（例：ST1-001＝スターターデッキ Ver.1の1番）。今後、拡張パックのカードが追加されていく。</li><li>左上の丸＝ユニットのレベル（リーダーは「L」、タクティクスには無い）。下の⚔＝AP（攻撃力）、♥＝HP（残り体力）。</li><li>カード中央のラベルはキーワード。色で見分けられる：<span class="kwtag k-blk">ブロッカー</span> <span class="kwtag k-sup">制圧</span> <span class="kwtag tg">トリガー</span> <span class="kwtag k-evo">〈竜〉に進化</span>。「効果あり」のカードは登場時などの効果を持つ。カードをタップすると全文が読める。</li></ul>
   <h3>カードの種類</h3><ul>
-   <li><b>ユニット</b>：場に最大5体。出したターンは「召喚酔い」で攻撃できない。ダメージは回復しない限り残り、HP分たまると破壊。</li>
-   <li><b>進化ユニット</b>：カードに「〈竜〉に進化」のように書かれている。場にいる自分のその種族のユニットの上に重ねて出す（例：〈竜〉の「ヒバナドラゴ」の上に「バルグレア」）。場の数は増えず、ダメージ・強化は引き継ぐ。重ねたターンからすぐ攻撃できる。進化元が場にいないと出せない。</li>
-   <li><b>タクティクス</b>：使い切りの効果。自分のターン中に加え、<b>相手のユニットが攻撃してきた時</b>にも使える（ブロックを決める前）。自分のターンでエネルギーを使い切らずに残しておくと、相手のターンに構えられる。</li></ul>
+   <li><b>リーダー</b>：デッキの顔。色（デッキに入れられる色）・AP・ライフ（開始時のシールド枚数）・起動能力を持つ。自分のターンに1回レストして攻撃でき、出したターンの制限（召喚酔い）はない。バトルでダメージを受けず破壊されないが、ブロックはできない。起動能力は自分のターンに1回、無料で使える。</li>
+   <li><b>ユニット</b>：1ターンに1体出せる。場に最大5体。<b>レベル5〜6は自分のユニット1体、レベル7以上は2体をリリース</b>（トラッシュへ送る）しないと出せない（遊戯王のアドバンス召喚と同じ）。出したターンは「召喚酔い」で攻撃できない。ダメージは回復しない限り残り、HP分たまると破壊。</li>
+   <li><b>進化ユニット</b>：カードに「〈竜〉に進化」のように書かれている。場にいる自分の<b>同じ色</b>でその種族のユニットの上に重ねて出す（例：紅の〈竜〉「ヒバナドラゴ」の上に紅の「バルグレア」）。リリース不要で、1ターンに1体の召喚にも数えない。場の数は増えず、ダメージ・強化は引き継ぐ。重ねたターンからすぐ攻撃できる。進化元が場にいないと出せない。</li>
+   <li><b>タクティクス</b>：使い切りの効果。自分のターン中に加え、<b>相手のユニットが攻撃してきた時</b>にも使える（ブロックを決める前。ドローなど攻撃に関係しない効果は除く）。何枚でも使えるので、手札に残しておけば相手のターンに構えられる。</li></ul>
   <h3>攻撃とバトル</h3><ul>
-   <li>アクティブで召喚酔いでないユニットをレストして攻撃。対象は<b>相手プレイヤー</b>か<b>レスト中の相手ユニット</b>。</li>
+   <li>アクティブで召喚酔いでないユニット（またはリーダー）をレストして攻撃。対象は<b>相手リーダー</b>か<b>レスト中の相手ユニット</b>。攻撃中は攻撃元から攻撃先へ矢印が出る。</li><li>召喚酔いのユニットには「Zz」が付く。攻撃できるユニットには「攻撃OK」が付く。</li>
    <li>相手は【ブロッカー】をレストして、攻撃を代わりに受けられる。</li>
    <li>ユニット同士のバトルは同時にAP分のダメージを与え合う。</li>
-   <li>プレイヤーへの攻撃が通るとシールドを1枚（【制圧】を持つユニットは2枚）ブレイク。ブレイクされたカードは持ち主の手札へ。【トリガー】付きならその場で無料で使える。</li>
+   <li>相手リーダーへの攻撃が通るとシールドを1枚（【制圧】を持つユニットは2枚）ブレイク。ブレイクされたカードは持ち主の手札へ。【トリガー】付きならその場で無料で使える。</li>
    <li>攻撃したユニットは次の自分のターンまでレストのまま＝相手から狙われる。攻めるか、守りに残すかが勝負の分かれ目。</li></ul>
   <h3>元ネタのいいとこ取り</h3><div class="origin">
    <div><b>デュエル・マスターズ</b><br>シールド5枚とトリガーによる逆転、ブロッカー、ダイレクトアタック。</div>
-   <div><b>ガンダムカードゲーム</b><br>毎ターン自動で増えるエネルギーと後攻のEXエネルギー、ダメージが残るHP制、レスト中の相手ユニットを狙って攻撃できるバトル。</div>
+   <div><b>ワンピースカードゲーム</b><br>色・ライフ・攻撃・起動能力を持つリーダーカード。</div>
+   <div><b>遊戯王OCG</b><br>1ターンに1体の召喚と、上級ユニットのリリース。</div>
+   <div><b>ガンダムカードゲーム</b><br>ダメージが残るHP制、レスト中の相手ユニットを狙って攻撃できるバトル。</div>
    <div><b>ポケモンカード</b><br>種族を指定する進化。</div></div>
   <div class="row" style="margin:24px 0"><button class="pri" data-a="back">戻る</button></div></div>`;
 }
@@ -1213,37 +1303,44 @@ function decksHTML(){
   const st=STARTERS.map(o=>`<button data-a="dfromstarter" data-v="${o.key}">${dots(o.cols)} ${esc(o.name)}</button>`).join('');
   return `<div class="page wide"><div class="sticky row" style="justify-content:space-between"><h2>デッキ</h2><div class="row"><button class="pri" data-a="dnew">＋ 新しいデッキ</button><button data-a="back">戻る</button></div></div>
   ${UI.msg?`<p class="note">${esc(UI.msg)}</p>`:''}
-  <p class="stat">30枚ちょうど・同じカードは3枚までのデッキが対戦で使えます。色は自由に組み合わせられます。</p>
-  <div class="decklist">${UI.decks.map(d=>{const t=deckTotal(d);return `<div class="deckrow"><div><b>${esc(d.name)}</b> ${dots(deckCols(d))} <span class="${t===30?'ok':'ng'}">${t}/30${t===30?'':'（未完成）'}</span></div><div class="row"><button data-a="dedit" data-v="${esc(d.id)}">編集</button><button data-a="dcopy" data-v="${esc(d.id)}">複製</button><button class="danger" data-a="ddel" data-v="${esc(d.id)}">削除</button></div></div>`;}).join('')||'<p class="stat">まだデッキがありません。「＋ 新しいデッキ」か、下のスターターデッキから作りましょう。</p>'}</div>
+  <p class="stat">リーダー1枚＋30枚ちょうど（同じカードは3枚まで）のデッキが対戦で使えます。入れられるのはリーダーの色のカードだけです。</p>
+  <div class="decklist">${UI.decks.map(d=>{const t=deckTotal(d);return `<div class="deckrow"><div><b>${esc(d.name)}</b> ${dots(deckCols(d))} <span class="stat">リーダー：${leaderOf(d)?esc(cd(leaderOf(d)).name):'なし'}</span> <span class="${deckOk(d)?'ok':'ng'}">${t}/30${t!==30?'（未完成）':offColor(d)?'（リーダーの色以外のカードあり）':''}</span></div><div class="row"><button data-a="dedit" data-v="${esc(d.id)}">編集</button><button data-a="dcopy" data-v="${esc(d.id)}">複製</button><button class="danger" data-a="ddel" data-v="${esc(d.id)}">削除</button></div></div>`;}).join('')||'<p class="stat">まだデッキがありません。「＋ 新しいデッキ」か、下のスターターデッキから作りましょう。</p>'}</div>
   <h3>スターターデッキから作る</h3><div class="row" style="justify-content:flex-start">${st}</div></div>`;
 }
-function curveHTML(cards){const b=[0,0,0,0,0,0,0];for(const[k,n]of Object.entries(cards))if(CARDS[k])b[Math.min(6,Math.max(0,cd(k).cost-1))]+=n;const mx=Math.max(1,...b);
-  return `<div class="curve" aria-label="コスト分布">${b.map((n,i)=>`<div><i style="height:${Math.round(n/mx*100)}%"></i><b>${n}</b><span>${i===6?'7+':i+1}</span></div>`).join('')}</div>`;}
+function curveHTML(cards){const b=[0,0,0,0,0,0,0];for(const[k,n]of Object.entries(cards))if(CARDS[k]&&cd(k).type==='unit')b[Math.min(6,Math.max(0,cd(k).cost-1))]+=n;const mx=Math.max(1,...b);
+  return `<div class="curve" aria-label="ユニットのレベル分布">${b.map((n,i)=>`<div><i style="height:${Math.round(n/mx*100)}%"></i><b>${n}</b><span>${i===6?'7+':i+1}</span></div>`).join('')}</div>`;}
 function buildHTML(){
   const E=UI.ed;if(!E){UI.view='decks';return decksHTML();}
   const t=deckTotal(E),F=UI.bf||(UI.bf={col:'all',only:false});
-  const ids=Object.keys(CARDS).filter(k=>(F.col==='all'||cd(k).color===F.col)&&(!F.only||E.cards[k]>0)).sort((a,b)=>cd(a).cost-cd(b).cost||a.localeCompare(b));
+  E.leader=leaderOf(E);const LC=E.leader?lcols(cd(E.leader)):[];const off=offColor(E);
+  const ids=Object.keys(CARDS).filter(k=>cd(k).type!=='leader'&&(F.col==='all'?(F.only||LC.includes(cd(k).color)||E.cards[k]>0):cd(k).color===F.col)&&(!F.only||E.cards[k]>0)).sort((a,b)=>cd(a).cost-cd(b).cost||a.localeCompare(b));
+  const lead=`<div class="leadpick"><div class="lbl">リーダー（1枚・30枚とは別。デッキに入れられる色が決まる）</div><div class="row" style="justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;padding:10px 4px">${LEADERS().map(k=>`<div class="lopt ${E.leader===k?'on':''}">${cardHTML(k,{a:'dlead',v:k})}<button data-a="view" data-v="${esc(k)}">詳細</button></div>`).join('')}</div></div>`;
   const chip=(v,l,c)=>`<button class="chip ${F.col===v?'on':''}" data-a="bfcol" data-v="${v}" ${c?`style="--c:${c}"`:''}>${l}</button>`;
   const nType=k=>Object.entries(E.cards).filter(([id])=>CARDS[id]&&(k==='evo'?cd(id).evo:k==='unit'?cd(id).type==='unit'&&!cd(id).evo:cd(id).type===k)).reduce((a,[,n])=>a+n,0);
   return `<div class="page wide"><div class="sticky"><div class="row" style="justify-content:space-between"><h2>デッキ編集 <span style="color:${t===30?'#7cf3a0':'#ff8f8f'}">${t}/30</span></h2><div class="row"><button class="pri" data-a="dsave">保存</button><button data-a="dcancel">キャンセル</button></div></div>
    <div class="row" style="justify-content:flex-start;margin-top:6px"><label class="fld" style="flex:1;max-width:340px">デッキ名<input id="dname" type="text" maxlength="20" value="${esc(E.name)}"></label>
    <div class="dstat">${dots(deckCols(E))} ユニット${nType('unit')}・進化${nType('evo')}・タクティクス${nType('tactic')}</div>${curveHTML(E.cards)}</div>
    <div class="row chips" style="justify-content:flex-start">${chip('all','全色')}${Object.keys(COLORS).map(c=>chip(c,COLORS[c].n,COLORS[c].c)).join('')}<button class="chip ${F.only?'on':''}" data-a="bfonly">デッキ内のみ</button><button data-a="dclear">空にする</button></div></div>
-  <p class="stat">「＋」「−」で枚数を変えます。30枚ちょうどで対戦に使えます（未完成でも保存はできます）。カードをタップで詳細。</p>
-  <div class="cgrid g4">${ids.map(k=>{const n=E.cards[k]||0;return `<div class="cnt ${n?'in':''}">${cardHTML(k,{a:'view',v:k,full:1})}<div class="row"><button data-a="dec" data-v="${esc(k)}" aria-label="減らす" ${n?'':'disabled'}>−</button><b>${n}</b><button data-a="inc" data-v="${esc(k)}" aria-label="増やす" ${n>=3||t>=30?'disabled':''}>＋</button></div></div>`;}).join('')||'<p class="stat">表示するカードがありません。</p>'}</div></div>`;
+  ${lead}${off?`<p class="note">リーダーの色（${LC.map(c=>COLORS[c].n).join('・')}）ではないカードが${off}枚入っています。抜くまで対戦には使えません。</p>`:''}
+  <p class="stat">「＋」「−」で枚数を変えます。「全色」ではリーダーの色のカードが表示されます。30枚ちょうどで対戦に使えます（未完成でも保存はできます）。カードをタップで詳細。</p>
+  <div class="cgrid g4">${ids.map(k=>{const n=E.cards[k]||0,okc=LC.includes(cd(k).color);return `<div class="cnt ${n?'in':''} ${okc?'':'offc'}">${cardHTML(k,{a:'view',v:k,full:1})}<div class="row"><button data-a="dec" data-v="${esc(k)}" aria-label="減らす" ${n?'':'disabled'}>−</button><b>${n}</b><button data-a="inc" data-v="${esc(k)}" aria-label="増やす" ${n>=3||t>=30||!okc?'disabled':''}>＋</button></div>${okc?'':'<p class="stat">リーダーの色ではない</p>'}</div>`;}).join('')||'<p class="stat">表示するカードがありません。</p>'}</div></div>`;
 }
-function deckFor(k){const d=findDeck(k);if(d)return deckList(d);const st=STARTERS.find(s=>s.key===k)||STARTERS[0];return starterList(st.cols);}
+function deckFor(k){const d=findDeck(k);if(d)return deckList(d);const st=STARTERS.find(s=>s.key===k)||STARTERS[0];return starterDeck(st);}
 const rndStarter=()=>STARTERS[Math.floor(Math.random()*STARTERS.length)].key;
 const newDeckId=()=>'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 
+async function pickRelease(c){const me=G.p[0],n=relNeed(c),out=[];
+  for(let i=0;i<n;i++){const k=await pick(me.field.filter(u=>!out.includes(u)).map(u=>u.uid),`「${c.name}」を出すためにリリースするユニットを選択（${i+1}/${n}）`,true);if(k==null)return null;out.push(me.field.find(u=>u.uid===k));}
+  return out;}
 async function onAct(a,v){
   if(a==='noop')return;
   if(a==='cyes'&&UI.confirm){const f=UI.confirm;UI.confirm=null;f.act();render();return;}
   if(a==='cno'){UI.confirm=null;render();return;}
+  if(a==='unit'&&G&&G.modal&&G.modal.hl&&UI.view==='game'){const i=G.modal.hl.indexOf(+v);if(i>=0){const m=G.modal;G.modal=null;NET.lmodal=null;m.res(i);render();}return;}
   if(a==='modal'&&G&&G.modal){const m=G.modal;G.modal=null;NET.lmodal=null;m.res(+v);render();return;}
   if(G&&G.pick&&UI.view==='game'){
     if(a==='pcancel'&&G.pick.cancel){const p=G.pick;G.pick=null;NET.lpick=null;p.res(null);render();return;}
-    const key=a==='opp'||(a==='trash'&&v==='1')?'P':(a==='unit'?+v:null);
+    const key=a==='opp'||(a==='trash'&&v==='1')||(a==='leader'&&v==='1')?'P':(a==='unit'?+v:null);
     if(key!=null&&G.pick.keys.has(key)){const p=G.pick;G.pick=null;NET.lpick=null;p.res(key);render();}
     return;
   }
@@ -1279,20 +1376,21 @@ async function onAct(a,v){
     case 'back':UI.view=UI.prev||'title';UI.sheet=null;UI.msg='';render();return;
     case 'mydeck':UI.myDeck=v;return;
     case 'cpudeck':UI.cpuDeck=v;return;
-    case 'inc':if(UI.ed&&(UI.ed.cards[v]||0)<3&&deckTotal(UI.ed)<30){UI.ed.name=edName();UI.ed.cards[v]=(UI.ed.cards[v]||0)+1;}render();return;
+    case 'dlead':if(UI.ed&&CARDS[v]&&cd(v).type==='leader'){UI.ed.name=edName();UI.ed.leader=v;}render();return;
+    case 'inc':if(UI.ed&&CARDS[v]&&cd(v).type!=='leader'&&lcols(cd(leaderOf(UI.ed))||{}).includes(cd(v).color)&&(UI.ed.cards[v]||0)<3&&deckTotal(UI.ed)<30){UI.ed.name=edName();UI.ed.cards[v]=(UI.ed.cards[v]||0)+1;}render();return;
     case 'dec':if(UI.ed&&UI.ed.cards[v]){UI.ed.name=edName();if(!--UI.ed.cards[v])delete UI.ed.cards[v];}render();return;
     case 'dclear':if(UI.ed){UI.ed.name=edName();UI.ed.cards={};}render();return;
     case 'bfcol':UI.ed&&(UI.ed.name=edName());UI.bf.col=v;render();return;
     case 'bfonly':UI.ed&&(UI.ed.name=edName());UI.bf.only=!UI.bf.only;render();return;
-    case 'dnew':UI.bf={col:'all',only:false};UI.ed={id:null,name:`デッキ${UI.decks.length+1}`,cards:{}};UI.msg='';UI.view='build';render();scrollTo(0,0);return;
-    case 'dfromstarter':{UI.bf={col:'all',only:false};const st=STARTERS.find(x=>x.key===v);if(!st)return;const cards={};for(const c of st.cols)Object.assign(cards,COUNTS[c]);UI.ed={id:null,name:st.name+'（改造）',cards};UI.msg='';UI.view='build';render();scrollTo(0,0);return;}
-    case 'dedit':{UI.bf={col:'all',only:false};const d=UI.decks.find(x=>x.id===v);if(!d)return;UI.ed={id:d.id,name:d.name,cards:{...d.cards}};UI.msg='';UI.view='build';render();scrollTo(0,0);return;}
-    case 'dcopy':{const d=UI.decks.find(x=>x.id===v);if(!d)return;UI.decks.push({id:newDeckId(),name:(d.name+'のコピー').slice(0,20),cards:{...d.cards}});saveDecks();UI.msg='デッキを複製しました。';render();return;}
+    case 'dnew':UI.bf={col:'all',only:false};UI.ed={id:null,name:`デッキ${UI.decks.length+1}`,cards:{},leader:LEADERS()[0]||null};UI.msg='';UI.view='build';render();scrollTo(0,0);return;
+    case 'dfromstarter':{UI.bf={col:'all',only:false};const st=STARTERS.find(x=>x.key===v);if(!st)return;const cards={};for(const c of st.cols)Object.assign(cards,COUNTS[c]);UI.ed={id:null,name:st.name+'（改造）',cards,leader:st.leader};UI.msg='';UI.view='build';render();scrollTo(0,0);return;}
+    case 'dedit':{UI.bf={col:'all',only:false};const d=UI.decks.find(x=>x.id===v);if(!d)return;UI.ed={id:d.id,name:d.name,cards:{...d.cards},leader:leaderOf(d)};UI.msg='';UI.view='build';render();scrollTo(0,0);return;}
+    case 'dcopy':{const d=UI.decks.find(x=>x.id===v);if(!d)return;UI.decks.push({id:newDeckId(),name:(d.name+'のコピー').slice(0,20),cards:{...d.cards},leader:d.leader||null});saveDecks();UI.msg='デッキを複製しました。';render();return;}
     case 'ddel':{const d=UI.decks.find(x=>x.id===v);if(!d)return;UI.confirm={msg:`デッキ「${d.name}」を削除しますか？（元に戻せません）`,yes:'削除する',act:()=>{UI.decks=UI.decks.filter(x=>x!==d);saveDecks();if(UI.myDeck==='d:'+d.id)UI.myDeck='RB';if(UI.cpuDeck==='d:'+d.id)UI.cpuDeck='random';UI.msg='デッキを削除しました。';}};render();return;}
     case 'dsave':{const E=UI.ed;if(!E)return;E.name=edName()||'名無しのデッキ';let d=E.id&&UI.decks.find(x=>x.id===E.id);
-      if(d){d.name=E.name;d.cards={...E.cards};}else{d={id:newDeckId(),name:E.name,cards:{...E.cards}};UI.decks.push(d);}
-      UI.msg=saveDecks()?`「${d.name}」を保存しました（${deckTotal(d)}/30）。`:'保存できませんでした（ブラウザの保存容量の不足など）。';
-      if(deckTotal(d)===30)UI.myDeck='d:'+d.id;UI.ed=null;UI.view='decks';render();scrollTo(0,0);return;}
+      if(d){d.name=E.name;d.cards={...E.cards};d.leader=E.leader;}else{d={id:newDeckId(),name:E.name,cards:{...E.cards},leader:E.leader};UI.decks.push(d);}
+      UI.msg=saveDecks()?`「${d.name}」を保存しました（${deckTotal(d)}/30）。${offColor(d)?'リーダーの色ではないカードがあるので、まだ対戦には使えません。':''}`:'保存できませんでした（ブラウザの保存容量の不足など）。';
+      if(deckOk(d))UI.myDeck='d:'+d.id;UI.ed=null;UI.view='decks';render();scrollTo(0,0);return;}
     case 'dcancel':UI.ed=null;UI.msg='';UI.view='decks';render();return;
     case 'edit':if(!canEdit())return;UI.draft=draftFromCard(v);UI.sheet=null;UI.view='edit';document.getElementById('app').innerHTML=editHTML();updatePreview();scrollTo(0,0);return;
     case 'newcard':UI.draft=newDraft();UI.sheet=null;UI.view='edit';document.getElementById('app').innerHTML=editHTML();updatePreview();scrollTo(0,0);return;
@@ -1307,36 +1405,66 @@ async function onAct(a,v){
   const me=G.p[0];const myTurn=G.active===0&&!G.busy;
   if(a==='hand'){UI.sheet={ctx:'hand',idx:+v};render();return;}
   if(a==='unit'){UI.sheet={ctx:'unit',uid:+v};render();return;}
+  if(a==='leader'){UI.sheet={ctx:'leader',pi:+v};render();return;}
   if(!myTurn)return;
   if(G.online==='guest'){
-    if(a==='play'&&UI.sheet&&UI.sheet.ctx==='hand'){const idx=UI.sheet.idx,id=me.hand[idx],c=cd(id);if(!playable(0,id))return;UI.sheet=null;let t=null;
+    if(a==='play'&&UI.sheet&&UI.sheet.ctx==='hand'){const idx=UI.sheet.idx,id=me.hand[idx],c=cd(id);if(!playable(0,id))return;UI.sheet=null;let t=null,rel=null;
+      if(relNeed(c)){rel=await pickRelease(c);if(!rel){render();return;}rel=rel.map(u=>u.uid);}
       if(c.evo){t=await pick(evoBases(me,c).map(u=>u.uid),`「${c.name}」の進化元を選択`,true);if(t==null){render();return;}}
-      sendIntent({a:'p',i:idx,t});return;}
+      sendIntent({a:'p',i:idx,t,r:rel});return;}
     if(a==='atk'&&UI.sheet&&UI.sheet.ctx==='unit'){const u=me.field.find(x=>x.uid===UI.sheet.uid);UI.sheet=null;if(!u||!canAtk(u)){render();return;}
       const keys=[...G.p[1].field.filter(t=>t.tapped).map(t=>t.uid),'P'];
-      const k=await pick(keys,`「${cd(u.cardId).name}」の攻撃先を選択（相手プレイヤー or レスト中のユニット）`,true);if(k==null){render();return;}
+      const k=await pick(keys,`「${cd(u.cardId).name}」の攻撃先を選択（相手リーダー or レスト中のユニット）`,true);if(k==null){render();return;}
       sendIntent({a:'a',u:u.uid,t:k});return;}
+    if(a==='latk'){UI.sheet=null;if(!canAtk(me.leader)){render();return;}const keys=[...G.p[1].field.filter(t=>t.tapped).map(t=>t.uid),'P'];
+      const k=await pick(keys,`リーダー「${cd(me.leader.cardId).name}」の攻撃先を選択（相手リーダー or レスト中のユニット）`,true);if(k==null){render();return;}sendIntent({a:'a',u:'L',t:k});return;}
+    if(a==='labil'){UI.sheet=null;if(!lAbilOk(0)){render();return;}sendIntent({a:'l'});return;}
     if(a==='end'){UI.sheet=null;sendIntent({a:'e'});}
     return;
   }
   if(a==='play'&&UI.sheet&&UI.sheet.ctx==='hand'){
-    const idx=UI.sheet.idx,id=me.hand[idx],c=cd(id);if(!playable(0,id))return;if(!tutGate('play',id))return;UI.sheet=null;let target=null;
+    const idx=UI.sheet.idx,id=me.hand[idx],c=cd(id);if(!playable(0,id))return;if(!tutGate('play',id))return;UI.sheet=null;let target=null,rel=null;
+    if(relNeed(c)){rel=await pickRelease(c);if(!rel){render();return;}}
     if(c.evo){const cands=evoBases(me,c);
       const k=await pick(cands.map(u=>u.uid),`「${c.name}」の進化元を選択`,true);
       if(k==null){render();return;}target=me.field.find(u=>u.uid===k);}
-    G.busy=true;render();await playCard(0,me.hand.indexOf(id),target);G.busy=false;render();return;
+    G.busy=true;render();await playCard(0,me.hand.indexOf(id),target,rel);G.busy=false;render();return;
   }
   if(a==='atk'&&UI.sheet&&UI.sheet.ctx==='unit'){
     if(!tutGate('atk'))return;
     const u=me.field.find(x=>x.uid===UI.sheet.uid);UI.sheet=null;if(!u||!canAtk(u)){render();return;}
     const op=G.p[1];const keys=[...op.field.filter(t=>t.tapped).map(t=>t.uid),'P'];
-    const k=await pick(keys,`「${cd(u.cardId).name}」の攻撃先を選択（相手プレイヤー or レスト中のユニット）`,true);
+    const k=await pick(keys,`「${cd(u.cardId).name}」の攻撃先を選択（相手リーダー or レスト中のユニット）`,true);
     if(k==null){render();return;}
     G.busy=true;await attack(0,u,k==='P'?'P':op.field.find(t=>t.uid===k));G.busy=false;render();return;
   }
+  if(a==='latk'){if(!tutGate('latk'))return;UI.sheet=null;const L=me.leader;if(!canAtk(L)){render();return;}const op=G.p[1];const keys=[...op.field.filter(t=>t.tapped).map(t=>t.uid),'P'];
+    const k=await pick(keys,`リーダー「${cd(L.cardId).name}」の攻撃先を選択（相手リーダー or レスト中のユニット）`,true);if(k==null){render();return;}
+    G.busy=true;await attack(0,L,k==='P'?'P':op.field.find(t=>t.uid===k));G.busy=false;render();return;}
+  if(a==='labil'){if(!tutGate('labil'))return;UI.sheet=null;if(!lAbilOk(0)){render();return;}G.busy=true;render();await useLeader(0);G.busy=false;render();return;}
   if(a==='end'){if(!tutGate('end'))return;UI.sheet=null;await endTurn();}
 }
 
+
+/* ---- attack arrow ---- */
+function drawArrow(){
+  if(typeof document==='undefined')return;
+  let sv=document.getElementById('atkarrow');
+  const A=G&&UI.view==='game'&&G.atk;
+  const q=(pi,k)=>k==='L'?document.querySelector(`#app [data-lp="${pi}"]`):document.querySelector(`#app [data-uid="${k}"]`);
+  const fe=A&&q(A.pi,A.a),te=A&&q(1-A.pi,A.t);
+  if(!fe||!te){if(sv)sv.remove();return;}
+  if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='atkarrow';sv.setAttribute('aria-hidden','true');document.body.appendChild(sv);}
+  const a=fe.getBoundingClientRect(),b=te.getBoundingClientRect();
+  const x1=a.left+a.width/2,y1=a.top+a.height/2,cx=b.left+b.width/2,cy=b.top+b.height/2;
+  const dx=cx-x1,dy=cy-y1,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+  const stop=Math.min(b.height,b.width)*.42,x2=cx-ux*stop,y2=cy-uy*stop;
+  const bend=Math.min(80,len*.25),mx=(x1+x2)/2-uy*bend,my=(y1+y2)/2+ux*bend;
+  const tx=x2-mx,ty=y2-my,tl=Math.hypot(tx,ty)||1,hx=tx/tl,hy=ty/tl,H=22,W=13;
+  const p1=`${x2+hx*6},${y2+hy*6}`,p2=`${x2-hx*H+hy*W},${y2-hy*H-hx*W}`,p3=`${x2-hx*H-hy*W},${y2-hy*H+hx*W}`;
+  sv.innerHTML=`<path class="ln" d="M${x1},${y1} Q${mx},${my} ${x2-hx*12},${y2-hy*12}"/><polygon points="${p1} ${p2} ${p3}" fill="#ff5a4a" stroke="#fff" stroke-width="2"/>`;
+}
+if(typeof window!=='undefined'){addEventListener('resize',()=>drawArrow());addEventListener('scroll',()=>drawArrow(),true);}
 /* ============ TUTORIAL ============ */
 // deck order = shields(5) → hand(5) → draws
 const TUT_P=['B01','R10','B08','B03','R03', 'R01','R02','R09','R05','B02', 'R04','R06','R02','R03','B03','R07','B06','B07','R08','B01','R04','B09','B10','B05','B04','R01','B08','B02','R09','B06'];
@@ -1344,18 +1472,19 @@ const TUT_C=['G02','G04','G09','B03','B10', 'B02','G01','G03','B01','B06', 'B03'
 const _TUT_C_OLD=['G07','W02','G08','G10','W06'];
 const isMine=m=>G&&m.startsWith(G.p[0].name+'：');
 const TUT=[
- {t:'ツルカードゲームへようこそ',b:'相手のシールド5枚をユニットの攻撃で全部ブレイクし、シールドがなくなった相手にもう一度攻撃を通せば勝ち。実際に操作しながら覚えよう。',next:1},
- {t:'エネルギー',b:'カードを使うにはエネルギーが要る。エネルギーは自分のターンの初めに自動で1つ増える（最大10）。カード左上の数字がコスト。いまエネルギーは1つ。',hi:'.pinfo.me .en',next:1},
- {t:'ユニットを出そう',b:'手札の「ヒバナドラゴ」（コスト1）をタップして「プレイ」を押そう。',hi:'.hand [data-card=R01],.sheet [data-a=play]',only:{play:'R01'},wait:m=>isMine(m)&&m.includes('「'+cd('R01').name+'」を登場させた')},
+ {t:'ツルカードゲームへようこそ',b:'相手のシールド（ライフ）をユニットの攻撃で全部ブレイクし、シールドがなくなった相手にもう一度攻撃を通せば勝ち。実際に操作しながら覚えよう。',next:1},
+ {t:'リーダー',b:'場の左端にいるのがリーダー。シールドの枚数（ライフ）やデッキに入れられる色を決める。自分のターンに1回攻撃でき、起動能力も1回使える（チュートリアルを終えると使える）。相手のリーダーを攻撃すると、相手のシールドをブレイクできる。',hi:'.leadslot .card',next:1},
+ {t:'召喚は1ターンに1体',b:'ユニットを場に出せるのは1ターンに1体だけ（自分の欄の「召喚 あと1回」）。カード左上の数字はレベル。レベル5〜6は自分のユニット1体、7以上は2体をリリースして出す。タクティクスは何枚でも使える。',hi:'.pinfo.me .sumi',next:1},
+ {t:'ユニットを出そう',b:'手札の「ヒバナドラゴ」をタップして「出す」を押そう。',hi:'.hand [data-card=R01],.sheet [data-a=play]',only:{play:'R01'},wait:m=>isMine(m)&&m.includes('「'+cd('R01').name+'」を登場させた')},
  {t:'ターン終了',b:'ふつうのユニットは出したターンは攻撃できない（召喚酔い）。さらに先攻の1ターン目は、どのユニットも攻撃できない。「ターン終了」を押そう。',hi:'[data-a=end]',only:{end:1},wait:m=>m.startsWith('── ターン2')},
- {t:'相手のターン',b:'CPUが動くのを見ていよう。後攻のCPUは、使い切りのEXエネルギーを2つ持っている。（チュートリアル中、CPUは攻撃してこない）',wait:m=>m.startsWith('── ターン3')},
- {t:'じゃまなユニットを倒そう',b:'エネルギーが2つになった。CPUは【ブロッカー】を出した。ブロッカーは、こちらの攻撃を代わりに受け止められる。「フレイムショット」（コスト2）で3ダメージを与えて倒そう。',hi:'.hand [data-card=R09],.sheet [data-a=play],.field.opp .card.tgt',only:{play:'R09'},wait:m=>m.includes('が破壊された')},
+ {t:'相手のターン',b:'CPUが動くのを見ていよう。（チュートリアル中、CPUは攻撃してこない）',wait:m=>m.startsWith('── ターン3')},
+ {t:'じゃまなユニットを倒そう',b:'CPUは【ブロッカー】を出した。ブロッカーは、こちらの攻撃を代わりに受け止められる。タクティクス「フレイムショット」で3ダメージを与えて倒そう。',hi:'.hand [data-card=R09],.sheet [data-a=play],.field.opp .card.tgt',only:{play:'R09'},wait:m=>m.includes('が破壊された')},
  {t:'攻撃！',b:'場のヒバナドラゴをタップ →「攻撃する」→ 相手（CPUの欄）を選ぼう。',hi:'.field.mine .card,.sheet [data-a=atk],.pinfo.tgt',only:{atk:1},wait:m=>m.includes('シールドがブレイク')},
  {t:'シールドをブレイク！',b:'割れたシールドは相手の手札に入る。【トリガー】付きのカードなら、その場で無料で使われることもあるので注意。攻撃したユニットは横向き（レスト）になり、次の自分のターンまで起き上がらない。レスト中のユニットは相手から攻撃される的になる。',next:1},
  {t:'トラッシュを見てみよう',b:'使ったタクティクスや破壊されたユニットはトラッシュに置かれる。自分や相手の欄の「トラッシュ」ボタンでいつでも中身を確認できる。押してみよう。',hi:'.trashbtn',only:{trash:1},ev:'trash'},
  {t:'ターン終了',b:'「ターン終了」を押そう。',hi:'[data-a=end]',only:{end:1},wait:m=>m.startsWith('── ターン4')},
  {t:'相手のターン',b:'CPUが動くのを見ていよう。',wait:m=>m.startsWith('── ターン5')},
- {t:'進化',b:'エネルギーが3つになった。「バルグレア」は〈竜〉の上に重ねる進化ユニット。手札からプレイして、ヒバナドラゴを選ぼう。進化したターンからすぐ攻撃でき、【制圧】でシールドを一度に2枚ブレイクする！',hi:'.hand [data-card=R05],.sheet [data-a=play],.field.mine .card.tgt',only:{play:'R05'},wait:m=>isMine(m)&&m.includes('に進化')},
+ {t:'進化',b:'「バルグレア」は同じ紅の〈竜〉の上に重ねる進化ユニット。進化は1ターン1体の召喚に数えない。手札から出して、ヒバナドラゴを選ぼう。進化したターンからすぐ攻撃でき、【制圧】でシールドを一度に2枚ブレイクする！',hi:'.hand [data-card=R05],.sheet [data-a=play],.field.mine .card.tgt',only:{play:'R05'},wait:m=>isMine(m)&&m.includes('に進化')},
  {t:'制圧アタック',b:'バルグレアで相手を攻撃しよう。相手のブロッカーに止められることもある。',hi:'.field.mine .card,.sheet [data-a=atk],.pinfo.tgt',only:{atk:1},wait:m=>isMine(m)&&m.includes('を攻撃！')},
  {t:'あとは自由に！',b:'レスト中の相手ユニットにも攻撃できる。バトルではお互いのAPぶんダメージを与え合い、ダメージがHPに達したユニットは破壊される。ここからはCPUも攻撃してくる。勝利を目指そう！',next:1,done:1},
 ];
@@ -1397,7 +1526,8 @@ function useBase(on){
   if(on&&!NET.saved){NET.saved={...CARDS};for(const k of Object.keys(CARDS))delete CARDS[k];Object.assign(CARDS,JSON.parse(JSON.stringify(BASE)));}
   if(!on&&NET.saved){for(const k of Object.keys(CARDS))delete CARDS[k];Object.assign(CARDS,NET.saved);NET.saved=null;}
 }
-function validDeck(list,defs){const ok=id=>typeof id==='string'&&(defs?defs[id]:CARDS[id]);if(!Array.isArray(list)||list.length!==30)return null;const cnt={};for(const id of list){if(!ok(id))return null;cnt[id]=(cnt[id]||0)+1;if(cnt[id]>3)return null;}return list.slice();}
+function validDeck(list,defs){const def=id=>typeof id==='string'?(defs?defs[id]:CARDS[id]):null;if(!Array.isArray(list)||list.length>31)return null;let nl=0,nm=0;const cnt={};
+  for(const id of list){const c=def(id);if(!c)return null;if(c.type==='leader'){if(++nl>1)return null;continue;}nm++;cnt[id]=(cnt[id]||0)+1;if(cnt[id]>3)return null;}return nm===30?list.slice():null;}
 function onlineDeckOpts(){return deckOpts();}
 function onlineDeck(){return validDeck(deckFor(UI.onDeck||'RB'))||validDeck(starterList('RB'));}
 function starterListBase(cols){const l=[];for(const c of cols)for(const[id,n]of Object.entries(COUNTS[c]))if(BASE[id])for(let i=0;i<n;i++)l.push(id);return l;}
@@ -1487,7 +1617,7 @@ async function hostStart(again){
   if(!NET.gPack){NET.status='相手のカード情報を受信中です。少し待ってからもう一度押してください。';render();return;}
   if(!again||!NET.decks){
     clearTemp();
-    const d0=NET.myDeck||validDeck(starterList('RB'));const map={};
+    const d0=NET.myDeck||validDeck(starterDeck(STARTERS[0]));const map={};
     for(const[id,def]of Object.entries(NET.gPack.defs)){
       if(CARDS[id]&&sameDef(CARDS[id],def))map[id]=id;
       else{const nid=('g_'+id).slice(0,30);CARDS[nid]=def;NET.tempIds.push(nid);map[id]=nid;}
@@ -1520,16 +1650,19 @@ async function hostIntent(act){
   if(act.a==='e'){await endTurn();return;}
   G.busy=true;render();
   try{
-    if(act.a==='p'){const i=act.i|0,id=me.hand[i];if(id&&playable(1,id)){const c=cd(id);let t=null;let ok=true;if(c.evo){t=evoBases(me,c).find(u=>u.uid===act.t);ok=!!t;}if(ok)await playCard(1,i,t);}}
-    else if(act.a==='a'){const u=me.field.find(x=>x.uid===act.u);if(u&&canAtk(u)){const t=act.t==='P'?'P':op.field.find(x=>x.uid===act.t&&x.tapped);if(t)await attack(1,u,t);}}
+    if(act.a==='p'){const i=act.i|0,id=me.hand[i];if(id&&playable(1,id)){const c=cd(id);let t=null;let ok=true;if(c.evo){t=evoBases(me,c).find(u=>u.uid===act.t);ok=!!t;}
+      let rel=null;const n=relNeed(c);if(n){const ids=Array.isArray(act.r)?[...new Set(act.r)]:[];rel=ids.map(x=>me.field.find(u=>u.uid===x)).filter(Boolean);ok=ok&&rel.length===n;}
+      if(ok)await playCard(1,i,t,rel);}}
+    else if(act.a==='l'){if(lAbilOk(1))await useLeader(1);}
+    else if(act.a==='a'){const u=act.u==='L'?me.leader:me.field.find(x=>x.uid===act.u);if(u&&canAtk(u)){const t=act.t==='P'?'P':op.field.find(x=>x.uid===act.t&&x.tapped);if(t)await attack(1,u,t);}}
   }catch(e){console.error(e);}
   G.busy=false;render();
 }
 function snapGuest(){
   const me=G.p[1],op=G.p[0];
   const U=u=>[u.uid,u.cardId,u.stack,u.dmg,u.tapped?1:0,u.sick?1:0,u.apB||0,u.hpB||0,u.tmpAp||0];
-  const P=(p,own)=>({n:p.name,h:own?p.hand:p.hand.length,d:p.deck.length,s:p.shields.length,e:p.energy.map(e=>(e.tapped?1:0)+(e.ex?2:0)),f:p.field.map(U),t:p.trash,c:p.charged?1:0});
-  const s={tid:NET.tid,turn:G.turn,act:G.active===1?0:1,over:G.over?1:0,win:G.winner===-1||G.winner==null?-1:G.winner===1?0:1,busy:(G.busy||G.modal||G.pick)?1:0,me:P(me,1),op:P(op,0),ack:NET.lastN,pr:NET.prompt,log:G.log.slice(0,8).map(l=>[l.m.slice(0,60),l.cls])};
+  const P=(p,own)=>({n:p.name,h:own?p.hand:p.hand.length,d:p.deck.length,s:p.shields.length,su:p.sum|0,f:p.field.map(U),t:p.trash,c:p.charged?1:0,l:p.leader?[p.leader.cardId,p.leader.tapped?1:0,p.leader.used?1:0]:null});
+  const s={atk:G.atk?{o:G.atk.pi===1?0:1,a:G.atk.a,t:G.atk.t}:null,tid:NET.tid,turn:G.turn,act:G.active===1?0:1,over:G.over?1:0,win:G.winner===-1||G.winner==null?-1:G.winner===1?0:1,busy:(G.busy||G.modal||G.pick)?1:0,me:P(me,1),op:P(op,0),ack:NET.lastN,pr:NET.prompt,log:G.log.slice(0,8).map(l=>[l.m.slice(0,60),l.cls])};
   const enc=new TextEncoder();while(s.log.length&&enc.encode(JSON.stringify(s)).length>3500)s.log.pop();
   return s;
 }
@@ -1542,7 +1675,7 @@ function guestApply(s){
   try{
     const pr=s.pr;
     if(pr&&pr.id&&pr.id!==NET.curPr){NET.curPr=pr.id;const id=pr.id;
-      if(pr.k==='ask'&&Array.isArray(pr.options)){NET.lpick=null;NET.lmodal={title:String(pr.title||'').slice(0,200),options:pr.options.slice(0,8).map(o=>String(o).slice(0,80)),cardId:CARDS[pr.cardId]?pr.cardId:null,u:pUnit(pr.u),res:v=>sendAns(id,v)};}
+      if(pr.k==='ask'&&Array.isArray(pr.options)){NET.lpick=null;NET.lmodal={title:String(pr.title||'').slice(0,200),options:pr.options.slice(0,8).map(o=>String(o).slice(0,80)),cardId:CARDS[pr.cardId]?pr.cardId:null,u:pUnit(pr.u),dock:!!pr.dock,hl:Array.isArray(pr.hl)?pr.hl.map(Number).slice(0,5):null,res:v=>sendAns(id,v)};}
       else if(pr.k==='pick'&&Array.isArray(pr.keys)){NET.lmodal=null;NET.lpick={keys:new Set(pr.keys),msg:String(pr.msg||'').slice(0,120),cancel:!!pr.cancel,res:v=>sendAns(id,v)};}
     }
     if(!pr&&NET.curPr){if(NET.lmodal&&NET.lmodal.remote)NET.lmodal=null;}
@@ -1558,9 +1691,11 @@ function gFromSnap(s){
   const arr=n=>Array(Math.max(0,Math.min(60,n|0))).fill(null);
   const U=a=>Array.isArray(a)&&ok(a[1])?{uid:+a[0],cardId:a[1],stack:(Array.isArray(a[2])?a[2]:[]).filter(ok),dmg:+a[3]||0,tapped:!!a[4],sick:!!a[5],apB:+a[6]||0,hpB:+a[7]||0,tmpAp:+a[8]||0}:null;
   const P=(x,own)=>({name:String(x.n||'').slice(0,12),hand:own?(Array.isArray(x.h)?x.h:[]).filter(ok):arr(x.h),deck:arr(x.d),shields:arr(x.s),
-    energy:(Array.isArray(x.e)?x.e:[]).slice(0,12).map(n=>({tapped:!!(n&1),ex:!!(n&2)})),
+    energy:[],sum:Math.max(0,Math.min(9,x.su|0)),
+    leader:Array.isArray(x.l)&&ok(x.l[0])?{...newLeader(x.l[0]),tapped:!!x.l[1],used:!!x.l[2]}:null,
     field:(Array.isArray(x.f)?x.f:[]).map(U).filter(Boolean).slice(0,5),trash:Array.isArray(x.t)?x.t.filter(ok):arr(x.t),charged:!!x.c});
-  return{p:[P(s.me||{},1),P(s.op||{},0)],turn:s.turn|0,active:s.act?1:0,over:!!s.over,winner:s.win===0?0:s.win===1?1:-1,
+  const A=s.atk&&typeof s.atk==='object'?{pi:s.atk.o?1:0,a:s.atk.a==='L'?'L':+s.atk.a,t:s.atk.t==='L'?'L':+s.atk.t}:null;
+  return{atk:A,p:[P(s.me||{},1),P(s.op||{},0)],turn:s.turn|0,active:s.act?1:0,over:!!s.over,winner:s.win===0?0:s.win===1?1:-1,
     log:(Array.isArray(s.log)?s.log:[]).slice(0,10).map(l=>({m:String((l&&l[0])||''),cls:l&&(l[1]==='y'||l[1]==='c')?l[1]:''})),
     pick:NET.lpick,modal:NET.lmodal,busy:!!s.busy||NET.pendingN>(s.ack|0),online:'guest'};
 }
@@ -1646,14 +1781,14 @@ if(typeof document!=='undefined'){
   const onF=e=>{if(UI.view!=='edit'||!UI.draft)return;const el=e.target;
     if(el.id==='f_img'){if(e.type==='change')loadImage(el.files[0]);return;}
     if(!el.dataset||!el.dataset.f)return;onF2(el,e.type);};
-  const onF2=(el,type)=>{onField(el);if(type==='change'&&(el.tagName==='SELECT'||el.type==='checkbox')&&['kind'].includes(el.dataset.f)){document.getElementById('app').innerHTML=editHTML();}updatePreview();};
+  const onF2=(el,type)=>{onField(el);if(type==='change'&&(el.tagName==='SELECT'||el.type==='checkbox')&&['kind','color'].includes(el.dataset.f)){document.getElementById('app').innerHTML=editHTML();}updatePreview();};
   addEventListener('pagehide',()=>{if(NET.room&&NET.transport==='mqtt')try{NET.room.leave();}catch(e){}});
   document.addEventListener('input',onF);
   document.addEventListener('input',e=>{const m=/^vol_(bgm|sfx)$/.exec(e.target.id||'');if(!m)return;const k=m[1];auUnlock();AU.vol[k]=(+e.target.value||0)/100;const o=document.getElementById('out_'+k);if(o)o.textContent=e.target.value;auApply(k);auSave();});
   document.addEventListener('change',e=>{if(e.target.id==='vol_sfx'&&AU.on.sfx)sfx('summon');});document.addEventListener('change',onF);
   render();
 }
-globalThis.TC={AU,startGame,startTutorial,TUT,attackFn:attack,get G(){return G},OPT,starterList,STARTERS,CARDS,sanitize,USER:()=>USER};
+globalThis.TC={AU,UI,render:()=>render(),startGame,startTutorial,TUT,attackFn:attack,get G(){return G},OPT,starterList,STARTERS,CARDS,sanitize,USER:()=>USER};
 }
 
 </script>
