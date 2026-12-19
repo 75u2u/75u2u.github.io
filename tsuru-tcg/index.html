@@ -274,6 +274,12 @@ button.aud.on{color:var(--acc);border-color:var(--acc);border-style:solid}
 .logo-en{font:900 clamp(14px,2.4vw,20px) Orbitron,sans-serif;letter-spacing:.3em;color:var(--mut);margin-top:6px}
 .title .logo{font-family:"M PLUS 1p",sans-serif;font-weight:800}
 </style>
+<style>
+.settings{display:grid;gap:14px;max-width:560px}
+.srow{display:grid;grid-template-columns:5.5em auto minmax(0,1fr) 2.5em;gap:12px;align-items:center}
+.srow input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
+.srow output{font:700 15px Orbitron,sans-serif;text-align:right}
+</style>
 <script>
 {
 /* ============ COLORS & EFFECTS ============ */
@@ -368,7 +374,7 @@ const COUNTS={R:{R01:2,R02:2,R03:2,R04:2,R05:1,R06:1,R07:1,R08:2,R09:1,R10:1},B:
   K:{K01:2,K02:2,K03:2,K04:1,K05:1,K06:2,K07:1,K08:1,K09:1,K10:2},W:{W01:2,W02:2,W03:2,W04:2,W05:1,W06:2,W07:1,W08:1,W09:1,W10:1}};
 const STARTERS=[{key:'RB',name:'紅蒼・速攻コントロール',cols:'RB'},{key:'BG',name:'蒼翠・鉄壁ランプ',cols:'BG'},{key:'GR',name:'翠紅・ビッグアタック',cols:'GR'},{key:'KR',name:'黒紅・殲滅アグロ',cols:'KR'},{key:'WG',name:'白翠・聖域ランプ',cols:'WG'}];
 const SETS={ST1:{name:'スターターデッキ Ver.1',code:'ST1'},ORG:{name:'オリジナル（自作カード）',code:'ORG'}};
-const VERSION='v1.2';
+const VERSION='v1.3';
 
 /* ============ ART MOTIFS ============ */
 const MOTIF_LBL={whelp:'ヒバナドラゴ',dragon:'竜',wyvern:'翼竜',warrior:'戦士',doll:'人形',fireball:'火球',banner:'旗',drone:'ドローン',mech:'機兵',fortress:'要塞',wave:'大波',book:'書物',ice:'氷結晶',critter:'小獣',wolf:'狼',bison:'バイソン',lion:'獅子',mammoth:'マンモス',treant:'大樹',seed:'芽吹き',roar:'咆哮',imp:'小鬼',skull:'骸骨',witch:'魔女',knight:'暗黒騎士',demon:'魔王',scythe:'大鎌',chalice:'杯',portal:'冥界の門',snake:'大蛇',priest:'僧侶',angel:'天使',barrier:'光の盾',sun:'聖なる光',cathedral:'大聖堂'};
@@ -747,8 +753,11 @@ function art(id,cc){
 
 /* ============ AUDIO (Web Audio, generated live) ============ */
 const AU={ctx:null,bgm:null,sfxBus:null,master:null,noise:null,on:{bgm:true,sfx:true},scene:'title',want:'title',step:0,next:0,tempo:90,sec:null,secN:0,key:0,overKey:null,lastSfx:{}};
-try{const s=JSON.parse(localStorage.getItem('tc_audio')||'null');if(s&&typeof s==='object')AU.on={bgm:s.bgm!==false,sfx:s.sfx!==false};}catch(e){}
-function auSave(){try{localStorage.setItem('tc_audio',JSON.stringify(AU.on));}catch(e){}}
+AU.vol={bgm:.7,sfx:.8};
+try{const s=JSON.parse(localStorage.getItem('tc_audio')||'null');if(s&&typeof s==='object'){AU.on={bgm:s.bgm!==false,sfx:s.sfx!==false};const cl=v=>Math.min(1,Math.max(0,+v));if(Number.isFinite(+s.vb))AU.vol.bgm=cl(s.vb);if(Number.isFinite(+s.vs))AU.vol.sfx=cl(s.vs);}}catch(e){}
+function auSave(){try{localStorage.setItem('tc_audio',JSON.stringify({...AU.on,vb:AU.vol.bgm,vs:AU.vol.sfx}));}catch(e){}}
+const auTarget=k=>AU.on[k]?(k==='bgm'?AU.vol.bgm*.8:AU.vol.sfx):0;
+function auApply(k,fade=.15){if(!AU.ctx)return;const g=k==='bgm'?AU.bgm:AU.sfxBus;const t=AU.ctx.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(auTarget(k),t+fade);}
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function auInit(){
   if(AU.ctx||typeof window==='undefined')return;
@@ -758,8 +767,8 @@ function auInit(){
   AU.master=c.createGain();AU.master.gain.value=.9;
   const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;
   AU.master.connect(comp).connect(c.destination);
-  AU.bgm=c.createGain();AU.bgm.gain.value=AU.on.bgm?.55:0;AU.bgm.connect(AU.master);
-  AU.sfxBus=c.createGain();AU.sfxBus.gain.value=AU.on.sfx?.8:0;AU.sfxBus.connect(AU.master);
+  AU.bgm=c.createGain();AU.bgm.gain.value=auTarget('bgm');AU.bgm.connect(AU.master);
+  AU.sfxBus=c.createGain();AU.sfxBus.gain.value=auTarget('sfx');AU.sfxBus.connect(AU.master);
   // simple echo on the music bus for space
   const dl=c.createDelay(1);dl.delayTime.value=.27;const fb=c.createGain();fb.gain.value=.24;const wet=c.createGain();wet.gain.value=.22;
   AU.echo=c.createGain();AU.echo.connect(dl);dl.connect(fb).connect(dl);dl.connect(wet).connect(AU.bgm);
@@ -769,7 +778,7 @@ function auInit(){
   document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend();else AU.ctx.resume().then(()=>{AU.next=AU.ctx.currentTime+.1;});});
 }
 function auUnlock(){auInit();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().catch(()=>{});}
-function auToggle(k){auUnlock();AU.on[k]=!AU.on[k];auSave();if(AU.ctx){const g=k==='bgm'?AU.bgm:AU.sfxBus;const t=AU.ctx.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(AU.on[k]?(k==='bgm'?.55:.8):0,t+.4);}}
+function auToggle(k){auUnlock();AU.on[k]=!AU.on[k];auSave();auApply(k,.4);}
 const mtof=m=>440*2**((m-69)/12);
 function tone(t,midi,dur,o={}){
   const c=AU.ctx;if(!c)return;const dest=o.dest||AU.bgm;
@@ -914,7 +923,16 @@ function audioScene(){
   }
   if(AU.want!==w){AU.want=w;if(w==='none'&&AU.ctx){}}
 }
-function audioBtns(){return `<button data-a="tbgm" aria-pressed="${AU.on.bgm}" class="aud ${AU.on.bgm?'on':''}">BGM ${AU.on.bgm?'ON':'OFF'}</button><button data-a="tsfx" aria-pressed="${AU.on.sfx}" class="aud ${AU.on.sfx?'on':''}">効果音 ${AU.on.sfx?'ON':'OFF'}</button>`;}
+
+function settingsHTML(){
+  const row=(k,lab)=>`<div class="srow"><b>${lab}</b><button data-a="${k==='bgm'?'tbgm':'tsfx'}" class="aud ${AU.on[k]?'on':''}" aria-pressed="${AU.on[k]}">${AU.on[k]?'ON':'OFF'}</button>
+    <input type="range" id="vol_${k}" min="0" max="100" step="5" value="${Math.round(AU.vol[k]*100)}" aria-label="${lab}の音量"><output id="out_${k}">${Math.round(AU.vol[k]*100)}</output></div>`;
+  return `<div class="page"><div class="row" style="justify-content:space-between"><h2>設定</h2><button data-a="back">戻る</button></div>
+   <div class="zone settings"><h3>サウンド</h3>${row('bgm','BGM')}${row('sfx','効果音')}
+   <div class="row" style="justify-content:flex-start"><button data-a="sfxtest">効果音を試す</button></div>
+   <p class="stat">スライダーで音量（0〜100）を変えられます。設定はこのブラウザに保存されます。PCでは M キーでBGMのON/OFFも切り替えられます。</p></div></div>`;
+}
+function audioBtns(){return `<button data-a="settings" class="aud">設定</button><button data-a="tbgm" aria-pressed="${AU.on.bgm}" class="aud ${AU.on.bgm?'on':''}">BGM ${AU.on.bgm?'ON':'OFF'}</button><button data-a="tsfx" aria-pressed="${AU.on.sfx}" class="aud ${AU.on.sfx?'on':''}">効果音 ${AU.on.sfx?'ON':'OFF'}</button>`;}
 
 /* ============ UI ============ */
 const UI={view:'title',sheet:null,myDeck:'RB',cpuDeck:'random',ed:null,bf:{col:'all',only:false},filter:{col:'all',type:'all'},draft:null,confirm:null,msg:''};
@@ -1012,6 +1030,7 @@ function render(){
   else if(UI.view==='list')html=listHTML();
   else if(UI.view==='edit')html=editHTML();
   else if(UI.view==='online')html=onlineHTML();
+  else if(UI.view==='settings')html=settingsHTML();
   else if(G)html=gameHTML();
   app.innerHTML=html+(G&&G.modal&&UI.view==='game'?'':sheetHTML())+confirmHTML();
   if(UI.view==='edit')updatePreview();
@@ -1202,6 +1221,8 @@ async function onAct(a,v){
     case 'tutorial':startTutorial();return;
     case 'tutnext':if(G&&G.tut){const st=TUT[G.tut.i];if(st&&st.done)G.tut.done=true;else{G.tut.i++;tutAuto();}G.tut.nudge='';render();}return;
     case 'tutskip':if(G&&G.tut){G.tut.done=true;render();}return;
+    case 'settings':if(UI.view!=='settings'){UI.prev=UI.view;UI.view='settings';UI.sheet=null;render();scrollTo(0,0);}return;
+    case 'sfxtest':auUnlock();setTimeout(()=>sfx(rnd(['summon','attack','shield','trigger','destroy'])),30);return;
     case 'tbgm':auToggle('bgm');render();return;
     case 'tsfx':auToggle('sfx');render();if(AU.on.sfx)sfx('click');return;
     case 'logtog':UI.logOpen=!(UI.logOpen??innerWidth>900);return;
@@ -1349,7 +1370,8 @@ function starterListBase(cols){const l=[];for(const c of cols)for(const[id,n]of 
 /* ---- chunked transfer over presence (card data) ---- */
 const BLOB={out:{},in:{}};
 function blobSend(key,str){
-  const chunk=NET.transport==='peer'?150000:700;
+  str=encodeURIComponent(str); // ASCII only: room presence strings must stay under 1 KiB
+  const chunk=NET.transport==='peer'?16000:900;
   const id=Math.random().toString(36).slice(2,8),n=Math.max(1,Math.ceil(str.length/chunk));
   return new Promise(res=>{BLOB.out[key]={id,n,i:0,str,chunk,res};blobPush(key);});
 }
@@ -1361,7 +1383,7 @@ function blobOnData(key,msg,done){
   if(!msg||typeof msg.d!=='string'||typeof msg.id!=='string')return;const n=msg.n|0,i=msg.i|0;if(n<1||n>2000||i<0||i>=n)return;
   let b=BLOB.in[key];if(!b||b.id!==msg.id)b=BLOB.in[key]={id:msg.id,n,parts:[],got:0,done:false};
   if(b.parts[i]===undefined){b.parts[i]=msg.d;b.got++;NET.room&&NET.room.presence({[key+'A']:{id:msg.id,i}}).catch(()=>{});
-    if(b.got===b.n&&!b.done){b.done=true;try{done(JSON.parse(b.parts.join('')));}catch(e){console.warn('blob',e);}}}
+    if(b.got===b.n&&!b.done){b.done=true;try{done(JSON.parse(decodeURIComponent(b.parts.join(''))));}catch(e){console.warn('blob',e);}}}
 }
 function packDefs(ids){const defs={};for(const id of new Set(ids)){const c=CARDS[id];if(c)defs[id]={...c,_no:cardNo(id)};}return defs;}
 const sameDef=(a,b)=>{const x=sanitize(a),y=sanitize(b);if(!x||!y)return false;delete x._no;delete y._no;return JSON.stringify(x)===JSON.stringify(y);};
@@ -1377,12 +1399,13 @@ async function netOpen(role,code){
   try{localStorage.setItem('tc_nick',NET.name);}catch(e){}
   NET.status='接続しています…';render();
   let room;
-  try{room=await NET.R.join((NET.transport==='peer'?'':'tc-')+code);}catch(e){NET.status='部屋に接続できませんでした（'+((e&&e.code)||'error')+'）。少し待ってもう一度お試しください。';render();return;}
+  try{room=await NET.R.join((NET.transport==='peer'?'':'tc-')+code);}catch(e){const c=(e&&(e.code||e.type))||'error';NET.status='部屋に接続できませんでした（'+c+'）。'+(c==='network'||c==='server-error'||c==='socket-error'?'インターネット接続を確認してください。':c==='browser-incompatible'?'このブラウザは対応していません。Chrome・Safari・Edgeの最新版でお試しください。':'少し待ってもう一度お試しください。');render();return;}
   BLOB.out={};BLOB.in={};
   Object.assign(NET,{gPack:null,table:null,tableStr:'',tempIds:[],sending:false,room,role,code,opp:null,oppName:'',oppDeck:null,lastN:0,n:0,pendingN:0,prompt:null,promptRes:null,lastS:null,lpick:null,lmodal:null,curPr:0,status:'',lastPub:'',hostSeen:false,sentOpp:undefined,full:false,myDeck:onlineDeck()});
   room.presence({role,name:NET.name,deck:role==='guest'?NET.myDeck:null,opp:null,s:null,act:null}).catch(()=>{});
   if(role==='guest'&&NET.myDeck)blobSend('gd',JSON.stringify({deck:NET.myDeck,defs:packDefs(NET.myDeck)}));
-  room.onPeers(netPeers,e=>{NET.status='接続が切れました（'+e.code+'）';render();});
+  room.onPeers(netPeers,e=>{NET.status='接続が切れました（'+((e&&e.code)||'error')+'）。部屋を出て、もう一度入り直してください。';render();});
+  clearTimeout(NET.findT);NET.findT=setTimeout(()=>{if(NET.room===room&&((role==='guest'&&!NET.hostSeen)||(role==='host'&&!NET.opp))){NET.status=role==='guest'?'ホストが見つかりません。部屋コードが正しいか、ホストが部屋を開いたままか確認してください。':'まだ相手が入室していません。相手に部屋コード「'+code.toUpperCase()+'」を伝えて、同じページから「部屋に入る」を押してもらってください。';render();}},15000);
   render();
 }
 function netLeave(){
@@ -1395,7 +1418,7 @@ function netLeave(){
 function netPeers(ch){
   if(!NET.room)return;
   const mine=ch.peers.find(p=>p.isMe&&p.sameTab);if(mine)NET.me=mine.peer;
-  const ps=ch.peers.filter(p=>!p.isMe&&p.kind==='viewer');
+  const ps=ch.peers.filter(p=>!(p.isMe&&p.sameTab)&&p.kind==='viewer'); // 同じアカウントの別タブ・別端末も相手として扱う
   if(NET.role==='host'){
     if(NET.opp&&!ps.some(p=>p.peer===NET.opp)){
       NET.opp=null;NET.oppName='';
@@ -1525,7 +1548,7 @@ function onlineHTML(){
   }
   const host=NET.role==='host';
   const opp=NET.oppName?`<b>${esc(NET.oppName)}</b>`:'<span class="stat">まだいません</span>';
-  return head+`${st}<div class="roomcode"><span class="stat">部屋コード</span><b>${esc(NET.code.toUpperCase())}</b></div>
+  return head+`${st}<div class="roomcode"><span class="stat">部屋コード</span><b>${esc(NET.code.toUpperCase())}</b></div><p class="stat">接続方式：${NET.transport==='peer'?'ブラウザ同士の直接接続（PeerJS）':'claude.ai の部屋機能'}</p>
    <div class="zone" style="max-width:520px"><p>あなた：<b>${esc(NET.name)}</b>（${host?'ホスト':'ゲスト'}）</p><p>${host?'対戦相手':'ホスト'}：${opp}</p>
    ${host?(NET.opp?(NET.gPack?`<p class="stat">相手のデッキを受け取りました。</p><button class="pri" data-a="ostart" style="font-size:18px" ${NET.sending?'disabled':''}>${NET.sending?`カード送信中… ${blobProgress('hd')}%`:'対戦開始'}</button>`:`<p class="stat">相手のカード情報を受信しています…</p>`):'<p class="stat">相手の入室を待っています… 部屋コードを伝えてください。</p>')
      :(NET.full?'<p class="note">この部屋はすでに別の人が対戦しています。</p>':NET.hostSeen?`<p class="stat">${BLOB.out.gd?`デッキを送信中… ${blobProgress('gd')}%`:'デッキを送信しました。'}ホストが対戦を開始するのを待っています…</p>`:'<p class="stat">ホストを探しています… コードが正しいか確認してください。</p>')}</div></div>`;
@@ -1548,11 +1571,12 @@ function peerTransport(){
       onPeers:(h,onErr)=>{hs.push(h);errCb=onErr||errCb;fire();return()=>{hs=hs.filter(x=>x!==h);};},
       leave:async()=>{try{peer&&peer.destroy();}catch(e){}},peers:snap,connected:()=>!!peer&&!peer.disconnected};
     const fail=e=>{if(!done){done=true;rej({code:(e&&e.type)||'error'});}else errCb&&errCb({code:(e&&e.type)||'upstream_error',message:String(e&&e.message||'')});};
+    const tmo=setTimeout(()=>{if(!done)fail({type:'timeout'});},20000);
     const asClient=()=>{peer=new Peer(undefined,{debug:0});
-      peer.on('open',id=>{meId=id;wire(peer.connect(PID,{reliable:true,serialization:'json'}));done=true;res(api);});
+      peer.on('open',id=>{meId=id;wire(peer.connect(PID,{reliable:true,serialization:'json'}));done=true;clearTimeout(tmo);res(api);});
       peer.on('error',e=>{if(e&&e.type==='peer-unavailable')return;fail(e);});};
     peer=new Peer(PID,{debug:0});
-    peer.on('open',id=>{meId=id;done=true;res(api);});
+    peer.on('open',id=>{meId=id;done=true;clearTimeout(tmo);res(api);});
     peer.on('connection',wire);
     peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&!done){try{peer.destroy();}catch(x){}asClient();}else fail(e);});
   })};
@@ -1572,7 +1596,9 @@ if(typeof document!=='undefined'){
     if(el.id==='f_img'){if(e.type==='change')loadImage(el.files[0]);return;}
     if(!el.dataset||!el.dataset.f)return;onF2(el,e.type);};
   const onF2=(el,type)=>{onField(el);if(type==='change'&&(el.tagName==='SELECT'||el.type==='checkbox')&&['kind'].includes(el.dataset.f)){document.getElementById('app').innerHTML=editHTML();}updatePreview();};
-  document.addEventListener('input',onF);document.addEventListener('change',onF);
+  document.addEventListener('input',onF);
+  document.addEventListener('input',e=>{const m=/^vol_(bgm|sfx)$/.exec(e.target.id||'');if(!m)return;const k=m[1];auUnlock();AU.vol[k]=(+e.target.value||0)/100;const o=document.getElementById('out_'+k);if(o)o.textContent=e.target.value;auApply(k);auSave();});
+  document.addEventListener('change',e=>{if(e.target.id==='vol_sfx'&&AU.on.sfx)sfx('summon');});document.addEventListener('change',onF);
   render();
 }
 globalThis.TC={AU,startGame,startTutorial,TUT,attackFn:attack,get G(){return G},OPT,starterList,STARTERS,CARDS,sanitize,USER:()=>USER};
