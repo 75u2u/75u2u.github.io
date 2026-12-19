@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ツルカードゲーム</title>
-<meta name="claude:search" content="ツルカードゲーム（TSURU CARD GAME）。ブラウザで遊べるオリジナルのトレーディングカードゲーム。カードにはイラストがあり、クリックで効果の詳細を表示。タイトルから全カードリストを閲覧でき、カードの名前・イラスト・効果・数値の編集や新規カードの追加もできる。紅・蒼・翠・黒・白の5色のデッキでCPUと1対1で対戦し、シールドを全て割ってとどめを刺すと勝ち。エネルギーチャージ、シールドトリガー、進化、2枚ブレイクの制圧といった仕組みを持つ。デッキ構築とルール説明の画面、操作を案内するチュートリアル、部屋コードで友人と遊べるオンライン対戦もある。自動生成されるBGMと効果音つき（ON/OFF可）。">
+<meta name="claude:search" content="ツルカードゲーム（TSURU CARD GAME）。ブラウザで遊べるオリジナルのトレーディングカードゲーム。カードにはイラストがあり、クリックで効果の詳細を表示。タイトルから全カードリストを閲覧でき、カードの名前・イラスト・効果・数値の編集や新規カードの追加もできる。紅・蒼・翠の3色のデッキでCPUと1対1で対戦し、シールドを全て割ってとどめを刺すと勝ち。エネルギーチャージ、シールドトリガー、進化、2枚ブレイクの制圧といった仕組みを持つ。デッキ構築とルール説明の画面、操作を案内するチュートリアル、部屋コードで友人と遊べるオンライン対戦もある。自動生成されるBGMと効果音つき（ON/OFF可）。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -280,15 +280,37 @@ button.aud.on{color:var(--acc);border-color:var(--acc);border-style:solid}
 .srow input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
 .srow output{font:700 15px Orbitron,sans-serif;text-align:right}
 </style>
+<style>
+.card .rar{position:absolute;top:4px;right:6px;font:900 9px Orbitron,sans-serif;padding:1px 4px;border-radius:4px;background:#0009;color:#cfd3ee;z-index:2;letter-spacing:.04em}
+.card .nm{padding-right:20px}
+.card.r-U .rar{color:#9fe3c0}.card.r-R .rar{color:#7ec8ff;background:#0b2a4acc}
+.card.r-LR .rar{background:linear-gradient(90deg,#ff6ad5,#ffd23f,#5cf2d6,#7aa8ff);color:#1b1600}
+.card.full .rar,.card.big .rar{font-size:12px;top:8px;right:10px;padding:2px 6px}
+.card.full .nm,.card.big .nm{padding-right:34px}
+.rartx.r-LR{background:linear-gradient(90deg,#ff6ad5,#ffd23f,#5cf2d6,#7aa8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rartx.r-R{color:#7ec8ff}.rartx.r-U{color:#9fe3c0}
+/* LR: holographic foil */
+.card.r-LR{border-color:#ffd23f;box-shadow:0 0 0 1px #ff6ad5,0 0 16px #ff6ad566}
+.card.r-LR .cost{z-index:3}
+.card.r-LR::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;border-radius:inherit;
+  background:linear-gradient(115deg,transparent 18%,rgba(255,80,200,.28) 30%,rgba(255,230,60,.28) 40%,rgba(60,255,210,.28) 50%,rgba(80,150,255,.28) 60%,transparent 72%),
+  radial-gradient(circle at 20% 30%,#fff9 0 1px,transparent 2px),radial-gradient(circle at 70% 60%,#fff8 0 1px,transparent 2px),radial-gradient(circle at 40% 80%,#fff7 0 1px,transparent 2px),radial-gradient(circle at 85% 20%,#fff8 0 1px,transparent 2px);
+  background-size:260% 260%,100% 100%,100% 100%,100% 100%,100% 100%;mix-blend-mode:screen;animation:holo 3.6s linear infinite}
+@keyframes holo{0%{background-position:120% 0,0 0,0 0,0 0,0 0}100%{background-position:-120% 0,0 0,0 0,0 0,0 0}}
+.card.r-LR.tapped::after{opacity:.4}
+</style>
 <script>
 {
 /* ============ COLORS & EFFECTS ============ */
 const COLORS={
-  R:{n:'紅',c:'#ec5a3c',a:'#ffd35a',d:'速攻と火力で一気に押し切る。'},
+  R:{n:'紅',c:'#ec5a3c',a:'#ffd35a',d:'高い攻撃力と火力で一気に押し切る。'},
   B:{n:'蒼',c:'#3f8fe8',a:'#c8f0ff',d:'ドロー・手札戻し・ブロッカーで盤面を支配する。'},
   G:{n:'翠',c:'#3dba62',a:'#e2ff8f',d:'エネルギー加速から大型ユニットで圧倒する。'},
   K:{n:'黒',c:'#8b55d6',a:'#e6c2ff',d:'確実な破壊と、破壊されても得をする粘り強さ。'},
   W:{n:'白',c:'#e6dbb0',a:'#fff4bf',d:'回復・シールド追加・味方強化で守り抜く。'}};
+const ALL_COLORS={...COLORS};
+const OFF_COLORS=['K','W']; // 一旦休止中の色（カードデータは保持。ここから外せば復活）
+for(const k of OFF_COLORS)delete COLORS[k];
 const EFF={
   ping1:{t:'相手のユニット1体に1ダメージ。',need:'enemy'},
   shot2:{t:'相手のユニット1体に2ダメージ。',need:'enemy'},
@@ -315,16 +337,16 @@ const EFF={
 };
 const DEFF_OK=['draw1','draw2','ramp1','shield1','aoe1','ping1','raise','healAll'];
 const MAXE=10;
-const KWD={'速攻':'出たターンから攻撃できる。','ブロッカー':'相手が攻撃した時、このユニットをレストして代わりにバトルできる。','制圧':'プレイヤーを攻撃した時、シールドを2枚ブレイクする。'};
+const KWD={'ブロッカー':'相手が攻撃した時、このユニットをレストして代わりにバトルできる。','制圧':'プレイヤーを攻撃した時、シールドを2枚ブレイクする。'};
 
 /* ============ CARD DATA ============ */
 const CARDS={
-R01:{name:'ヒバナドラゴ',color:'R',type:'unit',cost:1,ap:1,hp:1,trait:'竜',kw:['速攻']},
+R01:{name:'ヒバナドラゴ',color:'R',type:'unit',cost:1,ap:2,hp:1,trait:'竜',kw:[]},
 R02:{name:'グレンスカウト',color:'R',type:'unit',cost:2,ap:3,hp:2,trait:'戦士',kw:[]},
-R03:{name:'フレイムガード',color:'R',type:'unit',cost:2,ap:1,hp:3,trait:'戦士',kw:['ブロッカー'],trig:true},
+R03:{name:'フレイムガード',color:'R',type:'unit',cost:2,ap:2,hp:3,trait:'戦士',kw:['ブロッカー'],trig:true},
 R04:{name:'ヴォルガ',color:'R',type:'unit',cost:3,ap:4,hp:3,trait:'竜',kw:[],eff:'ping1'},
 R05:{name:'バルグレア',color:'R',type:'unit',cost:3,ap:5,hp:5,trait:'竜',evo:'竜',kw:['制圧']},
-R06:{name:'ボムワイバーン',color:'R',type:'unit',cost:5,ap:4,hp:4,trait:'竜',kw:['速攻']},
+R06:{name:'ボムワイバーン',color:'R',type:'unit',cost:5,ap:5,hp:4,trait:'竜',kw:['制圧']},
 R07:{name:'カイザーイグニス',color:'R',type:'unit',cost:6,ap:6,hp:6,trait:'竜',kw:['制圧'],eff:'aoe1'},
 R08:{name:'ヒノコ',color:'R',type:'tactic',cost:1,eff:'ping1'},
 R09:{name:'フレイムショット',color:'R',type:'tactic',cost:2,eff:'shot3',trig:true},
@@ -338,15 +360,15 @@ B06:{name:'シーアイ',color:'B',type:'unit',cost:1,ap:1,hp:1,trait:'機兵',k
 B07:{name:'タイダルウェイブ',color:'B',type:'tactic',cost:3,eff:'bounce',trig:true},
 B08:{name:'アナライズ',color:'B',type:'tactic',cost:2,eff:'draw2'},
 B09:{name:'フリーズトラップ',color:'B',type:'tactic',cost:1,eff:'freeze',trig:true},
-B10:{name:'ガードナー',color:'B',type:'unit',cost:4,ap:3,hp:4,trait:'機兵',kw:['ブロッカー'],eff:'healAll'},
+B10:{name:'ガードナー',color:'B',type:'unit',cost:5,ap:3,hp:4,trait:'機兵',kw:['ブロッカー'],eff:'healAll'},
 G01:{name:'モフリス',color:'G',type:'unit',cost:1,ap:1,hp:1,trait:'獣',kw:[],eff:'ramp1'},
 G02:{name:'ファングハンター',color:'G',type:'unit',cost:2,ap:2,hp:3,trait:'獣',kw:[]},
-G03:{name:'ウッドガード',color:'G',type:'unit',cost:2,ap:1,hp:3,trait:'獣',kw:['ブロッカー'],trig:true},
+G03:{name:'ウッドガード',color:'G',type:'unit',cost:2,ap:1,hp:2,trait:'獣',kw:['ブロッカー'],trig:true},
 G04:{name:'ホーンバイソン',color:'G',type:'unit',cost:3,ap:4,hp:4,trait:'獣',kw:[]},
 G05:{name:'レオガルド',color:'G',type:'unit',cost:4,ap:6,hp:6,trait:'獣',evo:'獣',kw:['制圧']},
 G06:{name:'リーフィー',color:'G',type:'unit',cost:1,ap:1,hp:2,trait:'獣',kw:[],deff:'ramp1'},
 G07:{name:'ハーベスト',color:'G',type:'tactic',cost:3,eff:'ramp2'},
-G08:{name:'ワイルドロア',color:'G',type:'tactic',cost:3,eff:'roar',trig:true},
+G08:{name:'ワイルドロア',color:'G',type:'tactic',cost:4,eff:'roar',trig:true},
 G09:{name:'ギガマンモス',color:'G',type:'unit',cost:6,ap:6,hp:7,trait:'獣',kw:['制圧']},
 G10:{name:'ユグド',color:'G',type:'unit',cost:7,ap:4,hp:9,trait:'獣',kw:['ブロッカー'],eff:'shield1'},
 K01:{name:'シャドウインプ',color:'K',type:'unit',cost:1,ap:1,hp:1,trait:'魔',kw:[],deff:'ping1'},
@@ -372,9 +394,13 @@ W10:{name:'ガーディア',color:'W',type:'unit',cost:7,ap:3,hp:10,trait:'聖',
 };
 const COUNTS={R:{R01:2,R02:2,R03:2,R04:2,R05:1,R06:1,R07:1,R08:2,R09:1,R10:1},B:{B01:2,B02:2,B03:2,B04:1,B05:1,B06:2,B07:1,B08:2,B09:1,B10:1},G:{G01:2,G02:2,G03:2,G04:2,G05:1,G06:2,G07:1,G08:1,G09:1,G10:1},
   K:{K01:2,K02:2,K03:2,K04:1,K05:1,K06:2,K07:1,K08:1,K09:1,K10:2},W:{W01:2,W02:2,W03:2,W04:2,W05:1,W06:2,W07:1,W08:1,W09:1,W10:1}};
-const STARTERS=[{key:'RB',name:'紅蒼・速攻コントロール',cols:'RB'},{key:'BG',name:'蒼翠・鉄壁ランプ',cols:'BG'},{key:'GR',name:'翠紅・ビッグアタック',cols:'GR'},{key:'KR',name:'黒紅・殲滅アグロ',cols:'KR'},{key:'WG',name:'白翠・聖域ランプ',cols:'WG'}];
+const STARTERS=[{key:'RB',name:'紅蒼・テンポコントロール',cols:'RB'},{key:'BG',name:'蒼翠・鉄壁ランプ',cols:'BG'},{key:'GR',name:'翠紅・ビッグアタック',cols:'GR'}];
+const RARITY={C:'コモン',U:'アンコモン',R:'レア',LR:'レジェンドレア'};
+const RAR={R07:'LR',R05:'R',R06:'R',R04:'U',R09:'U',R10:'U',B05:'LR',B04:'R',B07:'R',B03:'U',B08:'U',B10:'U',G10:'LR',G05:'R',G09:'R',G04:'U',G07:'U',G08:'U',
+ K05:'LR',K04:'R',K07:'R',K03:'U',K09:'U',K10:'U',W10:'LR',W05:'R',W08:'R',W04:'U',W09:'U',W03:'U'};
+const rarOf=c=>c&&RARITY[c.rar]?c.rar:'C';
 const SETS={ST1:{name:'スターターデッキ Ver.1',code:'ST1'},ORG:{name:'オリジナル（自作カード）',code:'ORG'}};
-const VERSION='v1.3';
+const VERSION='v1.4';
 
 /* ============ ART MOTIFS ============ */
 const MOTIF_LBL={whelp:'ヒバナドラゴ',dragon:'竜',wyvern:'翼竜',warrior:'戦士',doll:'人形',fireball:'火球',banner:'旗',drone:'ドローン',mech:'機兵',fortress:'要塞',wave:'大波',book:'書物',ice:'氷結晶',critter:'小獣',wolf:'狼',bison:'バイソン',lion:'獅子',mammoth:'マンモス',treant:'大樹',seed:'芽吹き',roar:'咆哮',imp:'小鬼',skull:'骸骨',witch:'魔女',knight:'暗黒騎士',demon:'魔王',scythe:'大鎌',chalice:'杯',portal:'冥界の門',snake:'大蛇',priest:'僧侶',angel:'天使',barrier:'光の盾',sun:'聖なる光',cathedral:'大聖堂'};
@@ -387,6 +413,8 @@ W01:['priest',{s:.8}],W02:['warrior',{shield:1}],W03:['priest'],W04:['angel',{s:
 const DEF_MOTIF={unit:{R:'dragon',B:'mech',G:'bison',K:'imp',W:'angel'},tactic:{R:'fireball',B:'wave',G:'seed',K:'scythe',W:'sun'}};
 
 /* ============ USER CARD STORE ============ */
+for(const[k,v]of Object.entries(CARDS))v.rar=v.rar||RAR[k]||'C';
+const RESERVE={};for(const[k,v]of Object.entries(CARDS))if(!COLORS[v.color]){RESERVE[k]=v;delete CARDS[k];}
 const BASE=JSON.parse(JSON.stringify(CARDS));
 const BASE_IDS=Object.keys(BASE);for(const k of BASE_IDS)BASE[k].set=BASE[k].set||'ST1';for(const k of BASE_IDS)CARDS[k].set=BASE[k].set;
 const setOf=id=>BASE[id]?BASE[id].set:'ORG';
@@ -394,7 +422,7 @@ const cardNo=id=>{if(CARDS[id]&&CARDS[id]._no)return CARDS[id]._no;const st=setO
 function sanitize(o){
   const n=(x,lo,hi,d)=>{x=Math.round(+x);return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d;};
   const str=(s,m)=>String(s??'').trim().slice(0,m);
-  if(!o||!COLORS[o.color]||!['unit','tactic'].includes(o.type))return null;
+  if(!o||!ALL_COLORS[o.color]||!['unit','tactic'].includes(o.type))return null;
   const c={name:str(o.name,20)||'名無しのカード',color:o.color,type:o.type,cost:n(o.cost,0,10,1)};
   if(c.type==='unit'){c.ap=n(o.ap,0,20,1);c.hp=n(o.hp,1,30,1);c.trait=str(o.trait,8)||'無';c.kw=(Array.isArray(o.kw)?o.kw:[]).map(k=>k==='突破'?'制圧':k).filter(k=>KWD[k]);
     if(o.evo)c.evo=str(o.evo,8);if(EFF[o.eff])c.eff=o.eff;if(DEFF_OK.includes(o.deff))c.deff=o.deff;}
@@ -403,12 +431,13 @@ function sanitize(o){
   if(typeof o.img==='string'&&o.img.length<400000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(o.img))c.img=o.img;
   if(MOTIFS.includes(o.art))c.art=o.art;
   if(o.custom)c.custom=true;
+  if(RARITY[o.rar])c.rar=o.rar;
   if(typeof o._no==='string'&&/^[A-Za-z0-9-]{2,12}$/.test(o._no))c._no=o._no;
   return c;
 }
 let USER={};
 try{const s=JSON.parse(localStorage.getItem('tc_cards')||'{}');if(s&&typeof s==='object')USER=s;}catch(e){}
-for(const[k,v]of Object.entries(USER)){const c=sanitize(v);if(c&&/^[A-Za-z0-9_]{1,24}$/.test(k)){USER[k]=c;CARDS[k]=c;}else delete USER[k];}
+for(const[k,v]of Object.entries(USER)){const c=sanitize(v);if(c&&/^[A-Za-z0-9_]{1,24}$/.test(k)){USER[k]=c;if(COLORS[c.color])CARDS[k]=c;}else delete USER[k];} // 休止中の色のカードは保存したまま読み込まない
 function saveCards(){try{localStorage.setItem('tc_cards',JSON.stringify(USER));return true;}catch(e){return false;}}
 
 const cd=id=>CARDS[id];
@@ -423,7 +452,7 @@ function fullText(c){
   if(c.deff)t.push('破壊された時：'+EFF[c.deff].t+(c.deff==='ping1'?'（対象は自動で選ばれる）':''));
   return t;
 }
-const KCLS={'速攻':'k-spd','ブロッカー':'k-blk','制圧':'k-sup'};
+const KCLS={'ブロッカー':'k-blk','制圧':'k-sup'};
 function kwText(t){return esc(t).replace(/【(速攻|ブロッカー|制圧|トリガー|進化)([^】]*)】/g,(m,k,rest)=>`<span class="kwtag ${k==='トリガー'?'tg':k==='進化'?'k-evo':KCLS[k]}">【${k}${rest}】</span>`);}
 const hasFx=c=>!!(c.eff||c.deff);
 function starterList(cols){const l=[];for(const c of cols)for(const[id,n]of Object.entries(COUNTS[c]))if(CARDS[id])for(let i=0;i<n;i++)l.push(id);return l;}
@@ -486,7 +515,7 @@ function validUse(pi,id){
 }
 const playable=(pi,id)=>canAfford(G.p[pi],id)&&validUse(pi,id);
 
-function newUnit(id){return{uid:++uidc,cardId:id,stack:[],apB:0,hpB:0,dmg:0,tapped:false,sick:!(cd(id).kw||[]).includes('速攻'),tmpAp:0};}
+function newUnit(id){return{uid:++uidc,cardId:id,stack:[],apB:0,hpB:0,dmg:0,tapped:false,sick:true,tmpAp:0};}
 async function playCard(pi,idx,target){const p=G.p[pi];const id=p.hand.splice(idx,1)[0];pay(p,cd(id).cost);await putCard(pi,id,target);}
 async function putCard(pi,id,target){
   const p=G.p[pi],c=cd(id);
@@ -952,7 +981,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 
 function cardHTML(id,o={}){
   const c=o.card||cd(id),u=o.u;const cls=['card'];
-  if(o.cls)cls.push(o.cls);if(o.big)cls.push('big');if(c.evo)cls.push('evocard');if(c.color==='W')cls.push('lite');
+  if(o.cls)cls.push(o.cls);if(o.big)cls.push('big');if(c.evo)cls.push('evocard');const rr=rarOf(c);cls.push('r-'+rr);if(c.color==='W')cls.push('lite');
   let st='';
   if(c.type==='unit'){const ap=u?apOf(u):c.ap,hp=u?rem(u):c.hp,mx=u?hpOf(u):c.hp;st=`<div class="st"><span class="ap">⚔${ap}</span><span class="hp ${hp<mx?'hurt':''}">♥${hp}</span></div>`;}
   else st=`<div class="st"><span class="ty2">TACTICS</span></div>`;
@@ -966,7 +995,7 @@ function cardHTML(id,o={}){
   const full=o.full||o.big&&!o.kwOnly;if(o.full)cls.push('full');
   const no=(o.full||o.big)&&id&&id!=='NEW'?`<div class="cno">${esc(cardNo(id))}</div>`:'';
   const body=full?`<div class="tx">${fullText(c).map(t=>`<p>${kwText(t)}</p>`).join('')||'<p class="none">効果なし</p>'}</div>`:`<div class="kw">${kws.join('')}</div>`;
-  return `<div class="${cls.join(' ')}" style="--c:${COLORS[c.color].c}${o.r?`;--r:${o.r}`:''}" data-card="${esc(id)}" ${o.a?`data-a="${o.a}" data-v="${esc(o.v)}"`:''} tabindex="0" role="button" aria-label="${esc(c.name)}"${o.big?'':` title="${esc([c.name,...fullText(c)].join('\n'))}"`}><div class="cost">${c.cost}</div><div class="nm">${esc(c.name)}</div><div class="art">${art(id,c)}</div><div class="ty">${COLORS[c.color].n}・${typeLabel(c)}${c.trait?'・'+esc(c.trait):''}</div>${body}${extra}${st}${no}</div>`;
+  return `<div class="${cls.join(' ')}" style="--c:${COLORS[c.color].c}${o.r?`;--r:${o.r}`:''}" data-card="${esc(id)}" ${o.a?`data-a="${o.a}" data-v="${esc(o.v)}"`:''} tabindex="0" role="button" aria-label="${esc(c.name)}"${o.big?'':` title="${esc([c.name,...fullText(c)].join('\n'))}"`}><div class="cost">${c.cost}</div><div class="rar">${rr}</div><div class="nm">${esc(c.name)}</div><div class="art">${art(id,c)}</div><div class="ty">${COLORS[c.color].n}・${typeLabel(c)}${c.trait?'・'+esc(c.trait):''}</div>${body}${extra}${st}${no}</div>`;
 }
 function enHTML(p){return `<div class="en">${p.energy.map(e=>`<i class="${e.tapped?'t':''}${e.ex?' ex':''}" title="${e.ex?'EXエネルギー（1回だけ使える）':'エネルギー'}"></i>`).join('')||'<span class="stat">なし</span>'}</div>`;}
 function pinfo(pi){
@@ -1014,7 +1043,7 @@ function sheetHTML(){
   }
   const c=cd(id);if(!c){UI.sheet=null;return '';}
   if(S.ctx==='view'&&canEdit())btns=`<button data-a="edit" data-v="${esc(id)}">✎ 編集</button>`;
-  return `<div class="overlay" data-a="sclose"><div class="modal sheet" data-a="noop"><div class="sheetgrid">${cardHTML(id,{big:1,u,kwOnly:1})}<div><h2 style="color:${COLORS[c.color].c}">${esc(c.name)}</h2><p class="stat">${COLORS[c.color].n}・${typeLabel(c)}${c.trait?'・〈'+esc(c.trait)+'〉':''}・コスト${c.cost}${c.type==='unit'?`・AP${c.ap}／HP${c.hp}`:''}</p>${fullText(c).map(t=>`<p>${kwText(t)}</p>`).join('')||'<p class="stat">特殊な効果はありません。</p>'}${note?`<p class="note">${esc(note)}</p>`:''}<p class="stat">${esc(COLORS[c.color].n)}の特徴：${esc(COLORS[c.color].d)}</p><p class="stat">収録：${esc(SETS[setOf(id)].name)}（${esc(cardNo(id))}）</p></div></div><div class="row" style="justify-content:flex-end">${btns}<button data-a="sclose">閉じる</button></div></div></div>`;
+  return `<div class="overlay" data-a="sclose"><div class="modal sheet" data-a="noop"><div class="sheetgrid">${cardHTML(id,{big:1,u,kwOnly:1})}<div><h2 style="color:${COLORS[c.color].c}">${esc(c.name)}</h2><p class="stat">${COLORS[c.color].n}・${typeLabel(c)}${c.trait?'・〈'+esc(c.trait)+'〉':''}・コスト${c.cost}${c.type==='unit'?`・AP${c.ap}／HP${c.hp}`:''}</p>${fullText(c).map(t=>`<p>${kwText(t)}</p>`).join('')||'<p class="stat">特殊な効果はありません。</p>'}${note?`<p class="note">${esc(note)}</p>`:''}<p class="stat">${esc(COLORS[c.color].n)}の特徴：${esc(COLORS[c.color].d)}</p><p class="stat">レア度：<b class="rartx r-${rarOf(c)}">${rarOf(c)}</b>（${RARITY[rarOf(c)]}）　収録：${esc(SETS[setOf(id)].name)}（${esc(cardNo(id))}）</p></div></div><div class="row" style="justify-content:flex-end">${btns}<button data-a="sclose">閉じる</button></div></div></div>`;
 }
 function confirmHTML(){const f=UI.confirm;if(!f)return '';return `<div class="overlay"><div class="modal"><h2>${esc(f.msg)}</h2><div class="row" style="justify-content:flex-end"><button class="pri" data-a="cyes">${esc(f.yes||'はい')}</button><button data-a="cno">やめる</button></div></div></div>`;}
 function render(){
@@ -1053,11 +1082,11 @@ const dots=cols=>[...cols].filter(c=>COLORS[c]).map(c=>`<span class="dot" style=
 function titleHTML(){
   const opts=deckOpts();
   if(!opts.some(o=>o.k===UI.myDeck))UI.myDeck='RB';if(UI.cpuDeck!=='random'&&!opts.some(o=>o.k===UI.cpuDeck))UI.cpuDeck='random';
-  const show=['R07','B05','G05','K05','W05'].filter(k=>CARDS[k]);
+  const show=['R07','B05','G10'].filter(k=>CARDS[k]);
   return `<div class="title"><div>
    <div class="logo">ツルカードゲーム</div><div class="logo-en">TSURU CARD GAME</div>
-   <p class="sub">5色がぶつかる、かんたん・奥深いカードバトル　—　シールドを割り切って、とどめの一撃を。</p>
-   <div class="tri">${show.map((k,i)=>cardHTML(k,{r:`${(i-2)*5}deg`,a:'view',v:k})).join('')}</div>
+   <p class="sub">3色がぶつかる、かんたん・奥深いカードバトル　—　シールドを割り切って、とどめの一撃を。</p>
+   <div class="tri">${show.map((k,i)=>cardHTML(k,{r:`${(i-1)*7}deg`,a:'view',v:k})).join('')}</div>
    <div class="lbl">あなたのデッキ</div>
    <div class="deckpick">${opts.map(o=>`<label><input type="radio" name="my" value="${o.k}" ${UI.myDeck===o.k?'checked':''} data-a="mydeck" data-v="${esc(o.k)}"> ${dots(o.cols)} ${esc(o.n)}</label>`).join('')}</div>
    <div class="lbl">CPUのデッキ</div>
@@ -1067,9 +1096,9 @@ function titleHTML(){
    <div class="ver">${VERSION}</div></div></div>`;
 }
 function listHTML(){
-  const F=UI.filter;F.set=F.set||'all';
+  const F=UI.filter;F.set=F.set||'all';F.rar=F.rar||'all';if(F.col!=='all'&&!COLORS[F.col])F.col='all';
   const types=[['all','すべて'],['unit','ユニット'],['evo','進化'],['tactic','タクティクス'],['trig','トリガー'],['mine','編集・追加したカード']];
-  const ok=k=>{const c=cd(k);if(F.col!=='all'&&c.color!==F.col)return false;if((F.set||'all')!=='all'&&setOf(k)!==F.set)return false;
+  const ok=k=>{const c=cd(k);if(F.col!=='all'&&c.color!==F.col)return false;if((F.rar||'all')!=='all'&&rarOf(c)!==F.rar)return false;if((F.set||'all')!=='all'&&setOf(k)!==F.set)return false;
     if(F.type==='unit')return c.type==='unit'&&!c.evo;if(F.type==='evo')return !!c.evo;if(F.type==='trig')return !!c.trig;if(F.type==='mine')return !!USER[k];if(F.type!=='all')return c.type===F.type;return true;};
   const ids=Object.keys(CARDS).filter(ok);
   const chip=(grp,val,lab,col)=>`<button class="chip ${F[grp]===val?'on':''}" data-a="filt" data-v="${grp}:${val}" ${col?`style="--c:${col}"`:''}>${lab}</button>`;
@@ -1077,7 +1106,7 @@ function listHTML(){
   const ed=canEdit();
   return `<div class="page wide"><div class="sticky"><div class="row" style="justify-content:space-between"><h2>カードリスト <span class="stat" style="font-size:16px">${ids.length}／${Object.keys(CARDS).length}種</span></h2><div class="row">${ed?`<button class="pri" data-a="newcard">＋ 新規カード</button><button data-a="resetall">全カードを初期化</button>`:''}<button data-a="back">戻る</button></div></div>
   <div class="row chips" style="justify-content:flex-start">${chip('col','all','全色')}${Object.keys(COLORS).map(c=>chip('col',c,COLORS[c].n,COLORS[c].c)).join('')}<span class="sep"></span>${types.map(([v,l])=>chip('type',v,l)).join('')}</div>
-  <div class="row chips" style="justify-content:flex-start"><span class="stat">収録弾</span>${chip('set','all','すべて')}${Object.entries(SETS).filter(([k])=>k==='ST1'||Object.keys(CARDS).some(id=>setOf(id)===k)).map(([k,v])=>chip('set',k,v.name)).join('')}</div></div>
+  <div class="row chips" style="justify-content:flex-start"><span class="stat">レア度</span>${chip('rar','all','すべて')}${Object.keys(RARITY).map(k=>chip('rar',k,k)).join('')}<span class="sep"></span><span class="stat">収録弾</span>${chip('set','all','すべて')}${Object.entries(SETS).filter(([k])=>k==='ST1'||Object.keys(CARDS).some(id=>setOf(id)===k)).map(([k,v])=>chip('set',k,v.name)).join('')}</div></div>
   ${UI.msg?`<p class="note">${esc(UI.msg)}</p>`:''}
   <div class="colors">${Object.entries(COLORS).map(([k,c])=>`<div style="--c:${c.c}"><b>${c.n}</b>${esc(c.d)}</div>`).join('')}</div>
   <p class="stat">カードをクリックで詳細${ed?'。詳細画面の「編集」で名前・イラスト・効果・スタッツを変更できます（このブラウザに保存）':'（編集は対戦外のカードリストから）'}。</p>
@@ -1104,7 +1133,7 @@ function editHTML(){
   const traits=[...new Set(Object.values(CARDS).flatMap(c=>[c.trait,c.evo]).filter(Boolean))];
   let fields=`<fieldset><legend>基本</legend>${txt('name','名前',d.name,20)}
    <div class="two"><label>色${sel('color',Object.entries(COLORS).map(([v,c])=>[v,c.n]),d.color)}</label><label>種類${sel('kind',[['unit','ユニット'],['evo','進化ユニット'],['tactic','タクティクス']],k)}</label></div>
-   ${num('cost','コスト（0〜10）',d.cost,0,10)}</fieldset>`;
+   <div class="two">${num('cost','コスト（0〜10）',d.cost,0,10)}<label>レア度${sel('rar',Object.entries(RARITY).map(([k,v])=>[k,k+'（'+v+'）']),d.rar||'C')}</label></div></fieldset>`;
   if(k==='unit'||k==='evo')fields+=`<fieldset><legend>ステータス</legend><div class="two">${num('ap','AP（攻撃）',d.ap,0,20)}${num('hp','HP（体力）',d.hp,1,30)}</div>
    <div class="two">${txt('trait','種族',d.trait,8,1)}${k==='evo'?txt('evo','進化元の種族',d.evo??d.trait,8,1):''}</div>
    <div class="checks">${Object.keys(KWD).map(w=>`<label class="ck"><input type="checkbox" data-f="kw" value="${w}" ${(d.kw||[]).includes(w)?'checked':''}> 【${w}】</label>`).join('')}<label class="ck"><input type="checkbox" data-f="trig" ${d.trig?'checked':''} ${k==='evo'?'disabled':''}> 【トリガー】</label></div></fieldset>
@@ -1157,9 +1186,9 @@ function rulesHTML(){
    <li><b>3. メイン</b>：好きな順に、カードのプレイと攻撃を何回でも。コストの数だけエネルギーをレストして払う（色は問わない）。</li>
    <li><b>4. エンド</b>：ターン終了。「このターン」の効果が切れる。</li></ol>
   <h3>5つの色</h3><div class="colors">${Object.entries(COLORS).map(([k,c])=>`<div style="--c:${c.c}"><b>${c.n}</b>${esc(c.d)}</div>`).join('')}</div>
-  <h3>カードの見かた</h3><ul><li>右下の番号は<b>収録弾とカード番号</b>（例：ST1-001＝スターターデッキ Ver.1の1番）。今後、拡張パックのカードが追加されていく。</li><li>左上の丸＝コスト。下の⚔＝AP（攻撃力）、♥＝HP（残り体力）。</li><li>カード中央のラベルはキーワード。色で見分けられる：<span class="kwtag k-spd">速攻</span> <span class="kwtag k-blk">ブロッカー</span> <span class="kwtag k-sup">制圧</span> <span class="kwtag tg">トリガー</span> <span class="kwtag k-evo">〈竜〉に進化</span>。「効果あり」のカードは登場時などの効果を持つ。カードをタップすると全文が読める。</li></ul>
+  <h3>カードの見かた</h3><ul><li>右上の記号は<b>レア度</b>：C（コモン）・U（アンコモン）・R（レア）・LR（レジェンドレア）。LRはキラキラ加工。</li><li>右下の番号は<b>収録弾とカード番号</b>（例：ST1-001＝スターターデッキ Ver.1の1番）。今後、拡張パックのカードが追加されていく。</li><li>左上の丸＝コスト。下の⚔＝AP（攻撃力）、♥＝HP（残り体力）。</li><li>カード中央のラベルはキーワード。色で見分けられる：<span class="kwtag k-blk">ブロッカー</span> <span class="kwtag k-sup">制圧</span> <span class="kwtag tg">トリガー</span> <span class="kwtag k-evo">〈竜〉に進化</span>。「効果あり」のカードは登場時などの効果を持つ。カードをタップすると全文が読める。</li></ul>
   <h3>カードの種類</h3><ul>
-   <li><b>ユニット</b>：場に最大5体。出したターンは「召喚酔い」で攻撃できない（【速攻】は除く）。ダメージは回復しない限り残り、HP分たまると破壊。</li>
+   <li><b>ユニット</b>：場に最大5体。出したターンは「召喚酔い」で攻撃できない。ダメージは回復しない限り残り、HP分たまると破壊。</li>
    <li><b>進化ユニット</b>：カードに「〈竜〉に進化」のように書かれている。場にいる自分のその種族のユニットの上に重ねて出す（例：〈竜〉の「ヒバナドラゴ」の上に「バルグレア」）。場の数は増えず、ダメージ・強化は引き継ぐ。重ねたターンからすぐ攻撃できる。進化元が場にいないと出せない。</li>
    <li><b>タクティクス</b>：使い切りの効果。自分のターン中に加え、<b>相手のユニットが攻撃してきた時</b>にも使える（ブロックを決める前）。自分のターンでエネルギーを使い切らずに残しておくと、相手のターンに構えられる。</li></ul>
   <h3>攻撃とバトル</h3><ul>
@@ -1306,13 +1335,14 @@ async function onAct(a,v){
 /* ============ TUTORIAL ============ */
 // deck order = shields(5) → hand(5) → draws
 const TUT_P=['B01','R10','B08','B03','R03', 'R01','R02','R09','R05','B02', 'R04','R06','R02','R03','B03','R07','B06','B07','R08','B01','R04','B09','B10','B05','B04','R01','B08','B02','R09','B06'];
-const TUT_C=['G02','W04','G09','W03','G04', 'W01','G01','W02','G03','W06', 'W03','G04','W05','G02','W01','G06','W09','G05','W04','G01','W10','G09','W07','W08','G03','G07','W02','G08','G10','W06'];
+const TUT_C=['G02','G04','G09','B03','B10', 'B02','G01','G03','B01','B06', 'B03','G04','B04','G02','B01','G06','B08','G05','B09','G01','B10','G09','B07','G07','G03','B05','G08','G10','B02','B06'];
+const _TUT_C_OLD=['G07','W02','G08','G10','W06'];
 const isMine=m=>G&&m.startsWith(G.p[0].name+'：');
 const TUT=[
  {t:'ツルカードゲームへようこそ',b:'相手のシールド5枚をユニットの攻撃で全部ブレイクし、シールドがなくなった相手にもう一度攻撃を通せば勝ち。実際に操作しながら覚えよう。',next:1},
  {t:'エネルギー',b:'カードを使うにはエネルギーが要る。エネルギーは自分のターンの初めに自動で1つ増える（最大10）。カード左上の数字がコスト。いまエネルギーは1つ。',hi:'.pinfo.me .en',next:1},
  {t:'ユニットを出そう',b:'手札の「ヒバナドラゴ」（コスト1）をタップして「プレイ」を押そう。',hi:'.hand [data-card=R01],.sheet [data-a=play]',only:{play:'R01'},wait:m=>isMine(m)&&m.includes('「'+cd('R01').name+'」を登場させた')},
- {t:'ターン終了',b:'ふつうのユニットは出したターンは攻撃できない（召喚酔い）。ヒバナドラゴは【速攻】なので本来すぐ攻撃できるが、先攻の1ターン目だけはどのユニットも攻撃できない。「ターン終了」を押そう。',hi:'[data-a=end]',only:{end:1},wait:m=>m.startsWith('── ターン2')},
+ {t:'ターン終了',b:'ふつうのユニットは出したターンは攻撃できない（召喚酔い）。さらに先攻の1ターン目は、どのユニットも攻撃できない。「ターン終了」を押そう。',hi:'[data-a=end]',only:{end:1},wait:m=>m.startsWith('── ターン2')},
  {t:'相手のターン',b:'CPUが動くのを見ていよう。後攻のCPUは、使い切りのEXエネルギーを2つ持っている。（チュートリアル中、CPUは攻撃してこない）',wait:m=>m.startsWith('── ターン3')},
  {t:'じゃまなユニットを倒そう',b:'エネルギーが2つになった。CPUは【ブロッカー】を出した。ブロッカーは、こちらの攻撃を代わりに受け止められる。「フレイムショット」（コスト2）で3ダメージを与えて倒そう。',hi:'.hand [data-card=R09],.sheet [data-a=play],.field.opp .card.tgt',only:{play:'R09'},wait:m=>m.includes('が破壊された')},
  {t:'攻撃！',b:'場のヒバナドラゴをタップ →「攻撃する」→ 相手（CPUの欄）を選ぼう。',hi:'.field.mine .card,.sheet [data-a=atk],.pinfo.tgt',only:{atk:1},wait:m=>m.includes('シールドがブレイク')},
