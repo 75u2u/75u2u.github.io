@@ -333,6 +333,33 @@ button.aud.on{color:var(--acc);border-color:var(--acc);border-style:solid}
 @media(max-width:700px){.dock{bottom:0;border-radius:16px 16px 0 0;width:100vw;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}.dock .dtitle{font-size:13px}.board.docked{padding-bottom:220px}.leadslot{padding-right:10px}}
 </style>
 <style>
+/* reveal & fx */
+.fxrev{position:fixed;inset:0;z-index:20;display:grid;place-items:center;pointer-events:auto;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--fc) 30%,transparent),#05081acc 60%);animation:fxbg 1.8s ease forwards}
+.fxrev .fxin{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;animation:fxpop .45s cubic-bezier(.2,1.4,.4,1) both}
+.fxrev.op .fxin{animation-name:fxpopop}
+.fxrev .fxlab{font:900 22px Orbitron,'M PLUS Rounded 1c',sans-serif;color:#fff;text-shadow:0 0 12px var(--fc),0 0 3px #000;letter-spacing:.06em}
+.fxrev .fxtxt{max-width:min(420px,88vw);background:#0b1024ee;border:1px solid var(--fc);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.5;text-align:center}
+.fxrev .burst{position:absolute;left:50%;top:45%;width:20px;height:20px;margin:-10px;border-radius:50%;box-shadow:0 0 0 0 var(--fc);animation:fxburst .7s ease-out forwards;pointer-events:none}
+.fxrev .card.big{box-shadow:0 0 0 3px var(--fc),0 0 40px var(--fc)}
+@keyframes fxpop{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes fxpopop{0%{transform:translateY(-60vh) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@keyframes fxburst{0%{box-shadow:0 0 0 0 var(--fc),0 0 0 0 #fff8;opacity:1}100%{box-shadow:0 0 0 46vmin transparent,0 0 0 30vmin transparent;opacity:0}}
+@keyframes fxbg{0%{opacity:0}12%{opacity:1}85%{opacity:1}100%{opacity:0}}
+.card.arrive{animation:arrive .8s ease-out both}
+@keyframes arrive{0%{transform:translateY(-40px) scale(1.25);filter:brightness(2.2);box-shadow:0 0 30px var(--c)}60%{transform:none;filter:brightness(1.3)}100%{filter:none}}
+.fxdmg{position:fixed;z-index:19;transform:translate(-50%,-50%);font:900 34px Orbitron,sans-serif;color:#ff4a3a;text-shadow:0 0 8px #000,0 0 2px #fff;pointer-events:none;animation:fxd .9s ease-out forwards}
+@keyframes fxd{0%{transform:translate(-50%,-20%) scale(.6);opacity:0}20%{transform:translate(-50%,-50%) scale(1.3);opacity:1}100%{transform:translate(-50%,-160%) scale(1);opacity:0}}
+.fxhit{position:fixed;z-index:18;pointer-events:none;border-radius:12px;background:radial-gradient(circle,#ffffffcc,#ff4a3a66 40%,transparent 70%);animation:fxh .5s ease-out forwards}
+@keyframes fxh{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.4)}}
+@media(prefers-reduced-motion:reduce){.fxrev,.fxrev .fxin,.card.arrive,.fxdmg,.fxhit{animation-duration:.01s}}
+/* editor effect picker */
+.effpick{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:end;margin-bottom:8px}
+.effpick .stat{grid-column:1/-1;margin:0}
+.effpick .effn input{width:90px}
+/* mobile hand: show all cards */
+@media(max-width:700px){.hand{flex-wrap:wrap;justify-content:center;overflow:visible;gap:6px 6px}.hand .card{zoom:.6}}
+</style>
+<style>
 .diag{margin-top:14px;max-width:620px;background:#0007;border:1px dashed var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
 .diag summary{cursor:pointer;color:var(--mut);min-height:32px}
 .diag ul{margin:6px 0 0;padding-left:18px}
@@ -349,34 +376,40 @@ const COLORS={
 const ALL_COLORS={...COLORS};
 const OFF_COLORS=['K','W']; // 一旦休止中の色（カードデータは保持。ここから外せば復活）
 for(const k of OFF_COLORS)delete COLORS[k];
-const EFF={
-  ping1:{t:'相手のユニット1体に1ダメージ。',need:'enemy'},
-  shot2:{t:'相手のユニット1体に2ダメージ。',need:'enemy'},
-  shot3:{t:'相手のユニット1体に3ダメージ。',need:'enemy'},
-  aoe1:{t:'相手のユニット全てに1ダメージ。'},
-  kill:{t:'相手のユニット1体を破壊する。',need:'enemy'},
-  judge:{t:'相手のAP4以上のユニット1体を破壊する。',need:'big'},
-  execute:{t:'相手のダメージを受けているユニット1体を破壊する。',need:'hurt'},
-  bounce:{t:'相手のユニット1体を持ち主の手札に戻す。',need:'enemy'},
-  freeze:{t:'相手のアクティブなユニット1体をレストする。',need:'untapped'},
-  draw1:{t:'カードを1枚引く。'},
-  draw2:{t:'カードを2枚引く。'},
-  rally:{t:'このターン、自分のユニット全てのAP+2。',need:'own'},
-  bless:{t:'このターン、自分のユニット全てのAP+1。それらのダメージを全て回復。',need:'own'},
-  healAll:{t:'自分のユニット全てのダメージを回復。'},
-  ramp1:{t:'このターン、ユニットをもう1体出せる（召喚の回数+1）。'},
-  ramp2:{t:'カードを1枚引く。このターン、ユニットをもう1体出せる（召喚の回数+1）。'},
-  roar:{t:'相手のユニット1体に2ダメージ。このターン、ユニットをもう1体出せる（召喚の回数+1）。'},
-  shield1:{t:'山札の上1枚をシールドに加える（最大5枚）。'},
-  raise:{t:'自分のトラッシュのユニット1枚を手札に戻す。',need:'trash'},
-  raisedraw:{t:'自分のトラッシュのユニット1枚を手札に戻し、カードを1枚引く。'},
-  sac2:{t:'自分のユニット1体を破壊し、カードを2枚引く。',need:'own'},
-  grow2:{t:'自分のユニット1体のAP+1・HP+2（場にいる間ずっと）。',need:'own'},
-  pump2:{t:'このターン、自分のユニット1体のAP+2。',need:'own'},
+// 数値つき効果：キーは「種類+数値」（例 dmg3＝相手1体に3ダメージ）
+const FAMS={
+  dmg:{l:'相手1体にダメージ',u:'ダメージ',t:n=>`相手のユニット1体に${n}ダメージ。`,need:'enemy',max:9,deff:1,resp:1},
+  aoe:{l:'相手全体にダメージ',u:'ダメージ',t:n=>`相手のユニット全てに${n}ダメージ。`,max:5,deff:1,resp:1},
+  draw:{l:'カードを引く',u:'枚',t:n=>`カードを${n}枚引く。`,max:5,deff:1},
+  sum:{l:'召喚の回数を増やす',u:'回',t:n=>`このターン、ユニットをもう${n}体出せる（召喚の回数+${n}）。`,max:3},
+  pump:{l:'味方1体のAPアップ（このターン）',u:'AP',t:n=>`このターン、自分のユニット1体のAP+${n}。`,need:'own',max:9,resp:1},
+  allap:{l:'味方全体のAPアップ（このターン）',u:'AP',t:n=>`このターン、自分のユニット全てのAP+${n}。`,need:'own',max:5,resp:1},
+  buff:{l:'味方1体を強化（ずっと）',u:'AP・HP',t:n=>`自分のユニット1体のAP+${n}・HP+${n}（場にいる間ずっと）。`,need:'own',max:5,resp:1},
+  shield:{l:'シールドを増やす',u:'枚',t:n=>`山札の上から${n}枚をシールドに加える（開始時の枚数まで）。`,max:3,deff:1,resp:1},
 };
-const DEFF_OK=['draw1','draw2','shield1','aoe1','ping1','raise','healAll'];
+const EFF_FIX={
+  kill:{l:'相手1体を破壊',t:'相手のユニット1体を破壊する。',need:'enemy'},
+  judge:{l:'AP4以上の相手1体を破壊',t:'相手のAP4以上のユニット1体を破壊する。',need:'big'},
+  execute:{l:'ダメージを受けた相手1体を破壊',t:'相手のダメージを受けているユニット1体を破壊する。',need:'hurt'},
+  bounce:{l:'相手1体を手札に戻す',t:'相手のユニット1体を持ち主の手札に戻す。',need:'enemy'},
+  freeze:{l:'相手1体をレスト',t:'相手のアクティブなユニット1体をレストする。',need:'untapped'},
+  healAll:{l:'味方全体を回復',t:'自分のユニット全てのダメージを回復。'},
+  bless:{l:'味方全体AP+1＆回復',t:'このターン、自分のユニット全てのAP+1。それらのダメージを全て回復。',need:'own'},
+  grow2:{l:'味方1体をAP+1・HP+2',t:'自分のユニット1体のAP+1・HP+2（場にいる間ずっと）。',need:'own'},
+  roar:{l:'2ダメージ＋召喚の回数+1',t:'相手のユニット1体に2ダメージ。このターン、ユニットをもう1体出せる（召喚の回数+1）。'},
+  ramp2:{l:'1枚引く＋召喚の回数+1',t:'カードを1枚引く。このターン、ユニットをもう1体出せる（召喚の回数+1）。'},
+  raise:{l:'トラッシュのユニットを手札に',t:'自分のトラッシュのユニット1枚を手札に戻す。',need:'trash'},
+  raisedraw:{l:'トラッシュのユニットを手札に＋1枚引く',t:'自分のトラッシュのユニット1枚を手札に戻し、カードを1枚引く。'},
+  sac2:{l:'味方1体を破壊して2枚引く',t:'自分のユニット1体を破壊し、カードを2枚引く。',need:'own'},
+};
+const EFF_CANON={ping1:'dmg1',shot2:'dmg2',shot3:'dmg3',ramp1:'sum1',rally:'allap2'}; // 旧キー → 新キー
+const canonEff=k=>typeof k==='string'?(EFF_CANON[k]||k):k;
+function effFam(k){const m=/^([a-z]+)(\d{1,2})$/.exec(typeof k==='string'?k:'');if(!m||!FAMS[m[1]])return null;const n=+m[2];return n>=1&&n<=FAMS[m[1]].max?{f:m[1],n}:null;}
+const EFF=new Proxy(EFF_FIX,{get(t,k){if(typeof k!=='string')return undefined;if(Object.prototype.hasOwnProperty.call(t,k))return t[k];const q=effFam(k);return q?{t:FAMS[q.f].t(q.n),need:FAMS[q.f].need,fam:q.f,n:q.n}:undefined;}});
+const deffOk=k=>{const q=effFam(k);return q?!!FAMS[q.f].deff:['raise','healAll'].includes(k);};
+const respNg=k=>{const q=effFam(k);return q?!FAMS[q.f].resp:['ramp2','raise','raisedraw','sac2'].includes(k);}; // 相手の攻撃への対応としては出さない効果
+
 const relNeed=c=>c&&c.type==='unit'&&!c.evo?(c.cost>=7?2:c.cost>=5?1:0):0; // 遊戯王式：レベル5〜6はリリース1体、7以上は2体
-const RESP_NG=['draw1','draw2','ramp1','ramp2','raise','raisedraw','sac2']; // 相手の攻撃への対応としては出さない効果
 const KWD={'ブロッカー':'相手が攻撃した時、このユニットをレストして代わりにバトルできる。','制圧':'相手リーダーを攻撃した時、シールドを2枚ブレイクする。'};
 
 /* ============ CARD DATA ============ */
@@ -384,13 +417,13 @@ const CARDS={
 R01:{name:'ヒバナドラゴ',color:'R',type:'unit',cost:1,ap:2,hp:1,trait:'竜',kw:[]},
 R02:{name:'グレンスカウト',color:'R',type:'unit',cost:2,ap:3,hp:2,trait:'戦士',kw:[]},
 R03:{name:'フレイムガード',color:'R',type:'unit',cost:2,ap:2,hp:3,trait:'戦士',kw:['ブロッカー'],trig:true},
-R04:{name:'ヴォルガ',color:'R',type:'unit',cost:3,ap:4,hp:3,trait:'竜',kw:[],eff:'ping1'},
+R04:{name:'ヴォルガ',color:'R',type:'unit',cost:3,ap:4,hp:3,trait:'竜',kw:[],eff:'dmg1'},
 R05:{name:'バルグレア',color:'R',type:'unit',cost:3,ap:5,hp:5,trait:'竜',evo:'竜',kw:['制圧']},
 R06:{name:'ボムワイバーン',color:'R',type:'unit',cost:5,ap:5,hp:4,trait:'竜',kw:['制圧']},
 R07:{name:'カイザーイグニス',color:'R',type:'unit',cost:6,ap:6,hp:6,trait:'竜',kw:['制圧'],eff:'aoe1'},
-R08:{name:'ヒノコ',color:'R',type:'tactic',cost:1,eff:'ping1'},
-R09:{name:'フレイムショット',color:'R',type:'tactic',cost:2,eff:'shot3',trig:true},
-R10:{name:'ラッシュコール',color:'R',type:'tactic',cost:2,eff:'rally'},
+R08:{name:'ヒノコ',color:'R',type:'tactic',cost:1,eff:'dmg1'},
+R09:{name:'フレイムショット',color:'R',type:'tactic',cost:2,eff:'dmg3',trig:true},
+R10:{name:'ラッシュコール',color:'R',type:'tactic',cost:2,eff:'allap2'},
 B01:{name:'スカウトドローン',color:'B',type:'unit',cost:1,ap:1,hp:2,trait:'機兵',kw:[],deff:'draw1'},
 B02:{name:'アクアガード',color:'B',type:'unit',cost:2,ap:2,hp:3,trait:'機兵',kw:['ブロッカー'],trig:true},
 B03:{name:'ナギ',color:'B',type:'unit',cost:3,ap:2,hp:3,trait:'機兵',kw:[],eff:'draw1'},
@@ -401,7 +434,7 @@ B07:{name:'タイダルウェイブ',color:'B',type:'tactic',cost:3,eff:'bounce'
 B08:{name:'アナライズ',color:'B',type:'tactic',cost:2,eff:'draw2'},
 B09:{name:'フリーズトラップ',color:'B',type:'tactic',cost:1,eff:'freeze',trig:true},
 B10:{name:'ガードナー',color:'B',type:'unit',cost:5,ap:3,hp:4,trait:'機兵',kw:['ブロッカー'],eff:'healAll'},
-G01:{name:'モフリス',color:'G',type:'unit',cost:1,ap:1,hp:1,trait:'獣',kw:[],eff:'ramp1'},
+G01:{name:'モフリス',color:'G',type:'unit',cost:1,ap:1,hp:1,trait:'獣',kw:[],eff:'sum1'},
 G02:{name:'ファングハンター',color:'G',type:'unit',cost:2,ap:2,hp:3,trait:'獣',kw:[]},
 G03:{name:'ウッドガード',color:'G',type:'unit',cost:2,ap:1,hp:2,trait:'獣',kw:['ブロッカー'],trig:true},
 G04:{name:'ホーンバイソン',color:'G',type:'unit',cost:3,ap:4,hp:4,trait:'獣',kw:[]},
@@ -411,9 +444,9 @@ G07:{name:'ハーベスト',color:'G',type:'tactic',cost:3,eff:'ramp2'},
 G08:{name:'ワイルドロア',color:'G',type:'tactic',cost:4,eff:'roar',trig:true},
 G09:{name:'ギガマンモス',color:'G',type:'unit',cost:6,ap:6,hp:7,trait:'獣',kw:['制圧']},
 G10:{name:'ユグド',color:'G',type:'unit',cost:7,ap:4,hp:9,trait:'獣',kw:['ブロッカー'],eff:'shield1'},
-K01:{name:'シャドウインプ',color:'K',type:'unit',cost:1,ap:1,hp:1,trait:'魔',kw:[],deff:'ping1'},
+K01:{name:'シャドウインプ',color:'K',type:'unit',cost:1,ap:1,hp:1,trait:'魔',kw:[],deff:'dmg1'},
 K02:{name:'ボーンキーパー',color:'K',type:'unit',cost:2,ap:2,hp:2,trait:'魔',kw:[],eff:'raise'},
-K03:{name:'カースウィッチ',color:'K',type:'unit',cost:3,ap:3,hp:4,trait:'魔',kw:[],eff:'shot2'},
+K03:{name:'カースウィッチ',color:'K',type:'unit',cost:3,ap:3,hp:4,trait:'魔',kw:[],eff:'dmg2'},
 K04:{name:'ザイン',color:'K',type:'unit',cost:3,ap:5,hp:5,trait:'魔',evo:'魔',kw:[],eff:'execute'},
 K05:{name:'ベリアル',color:'K',type:'unit',cost:5,ap:6,hp:6,trait:'魔',kw:['制圧'],eff:'kill'},
 K06:{name:'カースドール',color:'K',type:'unit',cost:1,ap:1,hp:2,trait:'魔',kw:[],deff:'raise'},
@@ -431,7 +464,7 @@ W07:{name:'セイントプレア',color:'W',type:'tactic',cost:2,eff:'shield1',t
 W08:{name:'ジャッジメント',color:'W',type:'tactic',cost:3,eff:'judge',trig:true},
 W09:{name:'ユナイト',color:'W',type:'tactic',cost:2,eff:'bless'},
 W10:{name:'ガーディア',color:'W',type:'unit',cost:7,ap:3,hp:10,trait:'聖',kw:['ブロッカー'],eff:'shield1'},
-L01:{name:'カグラ',color:'R',color2:'B',type:'leader',cost:0,ap:2,life:6,eff:'ping1',rar:'R'},
+L01:{name:'カグラ',color:'R',color2:'B',type:'leader',cost:0,ap:2,life:6,eff:'dmg1',rar:'R'},
 L02:{name:'ミナモ',color:'B',color2:'G',type:'leader',cost:0,ap:2,life:6,eff:'healAll',rar:'R'},
 L03:{name:'ガイア',color:'G',color2:'R',type:'leader',cost:0,ap:2,life:7,eff:'pump2',rar:'R'},
 };
@@ -443,7 +476,7 @@ const RAR={R07:'LR',R05:'R',R06:'R',R04:'U',R09:'U',R10:'U',B05:'LR',B04:'R',B07
  K05:'LR',K04:'R',K07:'R',K03:'U',K09:'U',K10:'U',W10:'LR',W05:'R',W08:'R',W04:'U',W09:'U',W03:'U'};
 const rarOf=c=>c&&RARITY[c.rar]?c.rar:'C';
 const SETS={ST1:{name:'スターターデッキ Ver.1',code:'ST1'},ORG:{name:'オリジナル（自作カード）',code:'ORG'}};
-const VERSION='v1.8';
+const VERSION='v1.9';
 
 /* ============ ART MOTIFS ============ */
 const MOTIF_LBL={whelp:'ヒバナドラゴ',dragon:'竜',wyvern:'翼竜',warrior:'戦士',doll:'人形',fireball:'火球',banner:'旗',drone:'ドローン',mech:'機兵',fortress:'要塞',wave:'大波',book:'書物',ice:'氷結晶',critter:'小獣',wolf:'狼',bison:'バイソン',lion:'獅子',mammoth:'マンモス',treant:'大樹',seed:'芽吹き',roar:'咆哮',imp:'小鬼',skull:'骸骨',witch:'魔女',knight:'暗黒騎士',demon:'魔王',scythe:'大鎌',chalice:'杯',portal:'冥界の門',snake:'大蛇',priest:'僧侶',angel:'天使',barrier:'光の盾',sun:'聖なる光',cathedral:'大聖堂'};
@@ -469,9 +502,9 @@ function sanitize(o){
   if(!o||!ALL_COLORS[o.color]||!['unit','tactic','leader'].includes(o.type))return null;
   const c={name:str(o.name,20)||'名無しのカード',color:o.color,type:o.type,cost:n(o.cost,0,10,1)};
   if(c.type==='unit'){c.ap=n(o.ap,0,20,1);c.hp=n(o.hp,1,30,1);c.trait=str(o.trait,8)||'無';c.kw=(Array.isArray(o.kw)?o.kw:[]).map(k=>k==='突破'?'制圧':k).filter(k=>KWD[k]);
-    if(o.evo)c.evo=str(o.evo,8);if(EFF[o.eff])c.eff=o.eff;if(DEFF_OK.includes(o.deff))c.deff=o.deff;}
-  if(c.type==='tactic')c.eff=EFF[o.eff]?o.eff:'draw1';
-  if(c.type==='leader'){c.cost=0;c.ap=n(o.ap,0,20,2);c.life=n(o.life,1,8,5);if(EFF[o.eff])c.eff=o.eff;if(ALL_COLORS[o.color2]&&o.color2!==o.color)c.color2=o.color2;}
+    if(o.evo)c.evo=str(o.evo,8);const e=canonEff(o.eff),de=canonEff(o.deff);if(EFF[e])c.eff=e;if(deffOk(de))c.deff=de;}
+  if(c.type==='tactic')c.eff=EFF[canonEff(o.eff)]?canonEff(o.eff):'draw1';
+  if(c.type==='leader'){c.cost=0;c.ap=n(o.ap,0,20,2);c.life=n(o.life,1,8,5);if(EFF[canonEff(o.eff)])c.eff=canonEff(o.eff);if(ALL_COLORS[o.color2]&&o.color2!==o.color)c.color2=o.color2;}
   else if(o.trig)c.trig=true;
   if(typeof o.img==='string'&&o.img.length<400000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(o.img))c.img=o.img;
   if(MOTIFS.includes(o.art))c.art=o.art;
@@ -482,8 +515,15 @@ function sanitize(o){
 }
 let USER={};
 try{const s=JSON.parse(localStorage.getItem('tc_cards')||'{}');if(s&&typeof s==='object')USER=s;}catch(e){}
-for(const[k,v]of Object.entries(USER)){const c=sanitize(v);if(c&&/^[A-Za-z0-9_]{1,24}$/.test(k)){USER[k]=c;if(COLORS[c.color])CARDS[k]=c;}else delete USER[k];} // 休止中の色のカードは保存したまま読み込まない
-function saveCards(){try{localStorage.setItem('tc_cards',JSON.stringify(USER));return true;}catch(e){return false;}}
+const KEEP={}; // 読み込めなかった保存データも消さずに残す（新しいバージョンで読めるように）
+for(const[k,v]of Object.entries(USER)){const c=sanitize(v);if(c&&/^[A-Za-z0-9_]{1,24}$/.test(k)){USER[k]=c;if(COLORS[c.color])CARDS[k]=c;}else{KEEP[k]=v;delete USER[k];}} // 休止中の色のカードは保存したまま読み込まない
+let CMETA={};try{CMETA=JSON.parse(localStorage.getItem('tc_meta')||'{}')||{};}catch(e){}if(!CMETA.c||typeof CMETA.c!=='object')CMETA.c={};
+const saveMeta=()=>{try{localStorage.setItem('tc_meta',JSON.stringify(CMETA));}catch(e){}};
+let LASTC=Object.fromEntries(Object.entries(USER).map(([k,v])=>[k,JSON.stringify(v)]));
+function saveCards(){let ok=true;try{localStorage.setItem('tc_cards',JSON.stringify({...KEEP,...USER}));}catch(e){ok=false;}
+  if(ok){const now=Date.now(),ch=[];for(const k of new Set([...Object.keys(LASTC),...Object.keys(USER)])){const j=USER[k]?JSON.stringify(USER[k]):null;if(j!==(LASTC[k]??null)){CMETA.c[k]=now;ch.push(k);}}
+    LASTC=Object.fromEntries(Object.entries(USER).map(([k,v])=>[k,JSON.stringify(v)]));saveMeta();ch.forEach(cloudPutCard);}
+  return ok;}
 
 const cd=id=>CARDS[id];
 function typeLabel(c){return c.type==='leader'?'リーダー':c.type==='tactic'?'タクティクス':c.evo?'進化ユニット':'ユニット';}
@@ -503,7 +543,7 @@ function fullText(c){
   if(c.trig)t.push('【トリガー】シールドからブレイクされた時、その場で無料で使える（ユニットならリリース不要・召喚の回数にも数えない）。');
   if(c.eff)t.push((c.type==='tactic'?'':'登場時：')+EFF[c.eff].t);
   if(c.type==='tactic')t.push('自分のターン中か、相手のユニットが攻撃してきた時に使える。');
-  if(c.deff)t.push('破壊された時：'+EFF[c.deff].t+(c.deff==='ping1'?'（対象は自動で選ばれる）':''));
+  if(c.deff)t.push('破壊された時：'+EFF[c.deff].t+(effFam(c.deff)&&effFam(c.deff).f==='dmg'?'（対象は自動で選ばれる）':''));
   return t;
 }
 const KCLS={'ブロッカー':'k-blk','制圧':'k-sup'};
@@ -556,7 +596,7 @@ async function endTurn(){if(G.over)return;G.p.forEach(pl=>pl.field.forEach(u=>u.
 
 const canAtk=u=>!!u&&!u.isL&&!u.tapped&&!u.sick&&G.turn>1; // リーダーは攻撃できない // 先攻の1ターン目は攻撃できない
 function lAbilOk(pi){const p=G.p[pi],L=p&&p.leader;if(!L)return false;const c=cd(L.cardId);return !!(c&&c.eff&&EFF[c.eff])&&!L.used&&needOk(pi,EFF[c.eff].need);}
-async function useLeader(pi){const p=G.p[pi],L=p.leader,c=cd(L.cardId);L.used=true;log(`${p.name}：リーダー「${c.name}」の起動能力！`,'y');render();await doEff(c.eff,pi);}
+async function useLeader(pi){const p=G.p[pi],L=p.leader,c=cd(L.cardId);L.used=true;log(`${p.name}：リーダー「${c.name}」の起動能力！`,'y');render();await reveal(pi,L.cardId,'起動能力！');await doEff(c.eff,pi);}
 function evoBases(p,c){return p.field.filter(u=>traitOf(u)===c.evo&&colorOf(u)===c.color&&!cd(u.cardId).evo);}
 const trashUnits=p=>p.trash.filter(id=>cd(id).type==='unit');
 function needOk(pi,need){
@@ -578,10 +618,11 @@ async function playCard(pi,idx,target,rel){const p=G.p[pi];const id=p.hand[idx],
   p.hand.splice(p.hand.indexOf(id),1);await putCard(pi,id,target);}
 function release(u){const o=removeUnit(u);if(o<0)return;G.p[o].trash.push(u.cardId,...u.stack);log(`${G.p[o].name}：「${cd(u.cardId).name}」をリリースした`);}
 const relCands=(pi,c)=>relNeed(c)?G.p[pi].field:[];
-async function putCard(pi,id,target){
+async function putCard(pi,id,target,how){
   const p=G.p[pi],c=cd(id);
-  if(c.type==='unit'&&!c.evo){const u=newUnit(id);p.field.push(u);log(`${p.name}：「${c.name}」を登場させた`);render();if(c.eff)await doEff(c.eff,pi);}
-  else if(c.evo){target.stack.push(target.cardId);target.cardId=id;target.sick=false;log(`${p.name}：「${cd(target.stack.at(-1)).name}」を「${c.name}」に進化！`);render();if(c.eff)await doEff(c.eff,pi);}
+  await reveal(pi,id,how||(c.type==='tactic'?'発動！':c.evo?'進化！':'登場！'));
+  if(c.type==='unit'&&!c.evo){const u=newUnit(id);p.field.push(u);fxEvent({k:'arr',uid:u.uid});log(`${p.name}：「${c.name}」を登場させた`);render();if(c.eff)await doEff(c.eff,pi);}
+  else if(c.evo){target.stack.push(target.cardId);target.cardId=id;target.sick=false;fxEvent({k:'arr',uid:target.uid});log(`${p.name}：「${cd(target.stack.at(-1)).name}」を「${c.name}」に進化！`);render();if(c.eff)await doEff(c.eff,pi);}
   else{log(`${p.name}：「${c.name}」を使った`);await doEff(c.eff,pi);p.trash.push(id);}
   render();
 }
@@ -593,11 +634,22 @@ async function chooseUnit(pi,cands,msg,score){
 const dmgScore=n=>u=>(rem(u)<=n?100:0)+costU(u)*10+apOf(u);
 const valScore=u=>costU(u)*10+apOf(u);
 function gainSum(p,n){p.sum+=n;log(`${p.name}：このターン、ユニットをもう${n}体出せる`);}
-function addShield(p){if(p.deck.length&&p.shields.length<5){p.shields.push(p.deck.pop());log(`${p.name}のシールドが1枚増えた`);}}
+function addShield(p){if(p.deck.length&&p.shields.length<Math.max(5,lifeOf(p))){p.shields.push(p.deck.pop());log(`${p.name}のシールドが1枚増えた`);}}
 function raiseId(p,id){const i=p.trash.indexOf(id);if(i<0)return;p.trash.splice(i,1);p.hand.push(id);log(`${p.name}：トラッシュの「${cd(id).name}」を手札に戻した`);}
 const bestTrashUnit=p=>best(trashUnits(p),id=>cd(id).cost);
 async function doEff(eff,pi){
   const me=G.p[pi],op=G.p[1-pi];let t;
+  const q=effFam(eff);
+  if(q){const n=q.n;switch(q.f){
+    case 'dmg':t=await chooseUnit(pi,op.field,`${n}ダメージを与える相手ユニットを選択`,dmgScore(n));if(t)damage(t,n);break;
+    case 'aoe':op.field.slice().forEach(u=>damage(u,n));break;
+    case 'draw':draw(me,n);break;
+    case 'sum':gainSum(me,n);break;
+    case 'pump':t=await chooseUnit(pi,me.field,`このターンAP+${n}する自分のユニットを選択`,u=>(canAtk(u)?50:0)+apOf(u));if(t){t.tmpAp=(t.tmpAp||0)+n;log(`「${cd(t.cardId).name}」のAPがこのターン+${n}`);}break;
+    case 'allap':me.field.forEach(u=>u.tmpAp+=n);log(`${me.name}のユニット全てのAPがこのターン+${n}`);break;
+    case 'buff':t=await chooseUnit(pi,me.field,`AP+${n}・HP+${n}する自分のユニットを選択`,u=>valScore(u)+(u.sick?0:5));if(t){t.apB=(t.apB||0)+n;t.hpB=(t.hpB||0)+n;log(`「${cd(t.cardId).name}」がAP+${n}・HP+${n}された`);}break;
+    case 'shield':for(let i=0;i<n;i++)addShield(me);break;
+  }render();return;}
   switch(eff){
     case 'ping1':t=await chooseUnit(pi,op.field,'1ダメージを与える相手ユニットを選択',dmgScore(1));if(t)damage(t,1);break;
     case 'shot2':t=await chooseUnit(pi,op.field,'2ダメージを与える相手ユニットを選択',dmgScore(2));if(t)damage(t,2);break;
@@ -632,6 +684,9 @@ async function doEff(eff,pi){
 }
 function runDeff(eff,pi){ // 破壊時効果：同期・自動対象
   const me=G.p[pi],op=G.p[1-pi];
+  const q=effFam(eff);
+  if(q){const n=q.n;if(q.f==='dmg'){const t=best(op.field,dmgScore(n));if(t){log(`→「${cd(t.cardId).name}」に${n}ダメージ`);damage(t,n);}}
+    else if(q.f==='aoe')op.field.slice().forEach(u=>damage(u,n));else if(q.f==='draw')draw(me,n);else if(q.f==='shield')for(let i=0;i<n;i++)addShield(me);return;}
   switch(eff){
     case 'draw1':draw(me,1);break;case 'draw2':draw(me,2);break;case 'shield1':addShield(me);break;
     case 'healAll':me.field.forEach(u=>u.dmg=0);break;case 'aoe1':op.field.slice().forEach(u=>damage(u,1));break;
@@ -640,14 +695,14 @@ function runDeff(eff,pi){ // 破壊時効果：同期・自動対象
   }
 }
 function removeUnit(u){const o=ownerOf(u);if(o<0)return -1;const p=G.p[o];p.field.splice(p.field.indexOf(u),1);return o;}
-function damage(u,n){if(ownerOf(u)<0)return;u.dmg+=n;if(u.dmg>=hpOf(u))destroy(u);}
+function damage(u,n){if(ownerOf(u)<0)return;fxEvent({k:'dmg',uid:u.uid,n});u.dmg+=n;if(u.dmg>=hpOf(u))destroy(u);}
 function destroy(u){const o=removeUnit(u);if(o<0)return;const p=G.p[o];const id=u.cardId;p.trash.push(id,...u.stack);log(`「${cd(id).name}」が破壊された`);const de=cd(id).deff;if(de){log(`「${cd(id).name}」の破壊時効果`);runDeff(de,o);}}
 function bounce(u){const o=removeUnit(u);if(o<0)return;G.p[o].hand.push(u.cardId,...u.stack);log(`「${cd(u.cardId).name}」が手札に戻された`);}
 
 async function responseWindow(di,u,tu){
   if(G.tut&&!G.tut.done)return;
   const p=G.p[di];
-  const opts=p.hand.map((id,i)=>[id,i]).filter(([id])=>cd(id).type==='tactic'&&!RESP_NG.includes(cd(id).eff)&&playable(di,id));
+  const opts=p.hand.map((id,i)=>[id,i]).filter(([id])=>cd(id).type==='tactic'&&!respNg(cd(id).eff)&&playable(di,id));
   if(!opts.length)return;
   let k=-1;
   if(p.ai)k=cpuResponse(di,u,tu,opts.map(o=>o[0]));
@@ -665,12 +720,12 @@ async function responseWindow(di,u,tu){
 function cpuResponse(di,u,tu,ids){
   const p=G.p[di];let best=-1,bs=0;
   ids.forEach((id,i)=>{const e=cd(id).eff;let s=0;
-    const dmg={ping1:1,shot2:2,shot3:3,roar:2}[e];
+    const q=effFam(e),dmg=q&&q.f==='dmg'?q.n:e==='roar'?2:0;
     if(dmg&&rem(u)<=dmg)s=30+costU(u)*5;
     else if((e==='kill'||e==='bounce')&&costU(u)>=2)s=20+costU(u)*6;
     else if(e==='judge'&&apOf(u)>=4)s=20+costU(u)*6;
     else if(e==='execute'&&u.dmg>0)s=20+costU(u)*6;
-    else if(e==='shield1'&&!tu&&p.shields.length<=1)s=18;
+    else if(q&&q.f==='shield'&&!tu&&p.shields.length<=1)s=18;
     if(s>bs){bs=s;best=i;}});
   return bs>=18?best:-1;
 }
@@ -703,7 +758,7 @@ async function breakShield(di){
   if(c.trig&&validUse(di,id)&&!(c.type==='unit'&&p.field.length>=5)&&!c.evo){
     let use=true;
     if(!p.ai)use=(await ask(`シールドトリガー！「${c.name}」を無料で使いますか？`,['使う','手札に加える'],id,di))===0;
-    if(use){log(`${p.name}：シールドトリガー発動！「${c.name}」`,'y');await putCard(di,id,null);return;}
+    if(use){log(`${p.name}：シールドトリガー発動！「${c.name}」`,'y');await putCard(di,id,null,'トリガー発動！');return;}
   }
   p.hand.push(id);render();
 }
@@ -731,6 +786,17 @@ async function cpuTurn(pi){
 }
 function tacticScore(pi,eff){
   const p=G.p[pi],op=G.p[1-pi];const mx=a=>a.length?Math.max(...a.map(costU)):0;
+  const q=effFam(eff);
+  if(q){const n=q.n,ready=p.field.filter(u=>!u.tapped&&!u.sick).length;switch(q.f){
+    case 'dmg':{const k=op.field.filter(u=>rem(u)<=n);return k.length?16+mx(k)*5:0;}
+    case 'aoe':{const k=op.field.filter(u=>rem(u)<=n);return k.length*9+op.field.length-p.field.filter(u=>false).length;}
+    case 'draw':return p.hand.length<=3?3+3*n:1+n;
+    case 'sum':return p.sum===0&&wantSum(pi)?12:0;
+    case 'pump':return p.field.some(canAtk)?(op.shields.length<=2?10+n:4+n):0;
+    case 'allap':return ready>=2?7+n*2:0;
+    case 'buff':return p.field.length?6+n:0;
+    case 'shield':return p.shields.length<Math.max(5,lifeOf(p))?8:0;
+  }}
   switch(eff){
     case 'ping1':case 'shot2':case 'shot3':{const n={ping1:1,shot2:2,shot3:3}[eff];const k=op.field.filter(u=>rem(u)<=n);return k.length?16+mx(k)*5:0;}
     case 'roar':{const k=op.field.filter(u=>rem(u)<=2);return k.length?16+mx(k)*4:(p.sum===0&&wantSum(pi)?7:0);}
@@ -1037,7 +1103,47 @@ const UI={view:'title',sheet:null,myDeck:'RB',cpuDeck:'random',ed:null,bf:{col:'
 UI.decks=[];
 try{const d=JSON.parse(localStorage.getItem('tc_decks')||'null');if(Array.isArray(d))UI.decks=d.filter(x=>x&&typeof x.id==='string'&&x.cards&&typeof x.cards==='object').map(x=>({id:x.id.slice(0,24),name:String(x.name||'デッキ').slice(0,20),cards:Object.fromEntries(Object.entries(x.cards).filter(([k,n])=>typeof k==='string'&&Number.isInteger(n)&&n>0&&n<=3)),leader:typeof x.leader==='string'?x.leader.slice(0,30):null}));
   else{const s=JSON.parse(localStorage.getItem('tc_custom')||'null');if(s&&typeof s==='object')UI.decks=[{id:'d'+Date.now().toString(36),name:'マイデッキ',cards:s}];}}catch(e){}
-function saveDecks(){try{localStorage.setItem('tc_decks',JSON.stringify(UI.decks));return true;}catch(e){return false;}}
+function saveDecks(){try{localStorage.setItem('tc_decks',JSON.stringify(UI.decks));}catch(e){return false;}CMETA.d=Date.now();saveMeta();cloudPutDecks();return true;}
+/* ---- save: cloud sync (claude.ai) & backup file ---- */
+const CLOUD={db:null,col:null,st:''};
+function cloudPutCard(k){if(!CLOUD.db)return;const c=USER[k];CLOUD.db.doc(CLOUD.col+'/c_'+k).set({k,t:CMETA.c[k]||Date.now(),del:c?0:1,v:c||null}).catch(e=>{CLOUD.st='クラウド保存に失敗：'+((e&&(e.code||e.message))||e);});}
+function cloudPutDecks(){if(!CLOUD.db)return;CLOUD.db.doc(CLOUD.col+'/decks').set({t:CMETA.d||Date.now(),list:UI.decks}).catch(e=>{CLOUD.st='クラウド保存に失敗：'+((e&&(e.code||e.message))||e);});}
+function applyCard(k,v){const c=v?sanitize(v):null;if(!/^[A-Za-z0-9_]{1,24}$/.test(k))return;
+  if(c){USER[k]=c;if(COLORS[c.color])CARDS[k]=c;}else if(!v){delete USER[k];if(BASE[k])CARDS[k]=JSON.parse(JSON.stringify(BASE[k]));else delete CARDS[k];}}
+function cleanDecks(a){return Array.isArray(a)?a.filter(x=>x&&typeof x.id==='string'&&x.cards&&typeof x.cards==='object').slice(0,200).map(x=>({id:x.id.slice(0,24),name:String(x.name||'デッキ').slice(0,20),cards:Object.fromEntries(Object.entries(x.cards).filter(([k,n])=>typeof k==='string'&&Number.isInteger(n)&&n>0&&n<=3)),leader:typeof x.leader==='string'?x.leader.slice(0,30):null})):null;}
+async function cloudInit(){
+  try{const db=await window.claude.use('db'),us=await window.claude.use('user');if(!db||!us)return;const id=await us.id();if(!id)return;
+    const col='data/users/'+id;const snap=await db.collection(col).get();let pull=0;const seen=new Set();
+    for(const d of snap.docs){const x=d.data();if(!x)continue;
+      if(typeof x.k==='string'){seen.add(x.k);const lt=CMETA.c[x.k]||0;if((+x.t||0)>lt){applyCard(x.k,x.del?null:x.v);CMETA.c[x.k]=x.t;pull++;}}
+      else if(Array.isArray(x.list)){seen.add('#decks');if((+x.t||0)>(CMETA.d||0)){const l=cleanDecks(x.list);if(l){UI.decks=l;CMETA.d=x.t;pull++;}}}}
+    try{localStorage.setItem('tc_cards',JSON.stringify({...KEEP,...USER}));localStorage.setItem('tc_decks',JSON.stringify(UI.decks));}catch(e){}
+    LASTC=Object.fromEntries(Object.entries(USER).map(([k,v])=>[k,JSON.stringify(v)]));saveMeta();
+    CLOUD.db=db;CLOUD.col=col;CLOUD.st='カードとデッキをアカウントに保存しています';
+    if(!(snap.metadata&&snap.metadata.fromCache)){ // 手元にしかないものを送る
+      for(const[k,t]of Object.entries(CMETA.c)){const remote=snap.docs.map(d=>d.data()).find(x=>x&&x.k===k);if(!remote||(+remote.t||0)<t)cloudPutCard(k);}
+      for(const k of Object.keys(USER))if(!seen.has(k)&&!CMETA.c[k]){CMETA.c[k]=Date.now();cloudPutCard(k);}
+      if(!seen.has('#decks')&&UI.decks.length){CMETA.d=CMETA.d||Date.now();cloudPutDecks();}
+      else{const rd=snap.docs.map(d=>d.data()).find(x=>x&&Array.isArray(x.list));if(rd&&(+rd.t||0)<(CMETA.d||0))cloudPutDecks();}
+      saveMeta();}
+    if(pull)UI.msg=`アカウントに保存されていたカード・デッキを読み込みました（${pull}件）。`;
+    if(!(G&&UI.view==='game'))render();
+  }catch(e){CLOUD.st='';console.warn('cloud',e);}
+}
+function backupData(){return{app:'tsuru-tcg',v:1,at:new Date().toISOString(),cards:{...KEEP,...USER},decks:UI.decks};}
+async function exportBackup(){
+  const data=JSON.stringify(backupData()),fn='tsuru-tcg-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  try{if(window.claude&&window.claude.use){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:fn,data});UI.msg='バックアップを保存しました。';render();return;}}}catch(e){UI.msg='保存できませんでした（'+((e&&(e.code||e.message))||e)+'）。';render();return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);UI.msg='バックアップを書き出しました。';render();
+}
+function importBackup(file){
+  if(!file)return;const fr=new FileReader();fr.onload=()=>{let o;try{o=JSON.parse(fr.result);}catch(e){UI.msg='読み込めませんでした（ファイルの形式が違います）。';render();return;}
+    if(!o||o.app!=='tsuru-tcg'){UI.msg='ツルカードゲームのバックアップではありません。';render();return;}
+    let nc=0,nd=0;for(const[k,v]of Object.entries(o.cards||{})){const c=sanitize(v);if(c&&/^[A-Za-z0-9_]{1,24}$/.test(k)){USER[k]=c;if(COLORS[c.color])CARDS[k]=c;nc++;}else if(v&&typeof v==='object'&&/^[A-Za-z0-9_]{1,24}$/.test(k))KEEP[k]=v;}
+    const dl=cleanDecks(o.decks)||[];for(const d of dl){const i=UI.decks.findIndex(x=>x.id===d.id);if(i>=0)UI.decks[i]=d;else UI.decks.push(d);nd++;}
+    const ok=saveCards()&&saveDecks();UI.msg=ok?`バックアップを読み込みました（カード${nc}枚・デッキ${nd}個）。`:'保存できませんでした（容量不足の可能性）。';render();};
+  fr.readAsText(file);
+}
 const deckTotal=d=>Object.entries(d.cards).filter(([k])=>CARDS[k]&&cd(k).type!=='leader').reduce((a,[,n])=>a+n,0);
 const leaderOf=d=>d.leader&&CARDS[d.leader]&&cd(d.leader).type==='leader'?d.leader:autoLeader(Object.keys(d.cards));
 const offColor=d=>{const L=leaderOf(d);const ok=L?lcols(cd(L)):[];return Object.entries(d.cards).filter(([k])=>CARDS[k]&&cd(k).type!=='leader'&&!ok.includes(cd(k).color)).reduce((a,[,n])=>a+n,0);};
@@ -1072,7 +1178,7 @@ function cardHTML(id,o={}){
   const no=(o.full||o.big)&&id&&id!=='NEW'?`<div class="cno">${esc(cardNo(id))}</div>`:'';
   const body=full?`<div class="tx">${fullText(c).map(t=>`<p>${kwText(t)}</p>`).join('')||'<p class="none">効果なし</p>'}</div>`:`<div class="kw">${kws.join('')}</div>`;
   const c2=c.type==='leader'&&c.color2&&COLORS[c.color2]?COLORS[c.color2].c:COLORS[c.color].c;
-  return `<div class="${cls.join(' ')}" style="--c:${COLORS[c.color].c};--c2:${c2}${o.r?`;--r:${o.r}`:''}" data-card="${esc(id)}" ${o.a?`data-a="${o.a}" data-v="${esc(o.v)}"`:''}${o.lp!=null?` data-lp="${o.lp}"`:''}${u&&!u.isL?` data-uid="${u.uid}"`:''} tabindex="0" role="button" aria-label="${esc(c.name)}"${o.big?'':` title="${esc([c.name,...fullText(c)].join('\n'))}"`}>${c.type==='tactic'?'':`<div class="cost" title="${c.type==='leader'?'リーダー':'レベル'}">${c.type==='leader'?'L':c.cost}</div>`}<div class="rar">${rr}</div><div class="nm">${esc(c.name)}</div><div class="art">${art(id,c)}</div><div class="ty">${colName(c)}・${typeLabel(c)}${c.trait?'・'+esc(c.trait):''}</div>${body}${extra}${st}${no}</div>`;
+  return `<div class="${cls.join(' ')}" style="--c:${COLORS[c.color].c};--c2:${c2}${o.r?`;--r:${o.r}`:''}${o.ad!=null?`;animation-delay:-${o.ad}ms`:''}" data-card="${esc(id)}" ${o.a?`data-a="${o.a}" data-v="${esc(o.v)}"`:''}${o.lp!=null?` data-lp="${o.lp}"`:''}${u&&!u.isL?` data-uid="${u.uid}"`:''} tabindex="0" role="button" aria-label="${esc(c.name)}"${o.big?'':` title="${esc([c.name,...fullText(c)].join('\n'))}"`}>${c.type==='tactic'?'':`<div class="cost" title="${c.type==='leader'?'リーダー':'レベル'}">${c.type==='leader'?'L':c.cost}</div>`}<div class="rar">${rr}</div><div class="nm">${esc(c.name)}</div><div class="art">${art(id,c)}</div><div class="ty">${colName(c)}・${typeLabel(c)}${c.trait?'・'+esc(c.trait):''}</div>${body}${extra}${st}${no}</div>`;
 }
 function enHTML(p){return `<div class="en">${p.energy.map(e=>`<i class="${e.tapped?'t':''}${e.ex?' ex':''}" title="${e.ex?'EXエネルギー（1回だけ使える）':'エネルギー'}"></i>`).join('')||'<span class="stat">なし</span>'}</div>`;}
 function pinfo(pi){
@@ -1092,7 +1198,8 @@ function fieldHTML(pi){
   const p=G.p[pi];const myTurn=G.active===0&&!G.busy&&!G.pick;const hl=G.modal&&G.modal.hl||[];
   return leaderHTML(pi)+(p.field.map(u=>{let cls='';
     if(G.pick&&G.pick.keys.has(u.uid))cls='tgt';else if(hl.includes(u.uid))cls='tgt';else if(u.tapped)cls='tapped';else if(pi===0&&myTurn&&canAtk(u))cls='ready';
-    return cardHTML(u.cardId,{u,cls:cls+atkCls(pi,u),a:'unit',v:u.uid,...unitState(pi,u)});}).join('')||'<span class="empty">ユニットなし（最大5体）</span>');
+    const at=ARR[u.uid],el=at!=null?performance.now()-at:1e9;if(el<800)cls+=' arrive';
+    return cardHTML(u.cardId,{u,cls:cls+atkCls(pi,u),a:'unit',v:u.uid,ad:el<800?Math.round(el):null,...unitState(pi,u)});}).join('')||'<span class="empty">ユニットなし（最大5体）</span>');
 }
 function midHTML(){
   const me=G.p[0];let msg,sub='',btns='';
@@ -1123,7 +1230,7 @@ function sheetHTML(){
     if(parts.length)note=parts.join('／')+(note?'　'+note:'');
   }
   if(S.ctx==='hand'&&inGame){const me=G.p[0];id=me.hand[S.idx];if(!id){UI.sheet=null;return '';}
-    if(G.active!==0&&cd(id).type==='tactic')note=RESP_NG.includes(cd(id).eff)?'このカードは自分のターンに使います。':'相手のユニットが攻撃してきた時、使うか確認が出ます。';
+    if(G.active!==0&&cd(id).type==='tactic')note=respNg(cd(id).eff)?'このカードは自分のターンに使います。':'相手のユニットが攻撃してきた時、使うか確認が出ます。';
     if(G.active===0&&!G.busy){const c=cd(id);
       const n=relNeed(c);const why=!validUse(0,id)?(c.evo?`場に同じ色の〈${c.evo}〉のユニット（進化していないもの）がいないので進化できない`:c.type==='unit'?(me.sum<=0?'このターンはもうユニットを出した（1ターンに1体まで。進化は別）':me.field.length<n?`リリースするユニットが足りない（自分の場に${n}体必要）`:'場がいっぱい（5体まで）'):'使える対象がいない'):'';
       note=why;btns=`<button class="pri" data-a="play" ${why?'disabled':''}>${c.type==='tactic'?'使う':c.evo?'進化する':n?`リリース${n}体で出す`:'出す'}</button>`;}
@@ -1148,7 +1255,9 @@ function render(){
   else if(UI.view==='online')html=onlineHTML();
   else if(UI.view==='settings')html=settingsHTML();
   else if(G)html=gameHTML();
+  const keep=[...app.querySelectorAll('.hand,.field,.zone.log,.cgrid')].map((e,i)=>[e.className,e.scrollLeft,e.scrollTop]);
   app.innerHTML=html+(G&&G.modal&&UI.view==='game'?'':sheetHTML())+confirmHTML();
+  const now=[...app.querySelectorAll('.hand,.field,.zone.log,.cgrid')];keep.forEach(([c,l,t],i)=>{const e=now[i];if(e&&e.className===c){e.scrollLeft=l;if(!c.includes('log'))e.scrollTop=t;}});
   if(UI.view==='edit')updatePreview();
   drawArrow();
   if(UI.view==='game'&&G&&G.tut&&!G.tut.done&&!G.over){const was=G.tut.i;tutAuto();if(G.tut.i!==was){render();return;}const st=TUT[G.tut.i];if(st&&st.hi)document.querySelectorAll(st.hi).forEach(e=>e.classList.add('hint'));}
@@ -1193,17 +1302,25 @@ function listHTML(){
   const chip=(grp,val,lab,col)=>`<button class="chip ${F[grp]===val?'on':''}" data-a="filt" data-v="${grp}:${val}" ${col?`style="--c:${col}"`:''}>${lab}</button>`;
   const mark=k=>!USER[k]?'':USER[k].custom?'追加':'編集済';
   const ed=canEdit();
-  return `<div class="page wide"><div class="sticky"><div class="row" style="justify-content:space-between"><h2>カードリスト <span class="stat" style="font-size:16px">${ids.length}／${Object.keys(CARDS).length}種</span></h2><div class="row">${ed?`<button class="pri" data-a="newcard">＋ 新規カード</button><button data-a="resetall">全カードを初期化</button>`:''}<button data-a="back">戻る</button></div></div>
+  return `<div class="page wide"><div class="sticky"><div class="row" style="justify-content:space-between"><h2>カードリスト <span class="stat" style="font-size:16px">${ids.length}／${Object.keys(CARDS).length}種</span></h2><div class="row">${ed?`<button class="pri" data-a="newcard">＋ 新規カード</button><button data-a="bexport">バックアップを書き出す</button><label class="upl btnlike">バックアップを読み込む<input type="file" id="f_backup" accept="application/json,.json"></label><button data-a="resetall">全カードを初期化</button>`:''}<button data-a="back">戻る</button></div></div>
   <div class="row chips" style="justify-content:flex-start">${chip('col','all','全色')}${Object.keys(COLORS).map(c=>chip('col',c,COLORS[c].n,COLORS[c].c)).join('')}<span class="sep"></span>${types.map(([v,l])=>chip('type',v,l)).join('')}</div>
   <div class="row chips" style="justify-content:flex-start"><span class="stat">レア度</span>${chip('rar','all','すべて')}${Object.keys(RARITY).map(k=>chip('rar',k,k)).join('')}<span class="sep"></span><span class="stat">収録弾</span>${chip('set','all','すべて')}${Object.entries(SETS).filter(([k])=>k==='ST1'||Object.keys(CARDS).some(id=>setOf(id)===k)).map(([k,v])=>chip('set',k,v.name)).join('')}</div></div>
   ${UI.msg?`<p class="note">${esc(UI.msg)}</p>`:''}
   <div class="colors">${Object.entries(COLORS).map(([k,c])=>`<div style="--c:${c.c}"><b>${c.n}</b>${esc(c.d)}</div>`).join('')}</div>
-  <p class="stat">カードをクリックで詳細${ed?'。詳細画面の「編集」で名前・イラスト・効果・スタッツを変更できます（このブラウザに保存）':'（編集は対戦外のカードリストから）'}。</p>
+  ${ed?`<p class="stat">作ったカードとデッキはこのブラウザに保存され、バージョンが上がっても残ります。${CLOUD.db?'claude.ai ではアカウントにも保存されます。':''}別の端末・別のURL（claude.ai と GitHub Pages など）へ移すときは「バックアップを書き出す／読み込む」を使ってください。</p>`:''}<p class="stat">カードをクリックで詳細${ed?'。詳細画面の「編集」で名前・イラスト・効果・スタッツを変更できます（このブラウザに保存）':'（編集は対戦外のカードリストから）'}。</p>
   <div class="cgrid g4">${ids.map(k=>cardHTML(k,{a:'view',v:k,mark:mark(k),full:1})).join('')||'<p class="stat">該当するカードはありません。</p>'}</div></div>`;
 }
 
 /* ---- editor ---- */
 const EFF_OPTS=(list,none)=>(none?[['','なし']]:[]).concat(list.map(k=>[k,EFF[k].t]));
+const effSplit=k=>{const q=effFam(k);return q?{k:q.f,n:q.n}:{k:k||'',n:1};};
+const effJoin=(k,n)=>FAMS[k]?k+Math.max(1,Math.min(FAMS[k].max,Math.round(+n)||1)):k;
+function effPicker(f,lab,val,mode){ // mode: 'all'|'deff' ; none option unless tactic
+  const v=effSplit(val),fams=Object.keys(FAMS).filter(k=>mode!=='deff'||FAMS[k].deff),fix=Object.keys(EFF_FIX).filter(k=>mode!=='deff'||deffOk(k));
+  const o=(k,l)=>`<option value="${k}" ${v.k===k?'selected':''}>${esc(l)}</option>`;
+  const sel=`<select id="f_${f}_k" data-f="${f}_k">${mode==='tactic'?'':o('','なし')}<optgroup label="数値を決める効果">${fams.map(k=>o(k,FAMS[k].l)).join('')}</optgroup><optgroup label="その他">${fix.map(k=>o(k,EFF_FIX[k].l)).join('')}</optgroup></select>`;
+  const F=FAMS[v.k];const numIn=F?`<label class="effn">数値（1〜${F.max}）<input id="f_${f}_n" data-f="${f}_n" type="number" inputmode="numeric" min="1" max="${F.max}" value="${v.n}"></label>`:'';
+  return `<div class="effpick"><label>${lab}${sel}</label>${numIn}<p class="stat" id="f_${f}_t">${val&&EFF[val]?'→ '+esc(EFF[val].t):''}</p></div>`;}
 function draftFromCard(id){const c=JSON.parse(JSON.stringify(cd(id)));c.kind=c.type==='unit'?(c.evo?'evo':'unit'):c.type;if(c.kind==='leader'&&!c.color2)c.color2='';if(c.kind==='evo'&&!c.trait)c.trait=c.evo;return{id,isNew:false,c};}
 function newDraft(){const col=UI.filter.col!=='all'?UI.filter.col:'R';return{id:null,isNew:true,c:{name:'新しいカード',color:col,type:'unit',kind:'unit',cost:2,ap:2,hp:2,trait:'',kw:[],custom:true}};}
 function draftCard(){
@@ -1228,10 +1345,10 @@ function editHTML(){
   if(k==='unit'||k==='evo')fields+=`<fieldset><legend>ステータス</legend><div class="two">${num('ap','AP（攻撃）',d.ap,0,20)}${num('hp','HP（体力）',d.hp,1,30)}</div>
    <div class="two">${txt('trait','種族',d.trait,8,1)}${k==='evo'?txt('evo','進化元の種族',d.evo??d.trait,8,1):''}</div>
    <div class="checks">${Object.keys(KWD).map(w=>`<label class="ck"><input type="checkbox" data-f="kw" value="${w}" ${(d.kw||[]).includes(w)?'checked':''}> 【${w}】</label>`).join('')}<label class="ck"><input type="checkbox" data-f="trig" ${d.trig?'checked':''} ${k==='evo'?'disabled':''}> 【トリガー】</label></div></fieldset>
-   <fieldset><legend>効果</legend><label>登場時${sel('eff',EFF_OPTS(Object.keys(EFF),1),d.eff)}</label><label>破壊された時${sel('deff',EFF_OPTS(DEFF_OK,1),d.deff)}</label></fieldset>`;
+   <fieldset><legend>効果</legend>${effPicker('eff','登場時',d.eff,'all')}${effPicker('deff','破壊された時（対象は自動）',d.deff,'deff')}</fieldset>`;
   if(k==='leader')fields+=`<fieldset><legend>リーダー</legend><div class="two">${num('ap','AP（攻撃）',d.ap??2,0,20)}${num('life','ライフ（開始時のシールド 1〜8）',d.life??5,1,8)}</div>
-   <label>起動能力（自分のターンに1回・無料）${sel('eff',EFF_OPTS(Object.keys(EFF),1),d.eff)}</label><p class="stat">デッキにはリーダーの色のカードだけを入れられます。</p></fieldset>`;
-  if(k==='tactic')fields+=`<fieldset><legend>効果</legend><label>使った時${sel('eff',EFF_OPTS(Object.keys(EFF)),d.eff||'draw1')}</label><label class="ck"><input type="checkbox" data-f="trig" ${d.trig?'checked':''}> 【トリガー】シールドから無料で使える</label></fieldset>`;
+   ${effPicker('eff','起動能力（自分のターンに1回・無料）',d.eff,'all')}<p class="stat">デッキにはリーダーの色のカードだけを入れられます。</p></fieldset>`;
+  if(k==='tactic')fields+=`<fieldset><legend>効果</legend>${effPicker('eff','使った時',d.eff||'draw1','tactic')}<label class="ck"><input type="checkbox" data-f="trig" ${d.trig?'checked':''}> 【トリガー】シールドから無料で使える</label></fieldset>`;
   fields+=`<fieldset><legend>イラスト</legend><label>絵柄${sel('art',[['','おまかせ（標準）'],...MOTIFS.map(m=>[m,MOTIF_LBL[m]])],d.art)}</label>
    <div class="row" style="justify-content:flex-start"><label class="upl">画像をアップロード<input type="file" id="f_img" accept="image/png,image/jpeg,image/webp"></label>${d.img?'<button data-a="noimg">画像を外す</button>':''}</div><p class="stat">アップロードした画像は自動で縮小され、絵柄より優先して表示されます。</p></fieldset>`;
   const base=!D.isNew&&BASE[D.id];
@@ -1243,12 +1360,14 @@ function editHTML(){
 }
 function updatePreview(){
   const pv=document.getElementById('pv');if(!pv)return;const c=draftCard();
+  for(const f of ['eff','deff']){const e=document.getElementById('f_'+f+'_t'),v=UI.draft.c[f];if(e)e.textContent=v&&EFF[v]?'→ '+EFF[v].t:'';}
   pv.innerHTML=c?`<div class="pvwrap">${cardHTML(UI.draft.id||'NEW',{card:c,big:1,kwOnly:1})}${cardHTML(UI.draft.id||'NEW',{card:c})}</div><div class="pvtext">${fullText(c).map(t=>`<p>${kwText(t)}</p>`).join('')||'<p class="stat">特殊な効果なし</p>'}</div>`:'';
 }
 function onField(el){
   const d=UI.draft.c,f=el.dataset.f;
   if(f==='kw'){const s=new Set(d.kw||[]);el.checked?s.add(el.value):s.delete(el.value);d.kw=[...s];}
   else if(f==='trig')d.trig=el.checked;
+  else if(/^(eff|deff)_[kn]$/.test(f)){const b=f.slice(0,-2),cur=effSplit(d[b]);if(f.endsWith('_k'))cur.k=el.value;else cur.n=el.value;d[b]=cur.k?effJoin(cur.k,cur.n):'';}
   else if(el.type==='number')d[f]=el.value===''?'':+el.value;
   else d[f]=el.value;
   if(f==='kind'){if(d.kind==='evo')d.trig=false;if(d.kind==='tactic'&&!d.eff)d.eff='draw1';if((d.kind==='unit'||d.kind==='evo')&&d.hp<1)d.hp=1;}
@@ -1399,6 +1518,7 @@ async function onAct(a,v){
     case 'noimg':delete UI.draft.c.img;document.getElementById('app').innerHTML=editHTML();updatePreview();return;
     case 'erevert':{const id=UI.draft.id;UI.confirm={msg:`「${cd(id).name}」を初期の内容に戻しますか？`,yes:'戻す',act:()=>{delete USER[id];CARDS[id]=JSON.parse(JSON.stringify(BASE[id]));saveCards();UI.draft=null;UI.view='list';UI.msg='初期の内容に戻しました。';}};render();return;}
     case 'edelete':{const id=UI.draft.id;UI.confirm={msg:`「${cd(id).name}」を削除しますか？（元に戻せません）`,yes:'削除する',act:()=>{delete USER[id];delete CARDS[id];UI.decks.forEach(d=>delete d.cards[id]);saveCards();saveDecks();UI.draft=null;UI.view='list';UI.msg='カードを削除しました。';}};render();return;}
+    case 'bexport':exportBackup();return;
     case 'resetall':UI.confirm={msg:'編集・追加した全てのカードを初期状態に戻しますか？（追加したカードは削除されます）',yes:'初期化する',act:()=>{for(const k of Object.keys(USER)){if(BASE[k])CARDS[k]=JSON.parse(JSON.stringify(BASE[k]));else{delete CARDS[k];UI.decks.forEach(d=>delete d.cards[k]);}}USER={};saveCards();saveDecks();UI.msg='全カードを初期化しました。';}};render();return;
   }
   if(!G||UI.view!=='game'||G.over)return;
@@ -1446,6 +1566,28 @@ async function onAct(a,v){
 }
 
 
+
+/* ---- card reveal & visual effects ---- */
+let FXSEQ=0;const ARR={};
+function fxEvent(e){if(!G||OPT.fast)return;e.s=++FXSEQ;G.fxq=(G.fxq||[]).concat(e).slice(-10);playFx(e,false);}
+async function reveal(pi,id,label){ // カードを大きく見せる（相手にも見える）
+  if(!G||OPT.fast)return;fxEvent({k:'rev',pi,id,l:label});render();
+  const c=cd(id);await sleep(c.type==='unit'?900:1500);
+}
+function playFx(e,remote){
+  if(typeof document==='undefined')return;
+  if(e.k==='arr'){ARR[e.uid]=performance.now();return;}
+  if(e.k==='dmg'){const el=document.querySelector(`#app [data-uid="${e.uid}"]`);if(!el)return;const b=el.getBoundingClientRect();
+    const d=document.createElement('div');d.className='fxdmg';d.textContent='-'+e.n;d.style.left=(b.left+b.width/2)+'px';d.style.top=(b.top+b.height*.35)+'px';document.body.appendChild(d);
+    const f=document.createElement('div');f.className='fxhit';Object.assign(f.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});document.body.appendChild(f);
+    setTimeout(()=>{d.remove();f.remove();},900);return;}
+  if(e.k==='rev'){const c=cd(e.id);if(!c)return;document.querySelectorAll('.fxrev').forEach(x=>x.remove());
+    const mine=e.pi===0,col=COLORS[c.color]?COLORS[c.color].c:'#fff';
+    const w=document.createElement('div');w.className='fxrev '+(mine?'me':'op');w.style.setProperty('--fc',col);w.setAttribute('role','status');
+    const txt=c.type==='tactic'||c.type==='leader'?(EFF[c.eff]?EFF[c.eff].t:''):fullText(c).join(' ');
+    w.innerHTML=`<div class="burst"></div><div class="fxin"><div class="fxlab">${esc((mine?'あなた':G.p[1].name)+'：'+e.l)}</div>${cardHTML(e.id,{big:1})}${txt?`<div class="fxtxt">${kwText(esc(txt))}</div>`:''}</div>`;
+    w.addEventListener('click',()=>w.remove());document.body.appendChild(w);setTimeout(()=>w.remove(),c.type==='unit'?1100:1800);}
+}
 /* ---- attack arrow ---- */
 function drawArrow(){
   if(typeof document==='undefined')return;
@@ -1662,7 +1804,7 @@ function snapGuest(){
   const me=G.p[1],op=G.p[0];
   const U=u=>[u.uid,u.cardId,u.stack,u.dmg,u.tapped?1:0,u.sick?1:0,u.apB||0,u.hpB||0,u.tmpAp||0];
   const P=(p,own)=>({n:p.name,h:own?p.hand:p.hand.length,d:p.deck.length,s:p.shields.length,su:p.sum|0,f:p.field.map(U),t:p.trash,c:p.charged?1:0,l:p.leader?[p.leader.cardId,p.leader.tapped?1:0,p.leader.used?1:0]:null});
-  const s={atk:G.atk?{o:G.atk.pi===1?0:1,a:G.atk.a,t:G.atk.t}:null,tid:NET.tid,turn:G.turn,act:G.active===1?0:1,over:G.over?1:0,win:G.winner===-1||G.winner==null?-1:G.winner===1?0:1,busy:(G.busy||G.modal||G.pick)?1:0,me:P(me,1),op:P(op,0),ack:NET.lastN,pr:NET.prompt,log:G.log.slice(0,8).map(l=>[l.m.slice(0,60),l.cls])};
+  const s={fx:(G.fxq||[]).map(e=>({...e,pi:e.pi==null?null:1-e.pi})),atk:G.atk?{o:G.atk.pi===1?0:1,a:G.atk.a,t:G.atk.t}:null,tid:NET.tid,turn:G.turn,act:G.active===1?0:1,over:G.over?1:0,win:G.winner===-1||G.winner==null?-1:G.winner===1?0:1,busy:(G.busy||G.modal||G.pick)?1:0,me:P(me,1),op:P(op,0),ack:NET.lastN,pr:NET.prompt,log:G.log.slice(0,8).map(l=>[l.m.slice(0,60),l.cls])};
   const enc=new TextEncoder();while(s.log.length&&enc.encode(JSON.stringify(s)).length>3500)s.log.pop();
   return s;
 }
@@ -1695,6 +1837,9 @@ function gFromSnap(s){
     leader:Array.isArray(x.l)&&ok(x.l[0])?{...newLeader(x.l[0]),tapped:!!x.l[1],used:!!x.l[2]}:null,
     field:(Array.isArray(x.f)?x.f:[]).map(U).filter(Boolean).slice(0,5),trash:Array.isArray(x.t)?x.t.filter(ok):arr(x.t),charged:!!x.c});
   const A=s.atk&&typeof s.atk==='object'?{pi:s.atk.o?1:0,a:s.atk.a==='L'?'L':+s.atk.a,t:s.atk.t==='L'?'L':+s.atk.t}:null;
+  if(Array.isArray(s.fx)){for(const e of s.fx.slice(-10)){if(!e||typeof e!=='object'||!(e.s>(NET.fxSeen|0)))continue;NET.fxSeen=e.s;
+    const x={k:['rev','arr','dmg'].includes(e.k)?e.k:'',uid:+e.uid,n:Math.max(0,Math.min(99,e.n|0)),pi:e.pi?1:0,id:typeof e.id==='string'&&CARDS[e.id]?e.id:null,l:String(e.l||'').slice(0,20)};
+    if(x.k==='rev'&&!x.id)continue;if(x.k)setTimeout(()=>playFx(x,true),x.k==='dmg'?0:30);}}
   return{atk:A,p:[P(s.me||{},1),P(s.op||{},0)],turn:s.turn|0,active:s.act?1:0,over:!!s.over,winner:s.win===0?0:s.win===1?1:-1,
     log:(Array.isArray(s.log)?s.log:[]).slice(0,10).map(l=>({m:String((l&&l[0])||''),cls:l&&(l[1]==='y'||l[1]==='c')?l[1]:''})),
     pick:NET.lpick,modal:NET.lmodal,busy:!!s.busy||NET.pendingN>(s.ack|0),online:'guest'};
@@ -1769,7 +1914,7 @@ function mqttRoom(){
 }
 if(typeof document!=='undefined')(async()=>{
   const inClaude=!!(window.claude&&window.claude.use);
-  if(inClaude){try{NET.R=await window.claude.use('room');}catch(e){NET.R=null;}NET.transport='room';}
+  if(inClaude){cloudInit();try{NET.R=await window.claude.use('room');}catch(e){NET.R=null;}NET.transport='room';}
   else{NET.transport='mqtt';try{if(!window.mqtt)await loadScript('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js');NET.R=window.mqtt?mqttRoom():null;}catch(e){NET.R=null;}}
   NET.ready=true;if(UI.view==='online')render();})();
 
@@ -1778,10 +1923,11 @@ if(typeof document!=='undefined'){
   document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el){if(el.tagName==='BUTTON'){e.preventDefault();if(!/^t(bgm|sfx)$/.test(el.dataset.a))sfx('click');}else if(el.classList.contains('card'))sfx('tap');onAct(el.dataset.a,el.dataset.v);}});
   document.addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){auToggle('bgm');render();}});
   document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-a].card')){e.preventDefault();e.target.click();}if(e.key==='Escape'&&G&&G.pick&&G.pick.cancel&&!UI.sheet){onAct('pcancel');return;}if(e.key==='Escape'&&UI.sheet){UI.sheet=null;render();}});
-  const onF=e=>{if(UI.view!=='edit'||!UI.draft)return;const el=e.target;
+  const onF=e=>{const el0=e.target;if(el0&&el0.id==='f_backup'){if(e.type==='change'){const f=el0.files[0];el0.value='';importBackup(f);}return;}
+    if(UI.view!=='edit'||!UI.draft)return;const el=e.target;
     if(el.id==='f_img'){if(e.type==='change')loadImage(el.files[0]);return;}
     if(!el.dataset||!el.dataset.f)return;onF2(el,e.type);};
-  const onF2=(el,type)=>{onField(el);if(type==='change'&&(el.tagName==='SELECT'||el.type==='checkbox')&&['kind','color'].includes(el.dataset.f)){document.getElementById('app').innerHTML=editHTML();}updatePreview();};
+  const onF2=(el,type)=>{onField(el);if(type==='change'&&(el.tagName==='SELECT'||el.type==='checkbox')&&['kind','color','eff_k','deff_k'].includes(el.dataset.f)){setTimeout(()=>{if(UI.view==='edit'&&UI.draft){document.getElementById('app').innerHTML=editHTML();updatePreview();}},0);}updatePreview();};
   addEventListener('pagehide',()=>{if(NET.room&&NET.transport==='mqtt')try{NET.room.leave();}catch(e){}});
   document.addEventListener('input',onF);
   document.addEventListener('input',e=>{const m=/^vol_(bgm|sfx)$/.exec(e.target.id||'');if(!m)return;const k=m[1];auUnlock();AU.vol[k]=(+e.target.value||0)/100;const o=document.getElementById('out_'+k);if(o)o.textContent=e.target.value;auApply(k);auSave();});
