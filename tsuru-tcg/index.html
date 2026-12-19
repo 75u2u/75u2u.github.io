@@ -431,9 +431,9 @@ W07:{name:'セイントプレア',color:'W',type:'tactic',cost:2,eff:'shield1',t
 W08:{name:'ジャッジメント',color:'W',type:'tactic',cost:3,eff:'judge',trig:true},
 W09:{name:'ユナイト',color:'W',type:'tactic',cost:2,eff:'bless'},
 W10:{name:'ガーディア',color:'W',type:'unit',cost:7,ap:3,hp:10,trait:'聖',kw:['ブロッカー'],eff:'shield1'},
-L01:{name:'カグラ',color:'R',color2:'B',type:'leader',cost:0,ap:2,life:6,eff:'shot2',rar:'R'},
-L02:{name:'ミナモ',color:'B',color2:'G',type:'leader',cost:0,ap:2,life:6,eff:'freeze',rar:'R'},
-L03:{name:'ガイア',color:'G',color2:'R',type:'leader',cost:0,ap:2,life:6,eff:'grow2',rar:'R'},
+L01:{name:'カグラ',color:'R',color2:'B',type:'leader',cost:0,ap:2,life:6,eff:'ping1',rar:'R'},
+L02:{name:'ミナモ',color:'B',color2:'G',type:'leader',cost:0,ap:2,life:6,eff:'healAll',rar:'R'},
+L03:{name:'ガイア',color:'G',color2:'R',type:'leader',cost:0,ap:2,life:7,eff:'pump2',rar:'R'},
 };
 const COUNTS={R:{R01:2,R02:2,R03:2,R04:2,R05:1,R06:1,R07:1,R08:2,R09:1,R10:1},B:{B01:2,B02:2,B03:2,B04:1,B05:1,B06:2,B07:1,B08:2,B09:1,B10:1},G:{G01:2,G02:2,G03:2,G04:2,G05:1,G06:2,G07:1,G08:1,G09:1,G10:1},
   K:{K01:2,K02:2,K03:2,K04:1,K05:1,K06:2,K07:1,K08:1,K09:1,K10:2},W:{W01:2,W02:2,W03:2,W04:2,W05:1,W06:2,W07:1,W08:1,W09:1,W10:1}};
@@ -443,7 +443,7 @@ const RAR={R07:'LR',R05:'R',R06:'R',R04:'U',R09:'U',R10:'U',B05:'LR',B04:'R',B07
  K05:'LR',K04:'R',K07:'R',K03:'U',K09:'U',K10:'U',W10:'LR',W05:'R',W08:'R',W04:'U',W09:'U',W03:'U'};
 const rarOf=c=>c&&RARITY[c.rar]?c.rar:'C';
 const SETS={ST1:{name:'スターターデッキ Ver.1',code:'ST1'},ORG:{name:'オリジナル（自作カード）',code:'ORG'}};
-const VERSION='v1.7';
+const VERSION='v1.8';
 
 /* ============ ART MOTIFS ============ */
 const MOTIF_LBL={whelp:'ヒバナドラゴ',dragon:'竜',wyvern:'翼竜',warrior:'戦士',doll:'人形',fireball:'火球',banner:'旗',drone:'ドローン',mech:'機兵',fortress:'要塞',wave:'大波',book:'書物',ice:'氷結晶',critter:'小獣',wolf:'狼',bison:'バイソン',lion:'獅子',mammoth:'マンモス',treant:'大樹',seed:'芽吹き',roar:'咆哮',imp:'小鬼',skull:'骸骨',witch:'魔女',knight:'暗黒騎士',demon:'魔王',scythe:'大鎌',chalice:'杯',portal:'冥界の門',snake:'大蛇',priest:'僧侶',angel:'天使',barrier:'光の盾',sun:'聖なる光',cathedral:'大聖堂'};
@@ -495,7 +495,7 @@ function autoLeader(ids){const cnt={};for(const id of ids)if(CARDS[id]&&cd(id).t
 function fullText(c){
   const t=[];
   if(c.type==='leader'){t.push(`【リーダー】デッキに1枚（30枚とは別）。デッキには${lcols(c).map(k=>COLORS[k].n).join('・')}のカードだけを入れられる。ゲーム開始時のシールド＝ライフ${c.life}枚。`);
-    t.push('【リーダーの攻撃】自分のターンに1回、レストして攻撃できる（召喚酔いなし・先攻1ターン目は不可）。バトルでダメージを受けず、破壊されない。ブロックはできない。');
+    t.push('リーダーは攻撃もブロックもできず、破壊されない。相手のユニットがリーダーを攻撃すると、シールドがブレイクされる。');
     if(c.eff)t.push(`【起動・ターン1回】自分のターン中に使える：${EFF[c.eff].t}`);return t;}
   if(c.evo)t.push(`【進化】場にいる自分の同じ色の〈${c.evo}〉ユニット（進化していないもの）の上に重ねて出す。場のユニット数は増えず、受けているダメージ・強化はそのまま引き継ぐ。重ねたターンからすぐ攻撃できる（元がレスト中ならレストのまま）。`);
   (c.kw||[]).forEach(k=>t.push(`【${k}】${KWD[k]}`));
@@ -554,7 +554,7 @@ async function startTurn(){
 }
 async function endTurn(){if(G.over)return;G.p.forEach(pl=>pl.field.forEach(u=>u.tmpAp=0));G.active=1-G.active;await startTurn();}
 
-const canAtk=u=>!!u&&!u.tapped&&!u.sick&&G.turn>1; // 先攻の1ターン目は攻撃できない
+const canAtk=u=>!!u&&!u.isL&&!u.tapped&&!u.sick&&G.turn>1; // リーダーは攻撃できない // 先攻の1ターン目は攻撃できない
 function lAbilOk(pi){const p=G.p[pi],L=p&&p.leader;if(!L)return false;const c=cd(L.cardId);return !!(c&&c.eff&&EFF[c.eff])&&!L.used&&needOk(pi,EFF[c.eff].need);}
 async function useLeader(pi){const p=G.p[pi],L=p.leader,c=cd(L.cardId);L.used=true;log(`${p.name}：リーダー「${c.name}」の起動能力！`,'y');render();await doEff(c.eff,pi);}
 function evoBases(p,c){return p.field.filter(u=>traitOf(u)===c.evo&&colorOf(u)===c.color&&!cd(u.cardId).evo);}
@@ -1083,10 +1083,10 @@ function pinfo(pi){
   <span class="stat cnt">手札${p.hand.length}・山札${p.deck.length}・<button class="trashbtn" data-a="trash" data-v="${pi}" aria-label="${pi?esc(p.name)+'の':'自分の'}トラッシュを見る">トラッシュ ${p.trash.length}</button></span></div>`;
 }
 function atkCls(pi,u){const A=G.atk;if(!A)return '';const isA=A.pi===pi&&(u.isL?A.a==='L':A.a===u.uid),isT=A.pi!==pi&&(u.isL?A.t==='L':A.t===u.uid);return isA?' atking':isT?' atked':'';}
-function unitState(pi,u){if(G.active!==pi||u.tapped||G.over)return {};if(G.turn<=1)return {state:'sick',why:'先攻1ターン目'};if(u.sick)return {state:'sick'};return pi===0&&!G.busy&&!G.pick?{state:'ready'}:{};}
+function unitState(pi,u){if(u.isL||G.active!==pi||u.tapped||G.over)return {};if(G.turn<=1)return {state:'sick',why:'先攻1ターン目'};if(u.sick)return {state:'sick'};return pi===0&&!G.busy&&!G.pick?{state:'ready'}:{};}
 function leaderHTML(pi){const L=G.p[pi].leader;if(!L)return '';
   let cls=L.tapped?'tapped':'';if(G.pick&&pi===1&&G.pick.keys.has('P'))cls='tgt';
-  const st=unitState(pi,L);if(pi===0&&!L.tapped&&G.active===0&&!G.busy&&!G.pick&&canAtk(L))cls='ready';
+  const st={};
   return `<div class="leadslot">${cardHTML(L.cardId,{u:L,cls:cls+atkCls(pi,L),a:'leader',v:pi,lp:pi,...st})}</div>`;}
 function fieldHTML(pi){
   const p=G.p[pi];const myTurn=G.active===0&&!G.busy&&!G.pick;const hl=G.modal&&G.modal.hl||[];
@@ -1100,7 +1100,7 @@ function midHTML(){
   else if(NET.prompt&&G.online==='host'){msg=`${G.p[1].name}の選択を待っています…`;}
   else if(G.active!==0){msg=`${G.p[1].name}のターン…`;}
   else if(G.busy){msg=G.online==='guest'?'通信中…':'処理中…';}
-  else{msg=`あなたのターン（ターン${G.turn}）`;sub='カードをタップ → 詳細・プレイ／「攻撃OK」のユニットやリーダーをタップ → 攻撃';btns=`<button class="pri" data-a="end">ターン終了</button>`;}
+  else{msg=`あなたのターン（ターン${G.turn}）`;sub='カードをタップ → 詳細・プレイ／「攻撃OK」のユニットをタップ → 攻撃';btns=`<button class="pri" data-a="end">ターン終了</button>`;}
   return `<div class="mid"><div class="msg">${esc(msg)}<small>${esc(sub)}</small></div><div class="row">${btns}</div></div>`;
 }
 const canEdit=()=>!NET.room&&(!G||G.over||UI.view!=='game'&&UI.prev!=='game');
@@ -1114,8 +1114,8 @@ function sheetHTML(){
   const inGame=G&&UI.view==='game'&&!G.over;
   if(S.ctx==='leader'){if(!G||!G.p[S.pi]||!G.p[S.pi].leader){UI.sheet=null;return '';}u=G.p[S.pi].leader;id=u.cardId;
     if(inGame&&S.pi===0&&G.active===0&&!G.busy){const c=cd(id),can=canAtk(u),ab=lAbilOk(0);
-      btns=`<button class="pri" data-a="latk" ${can?'':'disabled'}>攻撃する</button>${c.eff?`<button class="pri" data-a="labil" ${ab?'':'disabled'}>起動能力を使う</button>`:''}`;
-      const n=[];if(!can)n.push(u.tapped?'このターンはもう攻撃した。':'先攻の1ターン目は攻撃できない。');if(c.eff&&!ab)n.push(u.used?'起動能力はこのターン使用済み。':'起動能力の対象がいない。');note=n.join('　');}}
+      btns=`${c.eff?`<button class="pri" data-a="labil" ${ab?'':'disabled'}>起動能力を使う</button>`:''}`;
+      const n=[];if(c.eff&&!ab)n.push(u.used?'起動能力はこのターン使用済み。':'起動能力の対象がいない。');note=n.join('　');}}
   if(S.ctx==='unit'&&inGame){u=G.p.flatMap(p=>p.field).find(x=>x.uid===S.uid);if(!u){UI.sheet=null;return '';}id=u.cardId;
     const mine=G.p[0].field.includes(u);const myTurn=G.active===0&&!G.busy;
     if(mine&&myTurn){const can=canAtk(u);btns=`<button class="pri" data-a="atk" ${can?'':'disabled'}>攻撃する</button>`;if(!can)note=u.tapped?'レスト中なので攻撃できません。':u.sick?'出したターンは攻撃できません（召喚酔い）。':'先攻の1ターン目はどのユニットも攻撃できません。';}
@@ -1271,28 +1271,28 @@ function saveDraft(){
 
 function rulesHTML(){
   return `<div class="page"><div class="row" style="justify-content:space-between"><h2>ルール</h2><button data-a="back">戻る</button></div>
-  <p><b>勝ち方：</b>相手のシールド（＝相手リーダーのライフ。スターターのリーダーは6枚）を攻撃で全てブレイクし、シールドが0枚の相手リーダーにもう一度攻撃を通せば勝ち。自分のターン開始時に山札が引けなくても負け。</p>
+  <p><b>勝ち方：</b>相手のシールド（＝相手リーダーのライフ。スターターのリーダーは6〜7枚）を攻撃で全てブレイクし、シールドが0枚の相手リーダーにもう一度攻撃を通せば勝ち。自分のターン開始時に山札が引けなくても負け。</p>
   <h3>準備</h3><ul><li>デッキは<b>リーダー1枚＋30枚</b>（同じカードは3枚まで）。30枚に入れられるのはリーダーの色のカードだけ。</li><li>リーダーを場の左端に置く。30枚をシャッフルし、上からリーダーのライフの枚数をシールドに、次の5枚を手札に。</li><li>先攻は1ターン目だけドローせず、攻撃もできない。</li></ul>
   <h3>ターンの流れ</h3><ol class="steps">
    <li><b>1. スタート</b>：自分のユニットとリーダーを全てアクティブ（縦向き）に戻す。カードを1枚引く。</li>
-   <li><b>2. メイン</b>：好きな順に行う。<br>・ユニットを出せるのは<b>1ターンに1体</b>（召喚。進化は数えない）。<br>・タクティクスは何枚でも使える。<br>・攻撃は何回でも（各ユニット1回）。リーダーの攻撃と起動能力はそれぞれ1ターンに1回。</li>
+   <li><b>2. メイン</b>：好きな順に行う。<br>・ユニットを出せるのは<b>1ターンに1体</b>（召喚。進化は数えない）。<br>・タクティクスは何枚でも使える。<br>・攻撃は何回でも（各ユニット1回）。リーダーの起動能力は1ターンに1回。</li>
    <li><b>3. エンド</b>：ターン終了。「このターン」の効果が切れる。</li></ol>
   <h3>3つの色</h3><div class="colors">${Object.entries(COLORS).map(([k,c])=>`<div style="--c:${c.c}"><b>${c.n}</b>${esc(c.d)}</div>`).join('')}</div>
   <h3>カードの見かた</h3><ul><li>右上の記号は<b>レア度</b>：C（コモン）・U（アンコモン）・R（レア）・LR（レジェンドレア）。LRはキラキラ加工。</li><li>右下の番号は<b>収録弾とカード番号</b>（例：ST1-001＝スターターデッキ Ver.1の1番）。今後、拡張パックのカードが追加されていく。</li><li>左上の丸＝ユニットのレベル（リーダーは「L」、タクティクスには無い）。下の⚔＝AP（攻撃力）、♥＝HP（残り体力）。</li><li>カード中央のラベルはキーワード。色で見分けられる：<span class="kwtag k-blk">ブロッカー</span> <span class="kwtag k-sup">制圧</span> <span class="kwtag tg">トリガー</span> <span class="kwtag k-evo">〈竜〉に進化</span>。「効果あり」のカードは登場時などの効果を持つ。カードをタップすると全文が読める。</li></ul>
   <h3>カードの種類</h3><ul>
-   <li><b>リーダー</b>：デッキの顔。色（デッキに入れられる色）・AP・ライフ（開始時のシールド枚数）・起動能力を持つ。自分のターンに1回レストして攻撃でき、出したターンの制限（召喚酔い）はない。バトルでダメージを受けず破壊されないが、ブロックはできない。起動能力は自分のターンに1回、無料で使える。</li>
+   <li><b>リーダー</b>：デッキの顔。色（デッキに入れられる色）・AP・ライフ（開始時のシールド枚数）・起動能力を持つ。リーダーは攻撃もブロックもできず、破壊されない。起動能力は自分のターンに1回、無料で使える。</li>
    <li><b>ユニット</b>：1ターンに1体出せる。場に最大5体。<b>レベル5〜6は自分のユニット1体、レベル7以上は2体をリリース</b>（トラッシュへ送る）しないと出せない（遊戯王のアドバンス召喚と同じ）。出したターンは「召喚酔い」で攻撃できない。ダメージは回復しない限り残り、HP分たまると破壊。</li>
    <li><b>進化ユニット</b>：カードに「〈竜〉に進化」のように書かれている。場にいる自分の<b>同じ色</b>でその種族のユニットの上に重ねて出す（例：紅の〈竜〉「ヒバナドラゴ」の上に紅の「バルグレア」）。リリース不要で、1ターンに1体の召喚にも数えない。場の数は増えず、ダメージ・強化は引き継ぐ。重ねたターンからすぐ攻撃できる。進化元が場にいないと出せない。</li>
    <li><b>タクティクス</b>：使い切りの効果。自分のターン中に加え、<b>相手のユニットが攻撃してきた時</b>にも使える（ブロックを決める前。ドローなど攻撃に関係しない効果は除く）。何枚でも使えるので、手札に残しておけば相手のターンに構えられる。</li></ul>
   <h3>攻撃とバトル</h3><ul>
-   <li>アクティブで召喚酔いでないユニット（またはリーダー）をレストして攻撃。対象は<b>相手リーダー</b>か<b>レスト中の相手ユニット</b>。攻撃中は攻撃元から攻撃先へ矢印が出る。</li><li>召喚酔いのユニットには「Zz」が付く。攻撃できるユニットには「攻撃OK」が付く。</li>
+   <li>アクティブで召喚酔いでないユニットをレストして攻撃（リーダーは攻撃しない）。対象は<b>相手リーダー</b>か<b>レスト中の相手ユニット</b>。攻撃中は攻撃元から攻撃先へ矢印が出る。</li><li>召喚酔いのユニットには「Zz」が付く。攻撃できるユニットには「攻撃OK」が付く。</li>
    <li>相手は【ブロッカー】をレストして、攻撃を代わりに受けられる。</li>
    <li>ユニット同士のバトルは同時にAP分のダメージを与え合う。</li>
    <li>相手リーダーへの攻撃が通るとシールドを1枚（【制圧】を持つユニットは2枚）ブレイク。ブレイクされたカードは持ち主の手札へ。【トリガー】付きならその場で無料で使える。</li>
    <li>攻撃したユニットは次の自分のターンまでレストのまま＝相手から狙われる。攻めるか、守りに残すかが勝負の分かれ目。</li></ul>
   <h3>元ネタのいいとこ取り</h3><div class="origin">
    <div><b>デュエル・マスターズ</b><br>シールド5枚とトリガーによる逆転、ブロッカー、ダイレクトアタック。</div>
-   <div><b>ワンピースカードゲーム</b><br>色・ライフ・攻撃・起動能力を持つリーダーカード。</div>
+   <div><b>ワンピースカードゲーム</b><br>色・ライフ・起動能力を持つリーダーカード。</div>
    <div><b>遊戯王OCG</b><br>1ターンに1体の召喚と、上級ユニットのリリース。</div>
    <div><b>ガンダムカードゲーム</b><br>ダメージが残るHP制、レスト中の相手ユニットを狙って攻撃できるバトル。</div>
    <div><b>ポケモンカード</b><br>種族を指定する進化。</div></div>
@@ -1473,7 +1473,7 @@ const _TUT_C_OLD=['G07','W02','G08','G10','W06'];
 const isMine=m=>G&&m.startsWith(G.p[0].name+'：');
 const TUT=[
  {t:'ツルカードゲームへようこそ',b:'相手のシールド（ライフ）をユニットの攻撃で全部ブレイクし、シールドがなくなった相手にもう一度攻撃を通せば勝ち。実際に操作しながら覚えよう。',next:1},
- {t:'リーダー',b:'場の左端にいるのがリーダー。シールドの枚数（ライフ）やデッキに入れられる色を決める。自分のターンに1回攻撃でき、起動能力も1回使える（チュートリアルを終えると使える）。相手のリーダーを攻撃すると、相手のシールドをブレイクできる。',hi:'.leadslot .card',next:1},
+ {t:'リーダー',b:'場の左端にいるのがリーダー。シールドの枚数（ライフ）やデッキに入れられる色を決める。リーダーは攻撃しないが、自分のターンに1回、起動能力を使える（チュートリアルを終えると使える）。相手のリーダーを攻撃すると、相手のシールドをブレイクできる。',hi:'.leadslot .card',next:1},
  {t:'召喚は1ターンに1体',b:'ユニットを場に出せるのは1ターンに1体だけ（自分の欄の「召喚 あと1回」）。カード左上の数字はレベル。レベル5〜6は自分のユニット1体、7以上は2体をリリースして出す。タクティクスは何枚でも使える。',hi:'.pinfo.me .sumi',next:1},
  {t:'ユニットを出そう',b:'手札の「ヒバナドラゴ」をタップして「出す」を押そう。',hi:'.hand [data-card=R01],.sheet [data-a=play]',only:{play:'R01'},wait:m=>isMine(m)&&m.includes('「'+cd('R01').name+'」を登場させた')},
  {t:'ターン終了',b:'ふつうのユニットは出したターンは攻撃できない（召喚酔い）。さらに先攻の1ターン目は、どのユニットも攻撃できない。「ターン終了」を押そう。',hi:'[data-a=end]',only:{end:1},wait:m=>m.startsWith('── ターン2')},
