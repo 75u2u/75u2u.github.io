@@ -405,7 +405,7 @@ const RAR={R07:'LR',R05:'R',R06:'R',R04:'U',R09:'U',R10:'U',B05:'LR',B04:'R',B07
  K05:'LR',K04:'R',K07:'R',K03:'U',K09:'U',K10:'U',W10:'LR',W05:'R',W08:'R',W04:'U',W09:'U',W03:'U'};
 const rarOf=c=>c&&RARITY[c.rar]?c.rar:'C';
 const SETS={ST1:{name:'スターターデッキ Ver.1',code:'ST1'},ORG:{name:'オリジナル（自作カード）',code:'ORG'}};
-const VERSION='v1.5';
+const VERSION='v1.6';
 
 /* ============ ART MOTIFS ============ */
 const MOTIF_LBL={whelp:'ヒバナドラゴ',dragon:'竜',wyvern:'翼竜',warrior:'戦士',doll:'人形',fireball:'火球',banner:'旗',drone:'ドローン',mech:'機兵',fortress:'要塞',wave:'大波',book:'書物',ice:'氷結晶',critter:'小獣',wolf:'狼',bison:'バイソン',lion:'獅子',mammoth:'マンモス',treant:'大樹',seed:'芽吹き',roar:'咆哮',imp:'小鬼',skull:'骸骨',witch:'魔女',knight:'暗黒騎士',demon:'魔王',scythe:'大鎌',chalice:'杯',portal:'冥界の門',snake:'大蛇',priest:'僧侶',angel:'天使',barrier:'光の盾',sun:'聖なる光',cathedral:'大聖堂'};
@@ -1406,11 +1406,11 @@ function starterListBase(cols){const l=[];for(const c of cols)for(const[id,n]of 
 const BLOB={out:{},in:{}};
 function blobSend(key,str){
   str=encodeURIComponent(str); // ASCII only: room presence strings must stay under 1 KiB
-  const chunk=NET.transport==='peer'?16000:900;
+  const chunk=NET.transport==='mqtt'?16000:900;
   const id=Math.random().toString(36).slice(2,8),n=Math.max(1,Math.ceil(str.length/chunk));
   return new Promise(res=>{BLOB.out[key]={id,n,i:0,str,chunk,res};blobPush(key);});
 }
-function blobPush(key){const o=BLOB.out[key];if(!o||!NET.room)return;NET.room.presence({[key]:{id:o.id,i:o.i,n:o.n,d:o.str.slice(o.i*o.chunk,(o.i+1)*o.chunk)}}).catch(()=>{});}
+function blobPush(key){const o=BLOB.out[key];if(!o||!NET.room)return;NET.room.presence({[key]:{id:o.id,i:o.i,n:o.n,d:o.str.slice(o.i*o.chunk,(o.i+1)*o.chunk)}}).catch(presErr);}
 function blobProgress(key){const o=BLOB.out[key];return o?Math.round(o.i/o.n*100):100;}
 function blobOnAck(key,ack){const o=BLOB.out[key];if(!o||!ack||ack.id!==o.id||ack.i!==o.i)return;o.i++;
   if(o.i>=o.n){delete BLOB.out[key];NET.room&&NET.room.presence({[key]:null}).catch(()=>{});o.res();}else blobPush(key);}
@@ -1435,10 +1435,11 @@ async function netOpen(role,code){
   NET.status='接続しています…';render();
   let room;
   NET.dlog=[];dlog(role==='host'?'部屋を作成中…':'部屋に参加中…');
-  try{room=await NET.R.join((NET.transport==='peer'?'':'tc-')+code);}catch(e){const c=(e&&(e.code||e.type))||'error';NET.status='部屋に接続できませんでした（'+c+'）。'+(c==='network'||c==='server-error'||c==='socket-error'?'インターネット接続を確認してください。':c==='browser-incompatible'?'このブラウザは対応していません。Chrome・Safari・Edgeの最新版でお試しください。':'少し待ってもう一度お試しください。');render();return;}
+  if(NET.transport==='mqtt'&&role==='guest'&&!/^[1-9]/.test(code)){NET.status='部屋コードは5文字です（先頭は数字）。ホストの画面のコードをそのまま入力してください。';render();return;}
+  try{room=NET.transport==='mqtt'?await NET.R.join('tc-'+(role==='host'?code:code.slice(1)),{host:role==='host',broker:role==='host'?-1:parseInt(code[0],10)-1}):await NET.R.join('tc-'+code);if(NET.transport==='mqtt'&&role==='host')code=room.prefix+code;}catch(e){const c=(e&&(e.code||e.type))||'error';NET.status='部屋に接続できませんでした（'+c+'）。'+(c==='server'?'通信サーバーにつながりません。インターネット接続を確認して、少し待ってからもう一度お試しください。':c==='noroom'?'部屋コードの先頭の数字が正しくありません。':c==='network'||c==='server-error'||c==='socket-error'?'インターネット接続を確認してください。':c==='browser-incompatible'?'このブラウザは対応していません。Chrome・Safari・Edgeの最新版でお試しください。':'少し待ってもう一度お試しください。');render();return;}
   dlog('部屋に入りました');BLOB.out={};BLOB.in={};
   Object.assign(NET,{gPack:null,table:null,tableStr:'',tempIds:[],sending:false,room,role,code,opp:null,oppName:'',oppDeck:null,lastN:0,n:0,pendingN:0,prompt:null,promptRes:null,lastS:null,lpick:null,lmodal:null,curPr:0,status:'',lastPub:'',hostSeen:false,sentOpp:undefined,full:false,myDeck:onlineDeck()});
-  room.presence({role,name:NET.name,deck:role==='guest'?NET.myDeck:null,opp:null,s:null,act:null}).catch(()=>{});
+  room.presence({role,name:NET.name,deck:role==='guest'?NET.myDeck:null,opp:null,s:null,act:null}).catch(presErr);
   if(role==='guest'&&NET.myDeck)blobSend('gd',JSON.stringify({deck:NET.myDeck,defs:packDefs(NET.myDeck)}));
   room.onPeers(netPeers,e=>{const c=(e&&e.code)||'error';NET.status=c==='ice'?'相手と直接つながれませんでした。モバイル回線や会社・学校のWi-Fiでは制限されることがあります。両方とも自宅のWi-Fiなど別のネットワークで試してください。':'接続が切れました（'+c+'）。部屋を出て、もう一度入り直してください。';render();});
   clearTimeout(NET.findT);NET.findT=setTimeout(()=>{if(NET.room===room&&((role==='guest'&&!NET.hostSeen)||(role==='host'&&!NET.opp))){NET.status=role==='guest'?'ホストが見つかりません。部屋コードが正しいか、ホストが部屋を開いたままか確認してください。':'まだ相手が入室していません。相手に部屋コード「'+code.toUpperCase()+'」を伝えて、同じページから「部屋に入る」を押してもらってください。';render();}},15000);
@@ -1453,16 +1454,16 @@ function netLeave(){
 }
 function netPeers(ch){
   if(!NET.room)return;
-  const mine=ch.peers.find(p=>p.isMe&&p.sameTab);if(mine)NET.me=mine.peer;
-  const ps=ch.peers.filter(p=>!(p.isMe&&p.sameTab)&&p.kind==='viewer');
-  NET.diagPeers=ch.peers.filter(p=>p.kind==='viewer').map(p=>({self:p.isMe&&p.sameTab,role:p.presence&&p.presence.role,name:String(p.presence&&p.presence.name||'').slice(0,12)})); // 同じアカウントの別タブ・別端末も相手として扱う
+  const mine=ch.peers.find(p=>p.sameTab);if(mine)NET.me=mine.peer;
+  const ps=ch.peers.filter(p=>!p.sameTab&&p.kind!=='agent'); // 自分のこのタブ以外は全員候補（kindが無い環境もある）
+  NET.diagPeers=ch.peers.filter(p=>p.kind!=='agent').map(p=>({self:!!p.sameTab,role:p.presence&&p.presence.role,name:String(p.presence&&p.presence.name||'').slice(0,12)})); // 同じアカウントの別タブ・別端末も相手として扱う
   if(NET.role==='host'){
     if(NET.opp&&!ps.some(p=>p.peer===NET.opp)){
       NET.opp=null;NET.oppName='';
       if(G&&G.online&&!G.over){if(NET.promptRes){NET.prompt=null;}gameOver(0,'相手が退出しました。あなたの勝利です。');}
     }
     if(!NET.opp){const g=ps.find(p=>p.presence&&p.presence.role==='guest');if(g)NET.opp=g.peer;}
-    if(NET.sentOpp!==NET.opp){NET.sentOpp=NET.opp;NET.room.presence({opp:NET.opp||null}).catch(()=>{});}
+    if(NET.sentOpp!==NET.opp){NET.sentOpp=NET.opp;NET.room.presence({opp:NET.opp||null}).catch(presErr);}
     const g=ps.find(p=>p.peer===NET.opp);
     if(g){const pr=g.presence||{};NET.oppName=String(pr.name||'ゲスト').slice(0,12);
       blobOnData('gd',pr.gd,pk=>{const defs={};for(const[k,v]of Object.entries(pk&&pk.defs||{})){const c=sanitize(v);if(c&&/^[A-Za-z0-9_]{1,24}$/.test(k))defs[k]=c;}const deck=validDeck(pk&&pk.deck,defs);NET.gPack=deck?{deck,defs}:null;if(!deck)NET.status='相手のデッキを読み込めませんでした。';render();});
@@ -1535,7 +1536,7 @@ function snapGuest(){
 function publishSnap(){
   if(NET.role!=='host'||!NET.room)return;
   const s=G&&G.online?snapGuest():null;const j=JSON.stringify(s);if(j===NET.lastPub)return;NET.lastPub=j;
-  NET.room.presence({s}).catch(e=>console.warn('presence',e&&e.message));
+  NET.room.presence({s}).catch(presErr);
 }
 function guestApply(s){
   try{
@@ -1565,17 +1566,17 @@ function gFromSnap(s){
 }
 function sendIntent(o){
   if(!NET.room)return;NET.n=Math.max(NET.n,NET.lastS?NET.lastS.ack|0:0)+1;NET.pendingN=NET.n;
-  NET.room.presence({act:{...o,n:NET.n}}).catch(()=>{});
+  NET.room.presence({act:{...o,n:NET.n}}).catch(presErr);
   if(G)G.busy=true;render();
 }
 function sendAns(id,v){NET.lpick=null;NET.lmodal=null;sendIntent({a:'ans',id,v});}
 function onlineHTML(){
   const head=`<div class="page"><div class="row" style="justify-content:space-between"><h2>オンライン対戦</h2><div class="row">${audioBtns()}${NET.room?'<button data-a="oleave">部屋を出る</button>':'<button data-a="back">戻る</button>'}</div></div>`;
   if(!NET.ready)return head+'<p class="stat">接続を確認しています…</p></div>';
-  if(!NET.R)return head+`<p class="note">${NET.transport==='room'?'このclaude.aiの表示では部屋機能に接続できませんでした。スマホのClaudeアプリ内の表示などでは使えないことがあります。PCかスマホのブラウザで claude.ai にサインインし、このページを開いてください。相手もこのページの共有メニューで招待されている必要があります。<br>または、GitHub Pages版（https://75u2u.github.io/tsuru-tcg/）なら誰でもURLだけで遊べます。':'オンライン対戦の準備ができませんでした（接続用ライブラリを読み込めませんでした）。ネットワーク接続を確認して、ページを開き直してください。'}</p></div>`;
+  if(!NET.R)return head+`<p class="note">${NET.transport==='room'?'このclaude.aiの表示では部屋機能に接続できませんでした。スマホのClaudeアプリ内の表示などでは使えないことがあります。PCかスマホのブラウザで claude.ai にサインインし、このページを開いてください。相手もこのページの共有メニューで招待されている必要があります。<br>または、GitHub Pages版（https://75u2u.github.io/tsuru-tcg/）なら誰でもURLだけで遊べます。':'オンライン対戦の準備ができませんでした（通信用ライブラリを読み込めませんでした）。ネットワーク接続を確認して、ページを開き直してください。'}</p></div>`;
   const st=NET.status?`<p class="note">${esc(NET.status)}</p>`:'';
   const diag=()=>`<details class="diag"><summary>接続の状態（つながらないときに確認）</summary><ul>
-    <li>接続方式：${NET.transport==='peer'?'ブラウザ同士の直接接続（PeerJS）':'claude.ai の部屋機能'}</li>
+    <li>接続方式：${NET.transport==='mqtt'?'通信サーバー経由（MQTT）':'claude.ai の部屋機能'}</li>
     <li>部屋にいる人：${(NET.diagPeers||[]).map(p=>esc((p.self?'あなた':(p.name||'名前なし'))+'（'+(p.role==='host'?'ホスト':p.role==='guest'?'ゲスト':'準備中')+'）')).join('、')||'あなただけ'}</li>
     ${NET.role==='guest'?`<li>ホスト：${NET.hostSeen?'見つかりました':'まだ見つかりません'}${NET.full?'（別の人と対戦中）':''}／デッキ送信：${BLOB.out.gd?blobProgress('gd')+'%':'完了'}／カード受信：${NET.table?'完了':'待機中'}</li>`:`<li>相手：${NET.opp?'参加済み':'未参加'}／相手のデッキ：${NET.gPack?'受信済み':'未受信'}</li>`}
     ${(NET.dlog||[]).map(t=>`<li class="stat">${esc(t)}</li>`).join('')}</ul></details>`;
@@ -1584,57 +1585,57 @@ function onlineHTML(){
     return head+`${st}<div class="online">
      <label class="fld">あなたの名前<input id="onick" type="text" maxlength="12" value="${esc(NET.name)}" placeholder="例：ゆうや" autocomplete="nickname"></label>
      <div class="lbl">使うデッキ</div><div class="deckpick" style="justify-content:flex-start">${opts.map(o=>`<label><input type="radio" name="od" ${UI.onDeck===o.k?'checked':''} data-a="odeck" data-v="${esc(o.k)}"> ${dots(o.cols)} ${esc(o.n)}</label>`).join('')}</div>
-     <div class="opanes"><div class="zone"><h3>部屋を作る</h3><p class="stat">4文字の部屋コードが発行されます。対戦相手に伝えてください。</p><button class="pri" data-a="ocreate">部屋を作る</button></div>
-     <div class="zone"><h3>部屋に入る</h3><label class="fld">部屋コード<input id="ocode" type="text" maxlength="8" autocapitalize="characters" placeholder="例：K7QM"></label><button class="pri" data-a="ojoin">部屋に入る</button></div></div>
-     <p class="stat">編集したカードや作ったデッキも、そのまま対戦に使えます（相手の画面にもあなたのカードが表示されます）。${NET.transport==='peer'?'相手にもこのページのURLを開いてもらい、部屋コードで入ってください。':'相手もこのページを開ける必要があります（共有メニューで招待）。'}</p></div></div>`;
+     <div class="opanes"><div class="zone"><h3>部屋を作る</h3><p class="stat">${NET.transport==='mqtt'?'5':'4'}文字の部屋コードが発行されます。対戦相手に伝えてください。</p><button class="pri" data-a="ocreate">部屋を作る</button></div>
+     <div class="zone"><h3>部屋に入る</h3><label class="fld">部屋コード<input id="ocode" type="text" maxlength="8" autocapitalize="characters" placeholder="${NET.transport==='mqtt'?'例：1K7QM':'例：K7QM'}"></label><button class="pri" data-a="ojoin">部屋に入る</button></div></div>
+     <p class="stat">編集したカードや作ったデッキも、そのまま対戦に使えます（相手の画面にもあなたのカードが表示されます）。${NET.transport==='mqtt'?'相手にもこのページのURLを開いてもらい、部屋コードで入ってください。':'相手もこのページを開ける必要があります（共有メニューで招待）。'}</p></div></div>`;
   }
   const host=NET.role==='host';
   const opp=NET.oppName?`<b>${esc(NET.oppName)}</b>`:'<span class="stat">まだいません</span>';
-  return head+`${st}<div class="roomcode"><span class="stat">部屋コード</span><b>${esc(NET.code.toUpperCase())}</b></div><p class="stat">接続方式：${NET.transport==='peer'?'ブラウザ同士の直接接続（PeerJS）':'claude.ai の部屋機能'}</p>
+  return head+`${st}<div class="roomcode"><span class="stat">部屋コード</span><b>${esc(NET.code.toUpperCase())}</b></div><p class="stat">接続方式：${NET.transport==='mqtt'?'通信サーバー経由（MQTT）':'claude.ai の部屋機能'}</p>
    <div class="zone" style="max-width:520px"><p>あなた：<b>${esc(NET.name)}</b>（${host?'ホスト':'ゲスト'}）</p><p>${host?'対戦相手':'ホスト'}：${opp}</p>
    ${host?(NET.opp?(NET.gPack?`<p class="stat">相手のデッキを受け取りました。</p><button class="pri" data-a="ostart" style="font-size:18px" ${NET.sending?'disabled':''}>${NET.sending?`カード送信中… ${blobProgress('hd')}%`:'対戦開始'}</button>`:`<p class="stat">相手のカード情報を受信しています…</p>`):'<p class="stat">相手の入室を待っています… 部屋コードを伝えてください。</p>')
      :(NET.full?'<p class="note">この部屋はすでに別の人が対戦しています。</p>':NET.hostSeen?`<p class="stat">${BLOB.out.gd?`デッキを送信中… ${blobProgress('gd')}%`:'デッキを送信しました。'}ホストが対戦を開始するのを待っています…</p>`:'<p class="stat">ホストを探しています… コードが正しいか確認してください。</p>')}</div>${diag()}</div>`;
 }
 
-/* ---- PeerJS transport (used outside claude.ai, e.g. GitHub Pages) ---- */
+/* ---- MQTT relay transport (outside claude.ai, e.g. GitHub Pages) — same approach as hectofront ----
+   Messages are relayed through a public MQTT broker over WSS, so it works on networks where direct WebRTC does not.
+   Same calls as the room capability. The first digit of the room code names the broker the host reached. */
+const presErr=e=>dlog('送信が拒否されました: '+((e&&(e.code||e.message))||e));
 function dlog(t){NET.dlog=(NET.dlog||[]);NET.dlog.unshift(new Date().toLocaleTimeString()+' '+t);NET.dlog.length=Math.min(NET.dlog.length,10);if(UI.view==='online')render();}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
-const PCFG={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
-  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},
-  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};
-function peerTransport(){
-  return{join:name=>new Promise((res,rej)=>{
-    const PID='tsuru-tcg-'+name,conns=new Map();let mine={},hs=[],peer=null,meId=null,errCb=null,done=false;
-    const snap=()=>[{peer:meId,presence:mine,isMe:true,sameTab:true,kind:'viewer',by:null,guest:false,updatedAt:Date.now()},
-      ...[...conns].filter(([,c])=>c.open).map(([id,c])=>({peer:id,presence:c.pr,isMe:false,sameTab:false,kind:'viewer',by:null,guest:false,updatedAt:c.t||0}))];
-    let q=false;const fire=()=>{if(q)return;q=true;setTimeout(()=>{q=false;const ps=snap();hs.forEach(h=>{try{h({peers:ps,joined:[],left:[],updated:[]});}catch(e){console.error(e);}});},0);};
-    const wire=conn=>{const c={conn,pr:{},open:false,t:0};conns.set(conn.peer,c);
-      conn.on('open',()=>{dlog('相手とつながりました');c.open=true;try{conn.send({t:'p',pr:mine});}catch(e){}fire();});
-      conn.on('data',d=>{if(d&&d.t==='p'&&d.pr&&typeof d.pr==='object'){c.pr=d.pr;c.t=Date.now();fire();}});
-      conn.on('close',()=>{if(c.open)dlog('相手との接続が切れました');conns.delete(conn.peer);fire();});conn.on('error',e=>dlog('接続エラー: '+(e&&e.type||e)));
-      const pc=()=>conn.peerConnection;setTimeout(function chk(){const p=pc();if(p){p.addEventListener('iceconnectionstatechange',()=>{dlog('通信経路: '+p.iceConnectionState);if(p.iceConnectionState==='failed')errCb&&errCb({code:'ice',message:''});});}else setTimeout(chk,300);},0);};
-    const api={
-      presence:async patch=>{mine={...mine};for(const k in patch){if(patch[k]===null)delete mine[k];else mine[k]=patch[k];}for(const[,c]of conns)if(c.open)try{c.conn.send({t:'p',pr:mine});}catch(e){}fire();},
-      onPeers:(h,onErr)=>{hs.push(h);errCb=onErr||errCb;fire();return()=>{hs=hs.filter(x=>x!==h);};},
-      leave:async()=>{try{peer&&peer.destroy();}catch(e){}},peers:snap,connected:()=>!!peer&&!peer.disconnected};
-    const fail=e=>{if(!done){done=true;rej({code:(e&&e.type)||'error'});}else errCb&&errCb({code:(e&&e.type)||'upstream_error',message:String(e&&e.message||'')});};
-    const tmo=setTimeout(()=>{if(!done)fail({type:'timeout'});},20000);
-    let tries=0;
-    const tryConnect=()=>{tries++;dlog(`ホストに接続を試みています（${tries}回目）`);const c=peer.connect(PID,{reliable:true,serialization:'json'});wire(c);
-      setTimeout(()=>{if(!c.open&&conns.get(PID)&&!conns.get(PID).open){try{c.close();}catch(e){}conns.delete(PID);if(tries<3)tryConnect();else{dlog('ホストとの直接接続に失敗');errCb&&errCb({code:'ice',message:'直接接続できませんでした'});}}},10000);};
-    const asClient=()=>{peer=new Peer(undefined,PCFG);
-      peer.on('open',id=>{meId=id;dlog('接続サーバーに登録しました（ゲスト）');tryConnect();done=true;clearTimeout(tmo);res(api);});
-      peer.on('error',e=>{if(e&&e.type==='peer-unavailable'){dlog('部屋が見つかりません（ホストがいない、またはコード違い）');return;}dlog('エラー: '+(e&&e.type));fail(e);});};
-    peer=new Peer(PID,PCFG);dlog('接続サーバーに登録中…');
-    peer.on('open',id=>{meId=id;done=true;clearTimeout(tmo);dlog('部屋を開きました（この端末が部屋の主）');res(api);});
-    peer.on('connection',c=>{dlog('相手から接続要求が来ました');wire(c);});
-    peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&!done){dlog('部屋はすでにあります → 参加します');try{peer.destroy();}catch(x){}asClient();}else{dlog('エラー: '+(e&&e.type));fail(e);}});
-  })};
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+function ticker(fn,ms){let fb=0,w=null;const plain=()=>{if(!fb)fb=setInterval(fn,ms);};
+  try{w=new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},'+ms+')'],{type:'text/javascript'})));w.onmessage=fn;w.onerror=()=>{try{w.terminate();}catch(e){}w=null;plain();};}catch(e){w=null;plain();}
+  return()=>{if(w)try{w.terminate();}catch(e){}if(fb)clearInterval(fb);};}
+function mqttRoom(){
+  const rid=()=>{const a='abcdefghijkmnpqrstuvwxyz23456789';let q='';for(let i=0;i<10;i++)q+=a[Math.random()*a.length|0];return q;};
+  const dial=(i,id,will)=>new Promise((res,rej)=>{const connect=mqtt.connect||(mqtt.default&&mqtt.default.connect);let c;
+    try{c=connect(BROKERS[i],{clientId:'tc_'+id,clean:true,connectTimeout:7000,reconnectPeriod:2000,keepalive:30,will});}catch(e){rej(e);return;}
+    const t=setTimeout(()=>{try{c.end(true);}catch(e){}rej(new Error('timeout'));},8000);
+    c.once('connect',()=>{clearTimeout(t);res(c);});c.once('error',e=>{clearTimeout(t);try{c.end(true);}catch(_){}rej(e);});});
+  return{async join(name,opt){
+    const host=!!(opt&&opt.host),id=(host?'h':'c')+rid(),base='tsuru-tcg/v1/'+name;let c=null,bi=-1;
+    if(host){for(let i=0;i<BROKERS.length&&!c;i++){dlog('通信サーバー'+(i+1)+'に接続中…');try{c=await dial(i,id,{topic:base+'/h',payload:JSON.stringify({id,bye:1}),qos:0,retain:false});bi=i;}catch(e){dlog('通信サーバー'+(i+1)+'に接続できません');}}if(!c)throw{code:'server'};}
+    else{bi=opt&&opt.broker;if(!(bi>=0&&bi<BROKERS.length))throw{code:'noroom'};dlog('通信サーバー'+(bi+1)+'に接続中…');c=await dial(bi,id).catch(()=>{throw{code:'server'};});}
+    dlog('通信サーバー'+(bi+1)+'に接続しました');
+    c.on('error',()=>{});c.on('offline',()=>dlog('通信サーバーとの接続が途切れました（再接続中）'));c.on('reconnect',()=>dlog('再接続しています…'));
+    let my={},handlers=[],dS=true,dN=true,closed=false,last=0,cache=[];const others=new Map(),mine=host?base+'/h':base+'/u/'+id;
+    c.subscribe(host?base+'/u/+':base+'/h');
+    c.on('message',(tp,buf)=>{let d;try{d=JSON.parse(buf.toString());}catch(e){return;}if(!d||typeof d.id!=='string'||d.id===id)return;
+      if(d.bye){if(others.delete(d.id))dN=true;return;}if(!d.p||typeof d.p!=='object')return;if(!others.has(d.id)){if(others.size>=8)return;dlog(host?'参加者が来ました':'ホストが見つかりました');}others.set(d.id,{p:d.p,t:performance.now()});dN=true;});
+    const stopIv=ticker(()=>{if(closed)return;const now=performance.now();
+      if((dS&&now-last>60)||now-last>1500){dS=false;last=now;try{c.publish(mine,JSON.stringify({id,p:my}));}catch(e){}}
+      for(const[k,v]of others)if(now-v.t>7000){others.delete(k);dN=true;}
+      if(dN){dN=false;cache=[{peer:id,sameTab:true,isMe:true,kind:'viewer',presence:my}];for(const[k,v]of others)cache.push({peer:k,sameTab:false,isMe:false,kind:'viewer',presence:v.p});for(const h of handlers)try{h({peers:cache});}catch(e){console.error(e);}}},16);
+    return{name,prefix:String(bi+1),presence(q){const n=Object.assign({},my);for(const k in q){if(q[k]===null)delete n[k];else n[k]=q[k];}my=n;dS=dN=true;return Promise.resolve();},peers:()=>cache,
+      onPeers(h){handlers.push(h);dN=true;return()=>{handlers=handlers.filter(x=>x!==h);};},
+      leave(){closed=true;stopIv();try{c.publish(mine,JSON.stringify({id,bye:1}),{},()=>{try{c.end(true);}catch(e){}});}catch(e){}setTimeout(()=>{try{c.end(true);}catch(e){}},800);return Promise.resolve();}};
+  }};
 }
 if(typeof document!=='undefined')(async()=>{
   const inClaude=!!(window.claude&&window.claude.use);
   if(inClaude){try{NET.R=await window.claude.use('room');}catch(e){NET.R=null;}NET.transport='room';}
-  else{try{if(!window.Peer)await loadScript('peerjs.min.js').catch(()=>loadScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'));NET.R=window.Peer?peerTransport():null;}catch(e){NET.R=null;}NET.transport='peer';}
+  else{NET.transport='mqtt';try{if(!window.mqtt)await loadScript('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js');NET.R=window.mqtt?mqttRoom():null;}catch(e){NET.R=null;}}
   NET.ready=true;if(UI.view==='online')render();})();
 
 if(typeof document!=='undefined'){
@@ -1646,6 +1647,7 @@ if(typeof document!=='undefined'){
     if(el.id==='f_img'){if(e.type==='change')loadImage(el.files[0]);return;}
     if(!el.dataset||!el.dataset.f)return;onF2(el,e.type);};
   const onF2=(el,type)=>{onField(el);if(type==='change'&&(el.tagName==='SELECT'||el.type==='checkbox')&&['kind'].includes(el.dataset.f)){document.getElementById('app').innerHTML=editHTML();}updatePreview();};
+  addEventListener('pagehide',()=>{if(NET.room&&NET.transport==='mqtt')try{NET.room.leave();}catch(e){}});
   document.addEventListener('input',onF);
   document.addEventListener('input',e=>{const m=/^vol_(bgm|sfx)$/.exec(e.target.id||'');if(!m)return;const k=m[1];auUnlock();AU.vol[k]=(+e.target.value||0)/100;const o=document.getElementById('out_'+k);if(o)o.textContent=e.target.value;auApply(k);auSave();});
   document.addEventListener('change',e=>{if(e.target.id==='vol_sfx'&&AU.on.sfx)sfx('summon');});document.addEventListener('change',onF);
