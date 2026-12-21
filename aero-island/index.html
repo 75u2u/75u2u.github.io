@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2aa8ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2319c3f5'/%3E%3Cellipse cx='24' cy='20' rx='12' ry='7' fill='%23fff' opacity='.8'/%3E%3C/svg%3E">
+<title>Aero Island</title>
+<meta name="claude:search" content="Frutiger Aero の世界を一人称で自由に歩き回る3D探索ブラウザゲーム。青空、芝の丘、透明な水のラグーン、虹色の泡、ガラスドームと白い塔、空の浮島、沖の小島、中に入れるラウンジや海中の研究室がある島で21個のアクアオーブを集める。設定画面で日本語と英語の切り替え、音量と視点感度の調整ができる。walking simulator、チル探索ゲーム、光沢のあるガラス調デザイン。">
+<style>
+:root{ /* 単一テーマ：空色ガラスと若草色。HUDは画面の四隅、中央は世界を見せる */
+  --sky:#2aa8ff; --aqua:#00c8f0; --leaf:#5ed11f; --ink:#0a3558; --glass:rgba(255,255,255,.34); --rim:rgba(255,255,255,.85);
+  --ui:"Frutiger","Frutiger Linotype","Segoe UI","Myriad Pro","Meiryo","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:#2aa8ff;color:var(--ink);font-family:var(--ui);-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{position:fixed;inset:0;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.3) 47%,rgba(150,225,255,.26) 53%,rgba(255,255,255,.42));
+  -webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);
+  border:1px solid var(--rim);border-radius:16px;box-shadow:0 8px 26px rgba(0,60,130,.35),inset 0 1px 0 #fff,inset 0 -8px 18px rgba(0,160,255,.15);
+  text-shadow:0 1px 0 rgba(255,255,255,.8)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+
+<style>
+#water{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(ellipse at 50% 0%,rgba(190,250,255,.35),rgba(0,150,220,.42) 55%,rgba(0,70,150,.62))}
+#flare{position:fixed;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0}
+#flare i{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+#flare i:nth-child(1){width:46vmin;height:46vmin;background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(255,250,220,.5) 12%,rgba(160,220,255,.16) 40%,transparent 70%)}
+#flare i:nth-child(2){width:9vmin;height:9vmin;background:radial-gradient(circle,transparent 40%,rgba(120,255,200,.35) 60%,transparent 72%)}
+#flare i:nth-child(3){width:5vmin;height:5vmin;background:radial-gradient(circle,rgba(255,200,120,.45),transparent 70%)}
+#flare i:nth-child(4){width:16vmin;height:16vmin;background:radial-gradient(circle,transparent 52%,rgba(120,190,255,.3) 64%,transparent 74%)}
+#flare i:nth-child(5){width:8vmin;height:8vmin;background:radial-gradient(circle,rgba(190,140,255,.35),transparent 70%)}
+</style>
+<div id="water"></div>
+<div id="flare"><i></i><i></i><i></i><i></i><i></i></div>
+
+<style>
+#hud{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none;display:none}
+#hud>*{pointer-events:auto}
+#count{position:absolute;left:16px;top:16px;padding:8px 16px 8px 10px;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;border-radius:999px;font-variant-numeric:tabular-nums}
+#count .orb,.gem{width:26px;height:26px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 28%,#fff 0,#b9f6ff 14%,#19c3f5 46%,#0073c8 78%,#7df0ff 100%);box-shadow:0 0 10px rgba(80,220,255,.9),inset 0 -3px 6px rgba(255,255,255,.5)}
+#bar{position:absolute;right:16px;top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 200px)}
+#bar button{padding:8px 14px;font-size:14px;font-weight:600;border-radius:999px;min-width:64px}
+#bar button:hover{filter:brightness(1.12)}
+#toast{position:absolute;left:50%;bottom:24%;transform:translate(-50%,12px);padding:10px 22px;font-size:17px;font-weight:600;border-radius:22px;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;text-align:center;line-height:1.4}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#help{position:absolute;right:16px;top:64px;padding:14px 18px;font-size:13.5px;line-height:1.9;display:none;max-width:min(320px,calc(100% - 32px));box-sizing:border-box}
+#help b{display:inline-block;min-width:8.5em}
+#stick{position:absolute;left:22px;bottom:26px;width:120px;height:120px;border-radius:50%;display:none;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,#bff3ff 30%,#27bdf2 75%);box-shadow:0 3px 10px rgba(0,70,140,.5)}
+#jump{position:absolute;right:26px;bottom:44px;width:76px;height:76px;border-radius:50%;display:none;font-size:14px;font-weight:700;touch-action:none}
+.touch #stick,.touch #jump,.touch #run{display:block}
+#run{position:absolute;right:112px;bottom:30px;width:62px;height:62px;border-radius:50%;display:none;font-size:12.5px;font-weight:700;touch-action:none;padding:0}
+#run[aria-pressed=true]{color:#fff;border-color:#2c8a12;background:linear-gradient(180deg,#b6f36a 0,#5ed11f 48%,#35a80b 52%,#7be23a 100%);text-shadow:0 1px 2px rgba(10,80,0,.7)}
+@media (max-width:560px){#count{font-size:13px;padding:6px 12px 6px 8px;left:10px;top:10px}#count .orb{width:22px;height:22px}#bar{right:10px;top:10px;gap:6px;max-width:calc(100% - 170px)}#bar button{padding:7px 11px;font-size:13px;min-width:0}
+  #map{left:10px;top:52px}#toast{font-size:14px;padding:8px 16px}#help{top:56px;right:10px;font-size:12.5px}}
+@media (max-height:460px){#stick{width:104px;height:104px;bottom:14px}#jump{bottom:22px;width:68px;height:68px;font-size:12px;padding:0}#run{bottom:14px;right:104px;width:56px;height:56px}#toast{bottom:30%}#help{line-height:1.6}}
+#map{position:absolute;left:16px;top:66px;width:132px;height:132px;border-radius:50%;pointer-events:none}
+@media (max-width:520px),(max-height:460px){#map{width:92px;height:92px}}
+</style>
+<div id="hud">
+  <div id="count" class="glass"><span class="orb"></span><span><span data-en="Aqua Orbs">アクアオーブ</span> <span id="n">0</span> / <span id="tot">21</span></span></div>
+  <canvas id="map" class="glass" width="132" height="132" aria-label="島の地図"></canvas>
+  <div id="bar">
+    <button id="bTod" class="glass" type="button">昼</button>
+    <button id="bSet" class="glass" type="button" data-en="Settings">設定</button>
+    <button id="bHelp" class="glass" type="button" data-en="Controls">操作</button>
+  </div>
+  <div id="help" class="glass">
+    <div><b data-en="W A S D / Arrows">W A S D / 矢印</b><span data-en="Walk">歩く</span></div>
+    <div><b>Shift</b><span data-en="Run">走る</span></div>
+    <div><b>Space</b><span data-en="Jump, swim up">ジャンプ・水中で浮上</span></div>
+    <div><b data-en="Click">クリック</b><span data-en="Lock the view (Esc to release)">視点を固定（Escで解除）</span></div>
+    <div><b data-en="Drag">ドラッグ</b><span data-en="Look around">見回す</span></div>
+    <div><b data-en="Phone">スマホ</b><span data-en="Left stick to move, drag to look, Run button to sprint">左スティックで移動、画面ドラッグで見回す、「走る」で常時ダッシュ</span></div>
+  </div>
+  <div id="toast" class="glass"></div>
+  <div id="stick" class="glass"><div id="knob"></div></div>
+  <button id="run" class="glass" type="button" aria-pressed="false" data-en="Run">走る</button>
+  <button id="jump" class="glass" type="button" data-en="Jump">ジャンプ</button>
+</div>
+
+<style>
+#title{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box}
+#card{padding:30px 34px 24px;max-width:440px;width:100%;max-height:100%;overflow:auto;touch-action:pan-y;box-sizing:border-box;text-align:center;border-radius:26px;display:flex;flex-direction:column;gap:14px;align-items:center}
+#card h1{margin:0;font-size:clamp(34px,9vw,52px);font-weight:300;letter-spacing:.02em;line-height:1.05;text-wrap:balance;
+  background:linear-gradient(180deg,#0b62b8 20%,#00a8e8 55%,#3ccf3a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 1px 0 rgba(255,255,255,.9))}
+#card p{margin:0;font-size:14px;line-height:1.75;text-wrap:balance}
+#go{position:relative;overflow:hidden;padding:13px 46px;font-size:19px;font-weight:700;color:#fff;border-radius:999px;border:1px solid #2c8a12;
+  background:linear-gradient(180deg,#b6f36a 0,#5ed11f 48%,#35a80b 52%,#7be23a 100%);box-shadow:0 6px 18px rgba(20,110,0,.45),inset 0 1px 0 rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(10,80,0,.7)}
+#go::before{content:"";position:absolute;left:4%;right:4%;top:3%;height:46%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.12))}
+#go:hover{filter:brightness(1.08)}
+#btns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:4px}
+#tSet{padding:11px 22px;font-size:15px;font-weight:600;border-radius:999px}
+#ver{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:center;align-items:baseline;font-size:13px;padding-top:10px;border-top:1px solid rgba(255,255,255,.7);width:100%}
+#ver b{font-size:15px} #ver p{flex-basis:100%;font-size:12.5px}
+</style>
+<div id="title">
+  <div id="card" class="glass">
+    <h1>Aero Island</h1>
+    <p data-en="Blue sky, grassy hills, clear water and rainbow bubbles. Find the 21 Aqua Orbs across sky islands, buildings, the lagoon floor and the offshore islets.">青空と芝の丘、透きとおる水、虹色の泡。空の浮島、建物の中、海中、沖の小島まで、21個のアクアオーブを探してください。</p>
+    <div id="btns">
+      <button id="go" type="button" data-en="Walk the island">島を歩く</button>
+      <button id="tSet" class="glass" type="button" data-en="Settings">設定</button>
+    </div>
+    <div id="ver">
+      <b>Version 0.4.0</b><span>2026-12-21</span>
+      <p data-en="New in this version: phone controls and layout, graphics quality setting, saved progress.">このバージョンの追加：スマホ向けの操作と画面、画質設定、進行状況の保存</p>
+      <p id="err"></p>
+    </div>
+  </div>
+</div>
+
+<style>
+#set{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box;background:rgba(0,60,120,.25);z-index:5}
+#set.open{display:flex}
+#sheet{width:100%;max-width:400px;max-height:100%;overflow:auto;box-sizing:border-box;padding:22px 24px;border-radius:22px;display:flex;flex-direction:column;gap:16px}
+#sheet h2{margin:0;font-size:24px;font-weight:400}
+.row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;font-size:15px;font-weight:600}
+.row input[type=range]{grid-column:1/-1;width:100%;margin:0;accent-color:#35a80b;height:24px}
+.row output{font-variant-numeric:tabular-nums;font-weight:400;min-width:3ch;text-align:right}
+.seg{display:flex;gap:6px}
+.seg button{padding:7px 14px;border-radius:999px;border:1px solid var(--rim);background:rgba(255,255,255,.45);font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{color:#fff;border-color:#2c8a12;background:linear-gradient(180deg,#b6f36a 0,#5ed11f 48%,#35a80b 52%,#7be23a 100%);text-shadow:0 1px 2px rgba(10,80,0,.7)}
+#set,#set *{touch-action:auto}
+#sheet{touch-action:pan-y}
+.seg{flex-wrap:wrap;justify-content:flex-end}
+.wide{padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600}
+#err{display:none;color:#a01030;font-weight:600;font-size:14px}
+@media (max-height:460px){#card{padding:14px 22px 12px;gap:8px;max-width:560px}#card h1{font-size:30px}#card p{font-size:13px;line-height:1.5}#go{padding:9px 34px;font-size:16px}#tSet{padding:8px 18px}#ver{padding-top:6px}
+  #sheet{padding:14px 18px;gap:10px;max-width:520px}#sheet h2{font-size:20px}}
+#setClose{align-self:flex-end;padding:9px 26px;border-radius:999px;font-size:15px;font-weight:600}
+</style>
+<div id="set">
+  <div id="sheet" class="glass" role="dialog" aria-modal="true" aria-labelledby="setH">
+    <h2 id="setH" data-en="Settings">設定</h2>
+    <div class="row"><span data-en="Language">表示言語</span><div class="seg"><button id="lJa" type="button">日本語</button><button id="lEn" type="button">English</button></div></div>
+    <div class="row"><label for="vMaster" data-en="Master volume">全体の音量</label><output id="oMaster" for="vMaster"></output><input id="vMaster" type="range" min="0" max="100" step="1"></div>
+    <div class="row"><label for="vMusic" data-en="Music and ambience">音楽・環境音</label><output id="oMusic" for="vMusic"></output><input id="vMusic" type="range" min="0" max="100" step="1"></div>
+    <div class="row"><label for="vSfx" data-en="Sound effects">効果音</label><output id="oSfx" for="vSfx"></output><input id="vSfx" type="range" min="0" max="100" step="1"></div>
+    <div class="row"><label for="vSens" data-en="Look sensitivity">視点の感度</label><output id="oSens" for="vSens"></output><input id="vSens" type="range" min="30" max="250" step="5"></div>
+    <div class="row"><span data-en="Graphics">画質</span><div class="seg" id="qSeg"><button type="button" data-q="auto" data-en="Auto">自動</button><button type="button" data-q="2" data-en="High">高</button><button type="button" data-q="1" data-en="Medium">標準</button><button type="button" data-q="0" data-en="Light">軽量</button></div></div>
+    <div class="row" id="fsRow"><span data-en="Full screen">全画面表示</span><button id="bFs" class="glass wide" type="button" data-en="Toggle">切り替え</button></div>
+    <div class="row"><span data-en="Progress">進行状況</span><button id="bReset" class="glass wide" type="button" data-en="Start over">最初からやり直す</button></div>
+    <button id="setClose" class="glass" type="button" data-en="Close">閉じる</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+/* ========== 基本 ========== */
+const $=id=>document.getElementById(id);
+const canvas=$('c');
+const COARSE=matchMedia('(pointer:coarse)').matches;
+function fail(ja,en){const e=$('err');e.textContent=(navigator.language||'ja').startsWith('ja')?ja:en;e.style.display='block';$('go').disabled=true;throw new Error(en);}
+if(!window.THREE)fail('3Dライブラリを読み込めませんでした。通信環境を確認して再読み込みしてください。','Could not load the 3D library. Check your connection and reload.');
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:!COARSE,powerPreference:'high-performance'});}catch(e){fail('この端末またはブラウザではWebGLを使えません。','WebGL is not available on this device or browser.');}
+/* 画質：0=軽量 1=標準 2=高。auto は端末の種類で決め、重いときだけ1段下げる */
+const QL=[{pr:1,grass:2500,bub:70,bok:0},{pr:1.5,grass:5000,bub:110,bok:30},{pr:2,grass:9000,bub:150,bok:54}];
+let quality='auto', qLevel=COARSE?1:2, runOn=false;
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,QL[qLevel].pr));
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0xcfefff,120,900);
+const camera=new THREE.PerspectiveCamera(70,1,0.1,2500);
+camera.rotation.order='YXZ';
+const rng=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(20061130);
+const R=(a,b)=>a+(b-a)*rng();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const EYE=1.7;
+let lang=(navigator.language||'ja').startsWith('ja')?'ja':'en', sens=1, setOpen=false, mood=0;
+const vol={master:.7,music:.8,sfx:.8};
+try{const d=JSON.parse(localStorage.getItem('aero-island-settings')||'null');if(d){if(d.lang==='ja'||d.lang==='en')lang=d.lang;for(const k in vol)if(typeof d.vol?.[k]==='number')vol[k]=clamp(d.vol[k],0,1);if(d.sens)sens=clamp(d.sens,.3,2.5);if(['auto','0','1','2'].includes(d.quality)){quality=d.quality;if(quality!=='auto')qLevel=+quality;}}}catch(_){}
+const L=(ja,en)=>lang==='en'?en:ja;
+
+/* ========== 時間帯 ========== */
+const C=h=>new THREE.Color(h);
+const TOD=[
+ {name:['昼','Day'],top:C(0x0a63dc),mid:C(0x35b4ff),hor:C(0xe2f8ff),fog:C(0xcfefff),sun:new THREE.Vector3(.45,.78,-.43),sunCol:C(0xffffff),sunI:.95,hemi:.8,aur:.3,star:0,cloud:C(0xffffff),bow:.42},
+ {name:['夕方','Dusk'],top:C(0x2747a8),mid:C(0xf58fb0),hor:C(0xffdc9a),fog:C(0xffd3b0),sun:new THREE.Vector3(.72,.16,-.67),sunCol:C(0xffc890),sunI:.8,hemi:.6,aur:.45,star:.15,cloud:C(0xffc9c0),bow:.15},
+ {name:['夜','Night'],top:C(0x020622),mid:C(0x082a68),hor:C(0x1a7a96),fog:C(0x0c3a5c),sun:new THREE.Vector3(-.4,.7,.5),sunCol:C(0x9fd0ff),sunI:.35,hemi:.38,aur:1.15,star:1,cloud:C(0x35609a),bow:0}
+];
+let tod=0, auroraBoost=0;
+const U={time:{value:0},sun:{value:TOD[0].sun.clone().normalize()},top:{value:TOD[0].top.clone()},mid:{value:TOD[0].mid.clone()},hor:{value:TOD[0].hor.clone()},
+  fog:{value:TOD[0].fog.clone()},sunI:{value:TOD[0].sunI},aur:{value:TOD[0].aur},deep:{value:C(0x0a78c8)}};
+const cur={hemi:.8,star:0,bow:.42,sunCol:C(0xffffff),cloud:C(0xffffff)};
+
+const hemi=new THREE.HemisphereLight(0xcdeeff,0x7fdc60,.8); scene.add(hemi);
+const sunLight=new THREE.DirectionalLight(0xffffff,.95); scene.add(sunLight);
+
+/* ========== 地形 ========== */
+const FLATS=[{x:-55,z:-75,r:22,h:9},{x:85,z:25,r:17,h:4},{x:-48,z:8,r:11,h:10},{x:30,z:-20,r:8,h:-7}];
+const LG=FLATS[2], LB=FLATS[3];
+const inLab=p=>(p.x-LB.x)**2+(p.y-LB.h)**2+(p.z-LB.z)**2<42.25&&p.y>LB.h-.3;
+const ISLETS=[[232,118,22,12],[-238,-92,24,12.5],[60,-262,20,12]];
+function H(x,z){
+  const r=Math.hypot(x,z), s=smooth(120,215,r);
+  let h=14*(1-s)-6;
+  h+=(6*Math.sin(x*.035+1)*Math.cos(z*.03)+3.5*Math.sin(x*.08+z*.06)+1.5*Math.sin(z*.15-x*.1))*(1-s*.8);
+  let dx=x-30,dz=z+20; h-=17*Math.exp(-(dx*dx+dz*dz)/(2*36*36));
+  dx=x+95;dz=z-40; h+=16*Math.exp(-(dx*dx+dz*dz)/(2*30*30));
+  for(const q of ISLETS){dx=x-q[0];dz=z-q[1];h+=q[3]*Math.exp(-(dx*dx+dz*dz)/(2*q[2]*q[2]));}
+  for(const f of FLATS){const d=Math.hypot(x-f.x,z-f.z); const k=1-smooth(f.r,f.r*1.7,d); h=h+(f.h-h)*k;}
+  return h;
+}
+const PIER={x0:150,x1:222,z0:-63,z1:-57,y:1.45};
+/* 乗れる足場（円盤か矩形）。足もとより高すぎる足場は無視するので、下からは通り抜ける */
+const PLATS=[PIER];
+function G(x,z,feet=1e9){let h=H(x,z);for(const p of PLATS){if(p.y>feet+.7||p.y<=h)continue;
+  if(p.r?Math.hypot(x-p.x,z-p.z)<p.r:(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1))h=p.y;}return h;}
+{
+  const g=new THREE.PlaneGeometry(700,700,260,260); g.rotateX(-Math.PI/2);
+  const p=g.attributes.position, col=new Float32Array(p.count*3);
+  const sand=C(0xfff2c4), bed=C(0x8fdcd0), g1=C(0x3cc622), g2=C(0xa2ee3e), c=new THREE.Color();
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i), z=p.getZ(i), h=H(x,z); p.setY(i,h);
+    if(h<1.2) c.copy(sand).lerp(bed,clamp(-h/7,0,1));
+    else { const n=.5+.5*Math.sin(x*.21)*Math.cos(z*.19); c.copy(g1).lerp(g2,clamp((h-1)/24+n*.25,0,1)); c.lerp(sand,1-smooth(1.2,2.4,h)); }
+    col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+  }
+  g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
+}
+
+/* ========== 空 ========== */
+const sky=new THREE.Mesh(new THREE.SphereGeometry(1800,32,20),new THREE.ShaderMaterial({
+  side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:U.top,mid:U.mid,hor:U.hor,sun:U.sun,sunI:U.sunI},
+  vertexShader:`varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform vec3 top,mid,hor,sun;uniform float sunI;varying vec3 vD;
+  void main(){vec3 d=normalize(vD);float h=max(d.y,0.);
+    vec3 c=mix(hor,mid,smoothstep(0.,.22,h));c=mix(c,top,smoothstep(.2,.95,h));
+    float s=max(dot(d,sun),0.);
+    c+=vec3(1.,.97,.9)*(pow(s,900.)*3.+pow(s,60.)*.35+pow(s,6.)*.16)*(.35+sunI*.7);
+    gl_FragColor=vec4(c,1.);}`}));
+scene.add(sky);
+
+function puffTex(seed){
+  const cv=document.createElement('canvas');cv.width=256;cv.height=128;const x=cv.getContext('2d');
+  for(let i=0;i<22;i++){const px=40+rng()*176,py=58+rng()*34-Math.sin((px-40)/176*Math.PI)*22,r=18+rng()*26;
+    const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.55,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,7);x.fill();}
+  return new THREE.CanvasTexture(cv);
+}
+const cloudMats=[0,1,2].map(i=>new THREE.SpriteMaterial({map:puffTex(i),transparent:true,depthWrite:false,fog:false,opacity:.95}));
+const clouds=[];
+for(let i=0;i<46;i++){const s=new THREE.Sprite(cloudMats[i%3]);const w=R(170,380);s.scale.set(w,w*.45,1);
+  s.position.set(R(-1000,1000),R(120,260),R(-1000,1000));scene.add(s);clouds.push(s);}
+
+const stars=(()=>{const n=900,a=new Float32Array(n*3);for(let i=0;i<n;i++){const t=rng()*6.283,y=rng()*.95+.03,r=Math.sqrt(1-y*y);a[i*3]=Math.cos(t)*r*1600;a[i*3+1]=y*1600;a[i*3+2]=Math.sin(t)*r*1600;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));
+  return new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));})();
+scene.add(stars);
+
+const auroras=[];
+function ribbon(w,h,amt,phase,amp){return new THREE.Mesh(new THREE.PlaneGeometry(w,h,140,1),new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false,
+    uniforms:{uTime:U.time,uAmt:amt,uPhase:{value:phase},uAmp:{value:amp}},
+    vertexShader:`uniform float uTime,uPhase,uAmp;varying vec2 vUv;void main(){vUv=uv;vec3 p=position;
+      p.z+=(sin(p.x*.008/uAmp+uTime*.12+uPhase)*90.+sin(p.x*.023/uAmp-uTime*.09+uPhase)*26.)*uAmp;p.y+=sin(p.x*.006/uAmp+uPhase)*30.*uAmp;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    fragmentShader:`uniform float uTime,uAmt,uPhase;varying vec2 vUv;void main(){
+      float st=.62+.38*sin(vUv.x*210.+sin(vUv.x*31.+uTime*.35+uPhase)*5.);
+      float a=smoothstep(0.,.1,vUv.y)*pow(1.-vUv.y,1.8)*smoothstep(0.,.12,vUv.x)*smoothstep(1.,.88,vUv.x);
+      vec3 c=mix(vec3(.25,1.,.62),vec3(.25,.75,1.),vUv.y)+vec3(.55,.15,.7)*vUv.y*vUv.y;
+      gl_FragColor=vec4(c,a*st*uAmt);}`}));}
+for(let i=0;i<5;i++){const m=ribbon(1300,130,U.aur,i*1.9,1);
+  m.position.set(R(-300,300),R(300,420),-500+i*230); m.rotation.y=R(-.5,.5); scene.add(m); auroras.push(m);
+}
+/* 地上近くを流れる光のリボン */
+const swAmt={value:.5};
+for(const [x,y,z,ry] of [[-10,24,36,.4],[64,30,-96,-.7],[-124,42,-10,1.2],[120,26,60,.1]]){const m=ribbon(300,10,swAmt,x*.1,.2);m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);}
+
+const rainbow=new THREE.Mesh(new THREE.RingGeometry(520,580,96,1,0,Math.PI),new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false,uniforms:{uA:{value:.4}},
+  vertexShader:`varying float vT;void main(){vT=(length(position.xy)-520.)/60.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float uA;varying float vT;void main(){vec3 c=.5+.5*cos(6.2831*(vT*.8+.02+vec3(0.,.33,.67)));
+    gl_FragColor=vec4(c.zyx*1.1,sin(vT*3.1416)*uA);}`}));
+rainbow.position.set(-180,-30,-950); scene.add(rainbow);
+
+/* 空だけを写した環境マップ。光沢素材と水面の映り込みに使う */
+for(const o of [sky,stars,rainbow,...clouds,...auroras])o.layers.enable(1);
+const envRT=new THREE.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+const cubeCam=new THREE.CubeCamera(1,4000,envRT);cubeCam.position.set(0,40,0);cubeCam.children.forEach(c=>c.layers.set(1));
+let envT=-9;
+function envUpdate(t){if(t-envT<1.2)return;envT=t;const p=sky.position.clone();sky.position.copy(cubeCam.position);stars.position.copy(cubeCam.position);
+  cubeCam.update(renderer,scene);sky.position.copy(p);stars.position.copy(p);}
+const ENV={envMap:envRT.texture,combine:THREE.MixOperation};
+
+/* ========== 水 ========== */
+const water=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000).rotateX(-Math.PI/2),new THREE.ShaderMaterial({
+  transparent:true,side:THREE.DoubleSide,fog:false,
+  uniforms:{uEnv:{value:envRT.texture},uTime:U.time,uSun:U.sun,uSky:U.mid,uHor:U.hor,uFog:U.fog,uDeep:U.deep,uSunI:U.sunI},
+  vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`uniform float uTime,uSunI;uniform vec3 uSun,uSky,uHor,uFog,uDeep;uniform samplerCube uEnv;varying vec3 vW;
+  void main(){vec2 p=vW.xz;float t=uTime;
+    float dx=cos(p.x*.35+t*1.3)*.06+cos((p.x+p.y)*.8+t*2.1)*.035+cos(p.x*2.1-t*1.7)*.02;
+    float dz=cos(p.y*.4-t*1.1)*.06+cos((p.x+p.y)*.8+t*2.1)*.035+cos(p.y*1.7+t*2.3)*.02;
+    vec3 N=normalize(vec3(-dx,1.,-dz));vec3 V=normalize(cameraPosition-vW);float below=step(V.y,0.);
+    N=mix(N,-N,below);
+    float fr=pow(1.-max(dot(N,V),0.),4.);
+    vec3 Rv=reflect(-V,N);Rv.y=abs(Rv.y);vec3 env=textureCube(uEnv,Rv).rgb;
+    vec3 c=mix(uDeep*(.45+uSunI*.6),mix(env,uHor,.12),clamp(fr+.12,0.,1.));
+    float rv=max(dot(reflect(-uSun,N),V),0.);
+    c+=vec3(1.,.98,.92)*(pow(rv,300.)*1.6+pow(rv,28.)*.22)*uSunI*(1.-below);
+    float d=length(cameraPosition-vW);c=mix(c,uFog,smoothstep(300.,1900.,d));
+    gl_FragColor=vec4(c,mix(.6,.97,fr));}`}));
+scene.add(water);
+
+/* ========== 素材 ========== */
+const white=new THREE.MeshPhongMaterial({color:0xffffff,shininess:140,specular:0xbfdfff,...ENV,reflectivity:.2});
+const glass=new THREE.MeshPhongMaterial({color:0x66d0ff,transparent:true,opacity:.38,shininess:400,specular:0xffffff,side:THREE.DoubleSide,depthWrite:false,...ENV,reflectivity:.45});
+const aquaGloss=new THREE.MeshPhongMaterial({color:0x10b8f0,shininess:300,specular:0xffffff,emissive:0x0a5a90,...ENV,reflectivity:.32});
+const bubbleMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime:U.time},
+  vertexShader:`varying vec3 vN,vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform float uTime;varying vec3 vN,vV;void main(){vec3 N=normalize(vN),V=normalize(vV);
+    float rim=1.-max(dot(N,V),0.);
+    float s1=pow(max(dot(reflect(-normalize(vec3(.45,.7,.55)),N),V),0.),50.);
+    float s2=pow(max(dot(reflect(-normalize(vec3(-.5,-.55,.65)),N),V),0.),110.)*.5;
+    vec3 ir=.5+.5*cos(6.2831*(rim*1.6+uTime*.05+vec3(0.,.33,.67)));
+    vec3 c=mix(vec3(.75,.96,1.),ir,.6)*(.45+rim)+s1+s2;
+    gl_FragColor=vec4(c,clamp(pow(rim,2.2)*.85+.05+s1+s2,0.,1.));}`});
+const glowTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');const g=x.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(150,240,255,.7)');g.addColorStop(1,'rgba(0,160,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(cv);})();
+const add=(geo,mat,x,y,z,parent=scene)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;};
+const colliders=[];
+const whiteDS=white.clone(); whiteDS.side=THREE.DoubleSide;
+const lightMat=new THREE.MeshBasicMaterial({color:0xcff8ff});
+/* 円形の壁（扉のすき間つき）。door は入口の向き（ラジアン）、dw は入口の半幅 */
+const RINGS=[];
+function gapWall(r,h,phi,dw){const ga=dw/r;return new THREE.CylinderGeometry(r,r,h,64,1,true,Math.PI/2-phi+ga,6.2832-2*ga);}
+function doorway(x,z,phi,r,fy,curtain){const px=x+Math.cos(phi)*r,pz=z+Math.sin(phi)*r,ry=Math.PI/2-phi;
+  add(new THREE.TorusGeometry(1.6,.16,10,32,Math.PI),aquaGloss,px,fy+1.8,pz).rotation.y=ry;
+  for(const s of [-1,1])add(new THREE.CylinderGeometry(.16,.16,1.9,12),aquaGloss,px-Math.sin(phi)*1.6*s,fy+.9,pz+Math.cos(phi)*1.6*s);
+  if(curtain)add(new THREE.PlaneGeometry(3.1,3.3),new THREE.MeshBasicMaterial({color:0x9ff4ff,transparent:true,opacity:.24,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),px,fy+1.65,pz).rotation.y=ry;}
+function paved(x,z){return Math.hypot(x-PZ.x,z-PZ.z)<21.31||Math.hypot(x-LG.x,z-LG.z)<10.4||(TW&&Math.hypot(x-TW.x,z-TW.z)<6.1);}
+
+/* ========== スカイプラザ（白い塔と噴水） ========== */
+const PZ=FLATS[0]; let TW=null;
+{
+  const d=add(new THREE.CircleGeometry(21,72).rotateX(-Math.PI/2),white,PZ.x,PZ.h+.06,PZ.z);
+  for(const [a,b] of [[8,9],[14,14.6],[19.4,20.4]]) add(new THREE.RingGeometry(a,b,72).rotateX(-Math.PI/2),aquaGloss,PZ.x,PZ.h+.09,PZ.z);
+  add(new THREE.CylinderGeometry(5,5.5,.9,48),white,PZ.x,PZ.h+.45,PZ.z);
+  add(new THREE.CircleGeometry(4.6,48).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:0x35c8ff,transparent:true,opacity:.8,shininess:300}),PZ.x,PZ.h+.92,PZ.z);
+  add(new THREE.CylinderGeometry(.45,.9,4.4,24),white,PZ.x,PZ.h+3,PZ.z);
+  add(new THREE.SphereGeometry(2,32,24),bubbleMat,PZ.x,PZ.h+6.6,PZ.z);
+  colliders.push({x:PZ.x,z:PZ.z,r:5.6});
+  const specs=[[0.3,34,5.5],[1.5,22,4.5],[2.7,44,6],[4.0,26,4.2],[5.2,17,5]];
+  const bandMat=new THREE.MeshPhongMaterial({color:0x1f9ae8,shininess:400,specular:0xffffff,...ENV,reflectivity:.4});
+  for(const [a,hgt,r] of specs){
+    const x=PZ.x+Math.cos(a)*31, z=PZ.z+Math.sin(a)*31, y=H(x,z)-2;
+    if(hgt===44){
+      const phi=a+Math.PI; let fy=H(x,z); for(let k=0;k<8;k++)fy=Math.max(fy,H(x+Math.cos(k*.785)*r,z+Math.sin(k*.785)*r)); fy+=.12; const hl=fy+4.2-y;
+      add(gapWall(r,hl,phi,1.5),whiteDS,x,y+hl/2,z); add(new THREE.CylinderGeometry(r,r,hgt-hl,48,1,true),whiteDS,x,y+hl+(hgt-hl)/2,z);
+      add(new THREE.CircleGeometry(r,48).rotateX(-Math.PI/2),whiteDS,x,y+hgt,z);
+      add(new THREE.CircleGeometry(r,48).rotateX(-Math.PI/2),white,x,fy,z); add(new THREE.RingGeometry(3,3.3,48).rotateX(-Math.PI/2),aquaGloss,x,fy+.03,z);
+      add(new THREE.RingGeometry(2.2,r,48).rotateX(-Math.PI/2),whiteDS,x,fy+4.2,z); add(new THREE.TorusGeometry(2.2,.12,8,40).rotateX(Math.PI/2),lightMat,x,fy+4.15,z);
+      add(new THREE.TorusGeometry(r-.3,.1,8,48).rotateX(Math.PI/2),lightMat,x,fy+4.1,z);
+      doorway(x,z,phi,r,fy,false); RINGS.push({x,z,r,door:phi,dw:1.45,y0:y,y1:y+hgt-.6}); PLATS.push({x,z,r:r-.2,y:fy});
+      TW={x,z,top:y+hgt,fy,a};
+    }else{ add(new THREE.CylinderGeometry(r,r*1.08,hgt,40),white,x,y+hgt/2,z); colliders.push({x,z,r:r+.4,top:y+hgt}); }
+    for(let k=0;k<3;k++) add(new THREE.CylinderGeometry(r*1.03,r*1.03,hgt*.16,40,1,true),bandMat,x,y+hgt*(.3+k*.24),z);
+    add(new THREE.SphereGeometry(r,40,20,0,6.2832,0,Math.PI/2),glass,x,y+hgt,z);
+    add(new THREE.SphereGeometry(r*.3,24,16),aquaGloss,x,y+hgt+r,z);
+    add(new THREE.TorusGeometry(r*1.25,.35,12,48).rotateX(Math.PI/2),aquaGloss,x,y+hgt*.9,z);
+    PLATS.push({x,z,r:r-.2,y:y+hgt});
+  }
+}
+/* ========== アクアドーム ========== */
+const DM=FLATS[1];
+{
+  add(new THREE.SphereGeometry(14,48,24,0,6.2832,0,Math.PI/2),glass,DM.x,DM.h,DM.z);
+  add(new THREE.TorusGeometry(14,.7,14,64).rotateX(Math.PI/2),white,DM.x,DM.h+.3,DM.z);
+  for(let i=0;i<6;i++){const t=add(new THREE.TorusGeometry(14,.14,8,48,Math.PI),white,DM.x,DM.h,DM.z);t.rotation.y=i*Math.PI/6;}
+  add(new THREE.CylinderGeometry(3.2,3.6,.7,36),white,DM.x,DM.h+.35,DM.z);
+  add(new THREE.CircleGeometry(2.9,36).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:0x35c8ff,transparent:true,opacity:.8,shininess:300}),DM.x,DM.h+.72,DM.z);
+  colliders.push({x:DM.x,z:DM.z,r:3.9});
+  doorway(DM.x,DM.z,Math.PI+.2618,14,DM.h,true); RINGS.push({x:DM.x,z:DM.z,r:14,door:Math.PI+.2618,dw:1.45,y0:DM.h-2,y1:DM.h+8});
+}
+/* ========== 風の丘（風車） ========== */
+const blades=[];
+for(const [x,z] of [[-95,40],[-118,58],[-78,66]]){
+  const y=H(x,z);
+  add(new THREE.CylinderGeometry(.5,1.1,26,20),white,x,y+13,z);
+  const hub=new THREE.Group(); hub.position.set(x,y+26,z+1.4); scene.add(hub);
+  add(new THREE.SphereGeometry(1,20,14),white,0,0,0,hub).scale.set(1,1,1.6);
+  for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(.9,11,.16).translate(0,5.8,0),white);b.rotation.z=i*2.0944;hub.add(b);}
+  add(new THREE.BoxGeometry(1.5,1.5,3.4),white,x,y+26,z-.3);
+  blades.push(hub); colliders.push({x,z,r:1.5});
+}
+/* ========== サンライズ桟橋 ========== */
+{
+  const len=PIER.x1-PIER.x0, cx=(PIER.x0+PIER.x1)/2;
+  add(new THREE.BoxGeometry(len,.3,6),white,cx,PIER.y-.17,-60);
+  for(let x=PIER.x0+4;x<PIER.x1;x+=10){
+    for(const z of [-62.6,-57.4]) add(new THREE.CylinderGeometry(.22,.22,9,10),white,x,PIER.y-4.5,z);
+    add(new THREE.CylinderGeometry(.08,.08,2.4,8),white,x,PIER.y+1.2,-62.7);
+    add(new THREE.SphereGeometry(.42,20,14),aquaGloss,x,PIER.y+2.6,-62.7);
+  }
+  add(new THREE.TorusGeometry(3.4,.3,12,48),white,PIER.x1-3,PIER.y+3.4,-60).rotation.y=Math.PI/2;
+}
+
+/* ========== キャンバス素材（ガラスのウィンドウ、光沢アイコン） ========== */
+const FONT='"Segoe UI","Frutiger","Meiryo","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+const panels=[];
+function panel(title,draw,x,y,z,ry,w=5.2){
+  const cv=document.createElement('canvas');cv.width=512;cv.height=320;const c=cv.getContext('2d');
+  const paint=()=>{c.clearRect(0,0,512,320);
+    rrect(c,6,6,500,308,26);let g=c.createLinearGradient(0,0,0,320);g.addColorStop(0,'rgba(222,245,255,.86)');g.addColorStop(.5,'rgba(150,215,250,.6)');g.addColorStop(1,'rgba(205,242,255,.8)');c.fillStyle=g;c.fill();
+    c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.95)';c.stroke();
+    rrect(c,14,14,484,138,20);g=c.createLinearGradient(0,14,0,152);g.addColorStop(0,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,.04)');c.fillStyle=g;c.fill();
+    [['#35c8ff',466],['#5ed11f',434],['#ffc21f',402]].forEach(([col,bx])=>{c.beginPath();c.arc(bx,46,11,0,7);c.fillStyle=col;c.fill();c.beginPath();c.arc(bx-3,42,4,0,7);c.fillStyle='rgba(255,255,255,.8)';c.fill();});
+    c.fillStyle='#0a3558';c.textAlign='left';c.textBaseline='middle';c.font='600 30px '+FONT;c.fillText(title(),34,46);draw(c);};
+  paint();const tex=new THREE.CanvasTexture(cv),mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false});
+  for(const r of [ry,ry+Math.PI])add(new THREE.PlaneGeometry(w,w*.625),mat,x,y,z).rotation.y=r;
+  const gy=H(x,z),bt=y-w*.3125;add(new THREE.CylinderGeometry(.06,.06,bt-gy+.3,8),white,x,(bt+gy)/2,z);
+  const P={paint,tex};panels.push(P);return P;
+}
+panel(()=>L('ようこそ','Welcome'),c=>{c.font='600 36px '+FONT;c.fillText('Aero Island',34,112);c.font='24px '+FONT;
+  (lang==='en'?['Launch pads fly you to the sky islands','Touch a bubble to pop it','You can walk underwater too']:['発射パッドで空の島へ飛べます','泡はさわると割れます','水の中も歩けます']).forEach((s,i)=>c.fillText('・'+s,34,170+i*42));},-13.9,H(-13.9,45.9)+3.1,45.9,-.59);
+const clock=panel(()=>L('時計','Clock'),c=>{const d=new Date(),p=n=>String(n).padStart(2,'0');c.textAlign='center';c.font='300 124px '+FONT;c.fillText(p(d.getHours())+':'+p(d.getMinutes()),256,170);
+  c.font='26px '+FONT;c.fillText(lang==='en'?d.toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'}):`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`,256,266);},PZ.x+13,PZ.h+3.2,PZ.z+13,.78);
+panel(()=>L('島の天気（演出）','Island weather (decor)'),c=>{const g=c.createRadialGradient(104,164,6,120,184,66);g.addColorStop(0,'#fffbe0');g.addColorStop(.5,'#ffd21f');g.addColorStop(1,'#ff9a1a');c.beginPath();c.arc(120,184,62,0,7);c.fillStyle=g;c.fill();
+  c.beginPath();c.ellipse(108,158,34,20,-.5,0,7);c.fillStyle='rgba(255,255,255,.6)';c.fill();
+  c.fillStyle='#0a3558';c.font='300 84px '+FONT;c.fillText('24°C',214,164);c.font='26px '+FONT;c.fillText(L('晴れ　湿度 40%','Sunny  Humidity 40%'),218,232);c.fillText(L('風 南西 3 m/s','Wind SW 3 m/s'),218,270);},PZ.x-13,PZ.h+3.2,PZ.z+13,-.6);
+panel(()=>L('♪ 再生中','♪ Now playing'),c=>{c.font='600 40px '+FONT;c.fillText('Aero Breeze',34,116);c.font='24px '+FONT;c.fillText(L('島の環境音楽','Island ambient music'),34,160);
+  rrect(c,34,206,444,16,8);c.fillStyle='rgba(10,53,88,.25)';c.fill();rrect(c,34,206,190,16,8);const g=c.createLinearGradient(0,206,0,222);g.addColorStop(0,'#b6f36a');g.addColorStop(1,'#35a80b');c.fillStyle=g;c.fill();
+  c.beginPath();c.arc(224,214,15,0,7);c.fillStyle='#fff';c.fill();c.fillStyle='#0a3558';c.font='22px '+FONT;c.fillText('1:24',34,262);c.textAlign='right';c.fillText('3:30',478,262);},152,H(152,-67)+3.2,-67,0);
+panel(()=>L('アクアドーム','Aqua Dome'),c=>{c.font='600 36px '+FONT;c.fillText(L('ガラスの植物園','Glass botanical garden'),34,116);c.font='24px '+FONT;c.fillText(L('入口は光のゲートです','Enter through the light gate'),34,176);c.fillText(L('中央の池のそばにオーブがあります','An orb waits by the central pool'),34,218);},DM.x-19,DM.h+3.2,DM.z,-Math.PI/2);
+{const a=TW.a;panel(()=>L('スカイタワー','Sky Tower'),c=>{c.font='600 36px '+FONT;c.fillText(L('エレベーター','Elevator'),34,116);c.font='24px '+FONT;c.fillText(L('中央のパッドで展望室へ上がります','The center pad lifts you to the deck'),34,176);c.fillText(L('展望室から空の浮島へ飛べます','From the deck, fly on to the sky islands'),34,218);},TW.x+Math.cos(a)*4.4,TW.fy+2.5,TW.z+Math.sin(a)*4.4,Math.PI/2-(a+Math.PI),3.4);}
+{const a=2.2+Math.PI;panel(()=>L('ラグーン研究室','Lagoon Lab'),c=>{c.font='600 36px '+FONT;c.fillText(L('水深 7 m','Depth 7 m'),34,116);c.font='24px '+FONT;c.fillText(L('外は水中、ここには空気があります','Water outside, air in here'),34,176);c.fillText(L('ガラスごしに魚が見えます','Watch the fish through the glass'),34,218);},LB.x+Math.cos(a)*4.6,LB.h+2.4,LB.z+Math.sin(a)*4.6,Math.PI/2-(a+Math.PI),3.2);}
+
+/* ========== エアロラウンジ（円形のガラスの建物） ========== */
+const JB={x:0,z:0,near:false};
+{
+  const {x,z,h}=LG, R0=9, phi=-.345;
+  add(new THREE.CircleGeometry(R0+1.2,64).rotateX(-Math.PI/2),white,x,h+.06,z);
+  add(new THREE.RingGeometry(5,5.4,64).rotateX(-Math.PI/2),aquaGloss,x,h+.09,z);
+  add(gapWall(R0,.9,phi,1.5),whiteDS,x,h+.45,z); add(gapWall(R0,3.6,phi,1.5),glass,x,h+2.7,z);
+  add(new THREE.CylinderGeometry(R0+1.4,R0+1.4,.4,64),white,x,h+4.7,z);
+  add(new THREE.TorusGeometry(R0+1.4,.25,10,64).rotateX(Math.PI/2),aquaGloss,x,h+4.7,z);
+  add(new THREE.SphereGeometry(3.4,32,16,0,6.2832,0,Math.PI/2),glass,x,h+4.9,z);
+  for(const r of [4,7.6])add(new THREE.TorusGeometry(r,.1,8,64).rotateX(Math.PI/2),lightMat,x,h+4.45,z);
+  doorway(x,z,phi,R0,h+.06,false); RINGS.push({x,z,r:R0,door:phi,dw:1.45,y0:h-1,y1:h+4});
+  /* 中央の円柱水槽 */
+  add(new THREE.CylinderGeometry(1.7,1.8,.4,40),white,x,h+.2,z); add(new THREE.CylinderGeometry(1.7,1.7,.3,40),white,x,h+4.35,z);
+  add(new THREE.CylinderGeometry(1.4,1.4,3.9,32),new THREE.MeshPhongMaterial({color:0x35c8ff,transparent:true,opacity:.3,shininess:200,depthWrite:false}),x,h+2.3,z);
+  add(new THREE.CylinderGeometry(1.5,1.5,3.9,40,1,true),glass,x,h+2.3,z);
+  colliders.push({x,z,r:1.8});
+  /* ソファ */
+  for(const a of [1.2,2.9,4.6]){const s=add(new THREE.TorusGeometry(6.6,.5,12,24,1).rotateX(-Math.PI/2),white,x,h+.45,z);s.rotation.y=a;s.scale.y=.7;
+    add(new THREE.TorusGeometry(7.25,.3,10,24,1).rotateX(-Math.PI/2),aquaGloss,x,h+1.05,z).rotation.y=a;}
+  /* ギャラリー */
+  const art=(t,draw,a)=>panel(t,c=>{c.save();rrect(c,30,80,452,212,14);c.clip();draw(c);c.restore();},x+Math.cos(a)*8.2,h+2.9,z+Math.sin(a)*8.2,Math.PI/2-(a+Math.PI),3.3);
+  art(()=>L('朝露','Morning Dew'),c=>{let g=c.createLinearGradient(0,80,0,292);g.addColorStop(0,'#1f8ef0');g.addColorStop(1,'#dff6ff');c.fillStyle=g;c.fillRect(0,0,512,320);
+    c.beginPath();c.ellipse(200,330,360,120,0,0,7);g=c.createLinearGradient(0,210,0,300);g.addColorStop(0,'#9bea3c');g.addColorStop(1,'#3cc622');c.fillStyle=g;c.fill();
+    [[120,150,34],[330,120,48],[410,210,22],[230,200,16]].forEach(([bx,by,r])=>{c.beginPath();c.arc(bx,by,r,0,7);c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=2;c.stroke();c.fillStyle='rgba(255,255,255,.18)';c.fill();c.beginPath();c.arc(bx-r*.35,by-r*.35,r*.2,0,7);c.fillStyle='rgba(255,255,255,.9)';c.fill();});},-1.75);
+  art(()=>L('オーロラ','Aurora'),c=>{const g=c.createLinearGradient(0,80,0,292);g.addColorStop(0,'#04103a');g.addColorStop(1,'#0e5a8c');c.fillStyle=g;c.fillRect(0,0,512,320);
+    c.lineCap='round';c.shadowBlur=22;[['#3dffa0',120],['#39c8ff',170],['#b06bff',215]].forEach(([col,y0],i)=>{c.strokeStyle=c.shadowColor=col;c.lineWidth=16-i*3;c.beginPath();c.moveTo(20,y0+40);c.bezierCurveTo(150,y0-70,330,y0+90,500,y0-20);c.stroke();});c.shadowBlur=0;},2.75);
+  art(()=>L('水面','Ripples'),c=>{const g=c.createLinearGradient(0,80,0,292);g.addColorStop(0,'#7fe4ff');g.addColorStop(1,'#0a78c8');c.fillStyle=g;c.fillRect(0,0,512,320);
+    for(let i=1;i<7;i++){c.beginPath();c.ellipse(256,196,i*46,i*17,0,0,7);c.strokeStyle=`rgba(255,255,255,${.8-i*.1})`;c.lineWidth=4;c.stroke();}c.beginPath();c.arc(256,150,12,0,7);c.fillStyle='#fff';c.fill();},1.2);
+  /* BGMの調を変える光沢の球 */
+  JB.x=x+Math.cos(.75)*5.6; JB.z=z+Math.sin(.75)*5.6;
+  add(new THREE.CylinderGeometry(.35,.5,1.1,24),white,JB.x,h+.55,JB.z); add(new THREE.SphereGeometry(.6,28,20),aquaGloss,JB.x,h+1.6,JB.z); add(new THREE.SphereGeometry(.85,28,20),bubbleMat,JB.x,h+1.6,JB.z);
+  colliders.push({x:JB.x,z:JB.z,r:.5});
+}
+/* ========== ラグーン研究室（海中のガラスドーム、中は空気） ========== */
+{
+  const {x,z,h}=LB, phi=2.2;
+  add(new THREE.SphereGeometry(6.5,48,24,0,6.2832,0,Math.PI/2),glass,x,h,z);
+  add(new THREE.TorusGeometry(6.5,.45,12,64).rotateX(Math.PI/2),white,x,h+.2,z);
+  add(new THREE.CircleGeometry(6.4,48).rotateX(-Math.PI/2),white,x,h+.07,z);
+  add(new THREE.RingGeometry(1.4,1.7,48).rotateX(-Math.PI/2),aquaGloss,x,h+.1,z); add(new THREE.RingGeometry(4.6,4.8,48).rotateX(-Math.PI/2),aquaGloss,x,h+.1,z);
+  add(new THREE.TorusGeometry(3.2,.1,8,48).rotateX(Math.PI/2),lightMat,x,h+5.6,z);
+  for(let i=0;i<4;i++){const a=phi+1.1+i*1.2;add(new THREE.CylinderGeometry(.5,.6,.9,20),white,x+Math.cos(a)*5.2,h+.5,z+Math.sin(a)*5.2);add(new THREE.SphereGeometry(.42,20,14),aquaGloss,x+Math.cos(a)*5.2,h+1.25,z+Math.sin(a)*5.2);}
+  doorway(x,z,phi,6.5,h+.07,true); RINGS.push({x,z,r:6.5,door:phi,dw:1.45,y0:h-1,y1:h+4.5});
+}
+
+function iconTex(glyph,hue){const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');
+  rrect(c,8,8,112,112,26);const g=c.createLinearGradient(0,8,0,120);g.addColorStop(0,`hsl(${hue},90%,66%)`);g.addColorStop(1,`hsl(${hue},92%,36%)`);c.fillStyle=g;c.fill();c.lineWidth=4;c.strokeStyle='rgba(255,255,255,.95)';c.stroke();
+  c.fillStyle='#fff';c.font='72px '+FONT;c.textAlign='center';c.textBaseline='middle';c.shadowColor='rgba(0,40,90,.5)';c.shadowBlur=6;c.shadowOffsetY=2;c.fillText(glyph,64,68);c.shadowColor='transparent';
+  c.save();rrect(c,8,8,112,112,26);c.clip();c.beginPath();c.ellipse(64,16,80,44,0,0,7);const g2=c.createLinearGradient(0,0,0,60);g2.addColorStop(0,'rgba(255,255,255,.85)');g2.addColorStop(1,'rgba(255,255,255,.1)');c.fillStyle=g2;c.fill();c.restore();
+  return new THREE.CanvasTexture(cv);}
+const icons=[];
+['♪','✉','☀','☁','♥','★','✿','⚑','☂','✈','⌂','☎'].forEach((gl,i)=>{const a=i*.5236+.26,rd=i%2?46:58,x=PZ.x+Math.cos(a)*rd,z=PZ.z+Math.sin(a)*rd;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:iconTex(gl,(i*47+190)%360),transparent:true,depthWrite:false}));s.scale.set(1.7,1.7,1);
+  s.userData.y=Math.max(H(x,z),0)+2.6;s.position.set(x,s.userData.y,z);scene.add(s);icons.push(s);});
+
+/* 風にゆれるインスタンス用（草・海藻） */
+function swayMat(m,amp){m.onBeforeCompile=s=>{s.uniforms.uTime=U.time;s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ #ifdef USE_INSTANCING
+ float sw=sin(uTime*1.7+instanceMatrix[3].x*.6+instanceMatrix[3].z*.4)*${amp.toFixed(2)}*position.y*position.y;transformed.x+=sw;transformed.z+=sw*.6;
+ #endif`);};return m;}
+
+/* ========== 空の浮島 ========== */
+const extraTrees=[], turf=new THREE.MeshLambertMaterial({color:0x58d42a});
+const glowMat=new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+const SA={x:-30,z:-45,y:60,r:13}, SB={x:18,z:-24,y:74,r:15}, SC={x:72,z:-4,y:88,r:11};
+for(const {x,z,y,r} of [SA,SB,SC]){
+  add(new THREE.CylinderGeometry(r,r*.93,1.2,48),turf,x,y-.6,z);
+  add(new THREE.TorusGeometry(r,.35,10,64).rotateX(Math.PI/2),aquaGloss,x,y-.75,z);
+  add(new THREE.SphereGeometry(r*.95,48,20,0,6.2832,Math.PI/2,Math.PI/2),white,x,y-1.1,z).scale.y=.75;
+  add(new THREE.SphereGeometry(r*.16,20,14),aquaGloss,x,y-1.1-r*.74,z);
+  const s=new THREE.Sprite(glowMat);s.scale.set(r*1.3,r*1.3,1);s.position.set(x,y-1.1-r*.74,z);scene.add(s);
+  PLATS.push({x,z,r:r-.2,y});
+  for(let i=0;i<4;i++){const a=i*1.57+r;extraTrees.push([x+Math.cos(a)*r*.62,y,z+Math.sin(a)*r*.62,.7]);}
+}
+add(new THREE.SphereGeometry(4,36,18,0,6.2832,0,Math.PI/2),glass,SA.x-5,SA.y,SA.z-3);
+add(new THREE.TorusGeometry(4,.3,10,48).rotateX(Math.PI/2),white,SA.x-5,SA.y+.15,SA.z-3);
+add(new THREE.CircleGeometry(5,40).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:0x35c8ff,transparent:true,opacity:.85,shininess:300,...ENV,reflectivity:.4}),SB.x+7,SB.y+.06,SB.z+2.5);
+add(new THREE.TorusGeometry(4.6,.5,16,64),aquaGloss,SC.x-3,SC.y+5.3,SC.z-3).rotation.y=.6;
+add(new THREE.BoxGeometry(3,.7,1.6),white,SC.x-3,SC.y+.35,SC.z-3).rotation.y=.6;
+{const s=new THREE.Sprite(glowMat);s.scale.set(9,9,1);s.position.set(SC.x-3,SC.y+5.3,SC.z-3);scene.add(s);}
+/* 浮島からラグーンへ落ちる滝 */
+const WF={x:32.2,z:-19.3};
+add(new THREE.CylinderGeometry(1.3,2.6,74.6,20,1,true),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:U.time},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float uTime;varying vec2 vUv;void main(){float s=.55+.45*sin(vUv.x*50.+sin(vUv.y*24.+uTime*7.)*2.);float f=.6+.4*sin(vUv.y*60.+uTime*9.+vUv.x*20.);
+    gl_FragColor=vec4(mix(vec3(.55,.88,1.),vec3(1.),s*f),.3+.45*s*f);}`}),WF.x,37,WF.z);
+{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,opacity:.7,fog:false}));s.scale.set(18,9,1);s.position.set(WF.x,2,WF.z);scene.add(s);}
+
+/* ========== ガラスの橋と沖の小島 ========== */
+const BR={x0:57,x1:63,z0:-250,z1:-148,y:1.2}; PLATS.push(BR);
+add(new THREE.BoxGeometry(6,.2,102),glass,60,BR.y-.1,-199);
+for(const x of [57,63]){add(new THREE.BoxGeometry(.25,.3,102),white,x,BR.y,-199);add(new THREE.BoxGeometry(.08,.08,102),aquaGloss,x,BR.y+1.1,-199);}
+for(let z=-156;z>-248;z-=15){add(new THREE.TorusGeometry(3.6,.14,8,48),aquaGloss,60,BR.y+1.4,z);for(const x of [57,63])add(new THREE.CylinderGeometry(.12,.12,8,8),white,x,BR.y-4,z);}
+/* しゃぼん島：台座の上の大きな泡 */
+{const x=60,z=-262,y=H(x,z);add(new THREE.CylinderGeometry(1.5,1.9,1.4,32),white,x,y+.5,z);add(new THREE.SphereGeometry(3,40,28),bubbleMat,x,y+4.6,z);add(new THREE.SphereGeometry(1,24,16),aquaGloss,x,y+4.6,z);colliders.push({x,z,r:2});}
+/* ひだまり島：近づくと鳴るチャイムの柱 */
+const CH=[];
+[523.3,587.3,659.3,784,880].forEach((f,i)=>{const a=i*.55-1.1,x=232+Math.cos(a)*6.5,z=118+Math.sin(a)*6.5,y=H(x,z),h=1.4+i*.45;
+  add(new THREE.CylinderGeometry(.32,.4,h,20),white,x,y+h/2-.1,z);add(new THREE.SphereGeometry(.55,24,16),aquaGloss,x,y+h+.35,z);colliders.push({x,z,r:.5});CH.push({x,z,f,near:false});});
+/* みかづき島：灯台 */
+const beam=new THREE.Group(), beamMat=new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.08,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+{const x=-238,z=-92,y=H(x,z);add(new THREE.CylinderGeometry(1.6,2.6,16,32),white,x,y+7.5,z);add(new THREE.CylinderGeometry(2.1,2.1,.5,32),aquaGloss,x,y+15.6,z);
+  add(new THREE.SphereGeometry(2.2,32,22),glass,x,y+17.6,z);add(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:0xfff6c8}),x,y+17.6,z);
+  beam.position.set(x,y+17.6,z);for(const r of [0,Math.PI])add(new THREE.ConeGeometry(5,90,24,1,true).translate(0,-45,0).rotateZ(Math.PI/2),beamMat,0,0,0,beam).rotation.y=r;scene.add(beam);colliders.push({x,z,r:3});}
+
+/* ========== ラグーンの海中 ========== */
+const CL={x:38,z:-28};
+{
+  const o=new THREE.Object3D(), c=new THREE.Color(), pal=[0xff6fae,0xff9a3a,0xb06bff,0xffe14a,0x3ae0c8];
+  const kelp=new THREE.InstancedMesh(new THREE.ConeGeometry(.28,1,6).translate(0,.5,0),swayMat(new THREE.MeshLambertMaterial({color:0x1fae6a}),.3),150);
+  const coral=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5,1),new THREE.MeshPhongMaterial({color:0xffffff,shininess:120}),180);
+  let k=0,q=0,guard=0;
+  while((k<150||q<180)&&guard++<9000){const x=30+R(-42,42),z=-20+R(-42,42),h=H(x,z);if(h>-2.2||Math.hypot(x-LB.x,z-LB.z)<8.2)continue;
+    o.rotation.set(0,rng()*6,0);
+    if(k<150&&rng()<.45){o.position.set(x,h-.1,z);o.scale.set(1.2,Math.min(R(2,6),-h-.4),1.2);o.updateMatrix();kelp.setMatrixAt(k++,o.matrix);}
+    else if(q<180){const s=R(.5,1.5);o.position.set(x,h+.1,z);o.scale.set(s,s*R(.6,1.3),s);o.updateMatrix();coral.setMatrixAt(q,o.matrix);coral.setColorAt(q,c.setHex(pal[q%5]));q++;}}
+  kelp.count=k;coral.count=q;scene.add(kelp,coral);
+  const y=H(CL.x,CL.z), pearl=new THREE.MeshPhongMaterial({color:0xffe6f2,shininess:260,specular:0xffffff,side:THREE.DoubleSide});
+  add(new THREE.SphereGeometry(1.7,28,14,0,6.2832,Math.PI/2,Math.PI/2),pearl,CL.x,y+.9,CL.z).scale.y=.5;
+  const top=add(new THREE.SphereGeometry(1.7,28,14,0,6.2832,0,Math.PI/2),pearl,CL.x-1.2,y+1.6,CL.z);top.scale.y=.5;top.rotation.z=.75;
+  for(const [x,z,ry] of [[46,-14,.4],[40,-38,1.3],[14,-32,-.5]])add(new THREE.TorusGeometry(2.4,.2,10,40),aquaGloss,x,Math.max(H(x,z)+2.6,-6),z).rotation.y=ry;
+}
+
+/* ========== イルカ ========== */
+const dolphins=[];
+{const m=new THREE.MeshPhongMaterial({color:0x5f9fd6,shininess:260,specular:0xffffff,...ENV,reflectivity:.3});
+ [[236,-28,22],[236,-28,22],[236,-28,22],[-150,-190,26],[-150,-190,26],[120,210,24],[120,210,24]].forEach(([cx,cz,r],i)=>{const g=new THREE.Group();
+  add(new THREE.SphereGeometry(1,24,16),m,0,0,0,g).scale.set(2,.5,.48);
+  add(new THREE.SphereGeometry(.3,12,10),m,1.95,-.06,0,g).scale.set(1.7,.6,.7);
+  const d=add(new THREE.ConeGeometry(.3,.85,8),m,-.1,.62,0,g);d.scale.z=.25;d.rotation.z=.5;
+  const t=add(new THREE.ConeGeometry(.75,.8,4),m,-2.15,0,0,g);t.rotation.z=-Math.PI/2;t.scale.set(.16,1,1);
+  g.userData={cx,cz,r:r+(i%3)*2.5,a:i*1.3,sp:.32+(i%3)*.03,off:i*2.1};scene.add(g);dolphins.push(g);});}
+
+/* ========== 発射パッド ========== */
+const PADS=[];
+const arrowTex=(()=>{const cv=document.createElement('canvas');cv.width=64;cv.height=96;const c=cv.getContext('2d');c.lineCap=c.lineJoin='round';
+  [[20,1],[48,.7],[76,.4]].forEach(([y,a])=>{c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=10;c.beginPath();c.moveTo(10,y+12);c.lineTo(32,y-8);c.lineTo(54,y+12);c.stroke();
+    c.strokeStyle=`rgba(0,190,255,${a})`;c.lineWidth=4;c.stroke();});return new THREE.CanvasTexture(cv);})();
+function pad(x,z,y,tx,tz,ty){const g=new THREE.Group();g.position.set(x,y,z);
+  add(new THREE.CylinderGeometry(1.8,2,.24,36),white,0,.12,0,g);add(new THREE.CylinderGeometry(1.45,1.45,.08,36),aquaGloss,0,.27,0,g);
+  const ring=add(new THREE.TorusGeometry(1.6,.09,8,48).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:0xaaf6ff,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}),0,.6,0,g);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:arrowTex,transparent:true,depthWrite:false}));s.scale.set(1.6,2.4,1);s.position.y=2.8;g.add(s);
+  scene.add(g);PADS.push({x,z,y,tx,tz,ty,ring,s});}
+pad(PZ.x+Math.cos(2.7)*15,PZ.z+Math.sin(2.7)*15,PZ.h+.06,TW.x,TW.z,TW.top);
+pad(TW.x+3.2,TW.z-1,TW.top,SA.x,SA.z,SA.y);
+pad(SA.x+8,SA.z+4,SA.y,SB.x,SB.z,SB.y);
+pad(SB.x+6,SB.z-9,SB.y,SC.x,SC.z,SC.y);
+pad(-95,52,H(-95,52),SA.x,SA.z,SA.y);
+pad(TW.x,TW.z,TW.fy,TW.x,TW.z,TW.top);
+pad(SC.x,SC.z+6,SC.y,215,-60,PIER.y);
+
+/* ========== 足もとの草（プレイヤーの周囲だけ敷きつめる） ========== */
+const GN=9000,GS=60,gOx=new Float32Array(GN),gOz=new Float32Array(GN),gR=new Float32Array(GN),gS=new Float32Array(GN);
+const grass=(()=>{const P=[],Cc=[],Nn=[];
+  for(let b=0;b<5;b++){const a=b*1.2566+.3,ox=Math.cos(a*1.7)*.22,oz=Math.sin(a*2.3)*.22,dx=Math.cos(a),dz=Math.sin(a),w=.045,ht=.7+.3*((b*7)%5)/4;
+    P.push(ox-dz*w,0,oz+dx*w, ox+dz*w,0,oz-dx*w, ox+dx*.28,ht,oz+dz*.28);Cc.push(.2,.74,.12,.2,.74,.12,.62,.95,.3);Nn.push(0,1,0,0,1,0,0,1,0);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));
+  const m=new THREE.InstancedMesh(g,swayMat(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),.22),GN);m.frustumCulled=false;
+  for(let i=0;i<GN;i++){gOx[i]=rng()*GS;gOz[i]=rng()*GS;gR[i]=rng()*6.28;gS[i]=R(.5,1.1);}
+  scene.add(m);return m;})();
+let gpx=1e9,gpz=1e9;
+function grassUpdate(px,pz){if(Math.abs(px-gpx)+Math.abs(pz-gpz)<.8)return;gpx=px;gpz=pz;const a=grass.instanceMatrix.array,hf=GS/2;
+  for(let i=0,n=grass.count;i<n;i++){const x=px+((gOx[i]-px)%GS+GS)%GS-hf,z=pz+((gOz[i]-pz)%GS+GS)%GS-hf,h=H(x,z);
+    const s=(h<1.9||paved(x,z))?0:gS[i]*smooth(30,19,Math.hypot(x-px,z-pz));
+    const c=Math.cos(gR[i])*s,n=Math.sin(gR[i])*s,o=i*16;
+    a[o]=c;a[o+1]=0;a[o+2]=-n;a[o+3]=0;a[o+4]=0;a[o+5]=s*.42;a[o+6]=0;a[o+7]=0;a[o+8]=n;a[o+9]=0;a[o+10]=c;a[o+11]=0;a[o+12]=x;a[o+13]=h;a[o+14]=z;a[o+15]=1;}
+  grass.instanceMatrix.needsUpdate=true;}
+
+/* ========== 光の玉ボケ ========== */
+const bokeh=[];
+{const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d'),g=c.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(.75,'rgba(255,255,255,.45)');g.addColorStop(.88,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);
+  const tex=new THREE.CanvasTexture(cv);
+  for(let i=0;i<54;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,color:[0xffffff,0xaaf0ff,0xd8ffb0][i%3]}));
+    const k=R(.25,1.1);s.scale.set(k,k,1);s.userData.ph=rng()*6.28;s.position.set(R(-40,40),R(3,30),R(-40,40));scene.add(s);bokeh.push(s);}}
+
+/* ========== 地図 ========== */
+const mapC=$('map').getContext('2d'), MAPW=700, seen=new Set(), m2=v=>(v/MAPW+.5)*132;
+const mapBase=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=132;const c=cv.getContext('2d'),im=c.createImageData(132,132);
+  for(let j=0;j<132;j++)for(let i=0;i<132;i++){const h=H((i/131-.5)*MAPW,(j/131-.5)*MAPW),o=(j*132+i)*4;let r,g,b;
+    if(h<0){const k=clamp(-h/7,0,1);r=80-45*k;g=195-45*k;b=250;}else if(h<1.5){r=255;g=242;b=196;}else{const k=clamp(h/24,0,1);r=70+80*k;g=200+35*k;b=40+20*k;}
+    im.data[o]=r;im.data[o+1]=g;im.data[o+2]=b;im.data[o+3]=255;}
+  c.putImageData(im,0,0);return cv;})();
+function drawMap(){mapC.drawImage(mapBase,0,0);
+  mapC.fillStyle='#fff';for(const zn of ZONES)if(seen.has(zn[0])){mapC.beginPath();mapC.arc(m2(zn[1]),m2(zn[2]),2.6,0,7);mapC.fill();}
+  mapC.fillStyle='#00d8ff';mapC.strokeStyle='#fff';mapC.lineWidth=1;for(const p of PADS){mapC.beginPath();mapC.arc(m2(p.x),m2(p.z),2.3,0,7);mapC.fill();mapC.stroke();}
+  mapC.save();mapC.translate(m2(pos.x),m2(pos.z));mapC.rotate(-yaw);mapC.beginPath();mapC.moveTo(0,-7);mapC.lineTo(5,5);mapC.lineTo(0,2);mapC.lineTo(-5,5);mapC.closePath();
+  mapC.fillStyle='#ff3b6b';mapC.fill();mapC.strokeStyle='#fff';mapC.lineWidth=1.5;mapC.stroke();mapC.restore();}
+
+/* ========== 木・花（インスタンス） ========== */
+{
+  const trees=[]; let guard=0;
+  while(trees.length<240&&guard++<12000){const x=R(-300,300),z=R(-300,300),h=H(x,z);
+    if(h<2.4||h>26) continue; if(FLATS.some(f=>Math.hypot(x-f.x,z-f.z)<f.r*1.9)) continue; if(Math.hypot(x+17,z-50)<17) continue;
+    trees.push([x,h,z,R(.8,1.6)]);}
+  for(let i=0;i<5;i++){const a=i*1.257+.4;trees.push([DM.x+Math.cos(a)*9,DM.h,DM.z+Math.sin(a)*9,.75]);}
+  trees.push(...extraTrees);
+  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.38,3.4,8).translate(0,1.7,0),new THREE.MeshLambertMaterial({color:0x9a6a3a}),trees.length);
+  const leaf=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshPhongMaterial({color:0xffffff,shininess:50,specular:0x99ff88}),trees.length*3);
+  const o=new THREE.Object3D(), c=new THREE.Color();
+  trees.forEach(([x,y,z,s],i)=>{
+    o.position.set(x,y-.2,z);o.scale.set(s,s,s);o.rotation.set(0,0,0);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);
+    for(let k=0;k<3;k++){const a=k*2.094+i;const r=k?1.1*s:0;
+      o.position.set(x+Math.cos(a)*r,y+(k?3.3:4.5)*s,z+Math.sin(a)*r);const q=(k?1.75:2.1)*s;o.scale.set(q,q*.9,q);o.updateMatrix();
+      leaf.setMatrixAt(i*3+k,o.matrix);c.setHSL(.29+rng()*.06,.85,.42+rng()*.1);leaf.setColorAt(i*3+k,c);}
+  });
+  scene.add(trunk,leaf);
+  const N=1600, fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.16,7,5),new THREE.MeshLambertMaterial({color:0xffffff}),N);
+  const pal=[0xffffff,0xffffff,0xffee55,0xff9ad0,0x8fe8ff];
+  let n=0; guard=0;
+  while(n<N&&guard++<40000){const x=R(-300,300),z=R(-300,300),h=H(x,z); if(h<2.2||h>30||paved(x,z)) continue;
+    o.position.set(x,h+.2,z);o.scale.set(1,.55,1);o.updateMatrix();fl.setMatrixAt(n,o.matrix);fl.setColorAt(n,c.setHex(pal[n%5]));n++;}
+  fl.count=n; scene.add(fl);
+}
+
+/* ========== 泡 ========== */
+const bubbles=[], bubGeo=new THREE.SphereGeometry(1,20,14);
+const pos=new THREE.Vector3(-20,0,55); pos.y=H(pos.x,pos.z)+EYE;
+function respawn(b,first){
+  const q=rng();
+  if(q<.2){b.position.set(PZ.x+R(-3,3),PZ.h+1,PZ.z+R(-3,3));}
+  else if(q<.32){const a=rng()*6.28,d=R(8,18),x=30+Math.cos(a)*d,z=-20+Math.sin(a)*d;b.position.set(x,H(x,z)+.3,z);}
+  else if(q<.38){b.position.set(WF.x+R(-3,3),.3,WF.z+R(-3,3));}
+  else{const a=rng()*6.283,d=R(4,70);const x=pos.x+Math.cos(a)*d,z=pos.z+Math.sin(a)*d;b.position.set(x,Math.max(H(x,z),0)+R(0,first?30:2),z);}
+  const s=R(.12,.7);b.scale.setScalar(s);b.userData={vy:R(.5,1.8),ph:rng()*6.28,top:b.position.y+R(18,50)};
+}
+for(let i=0;i<150;i++){const b=new THREE.Mesh(bubGeo,bubbleMat);respawn(b,true);scene.add(b);bubbles.push(b);}
+const floaters=[];
+for(let i=0;i<7;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(R(5,10),40,28),bubbleMat);b.position.set(R(-170,170),R(38,80),R(-170,170));b.userData={y:b.position.y,ph:rng()*6.28};scene.add(b);floaters.push(b);}
+
+/* ========== 魚 ========== */
+function makeFish(col,col2){
+  const g=new THREE.Group(), m=new THREE.MeshPhongMaterial({color:col,shininess:200,specular:0xffffff,...ENV,reflectivity:.22}), m2=new THREE.MeshPhongMaterial({color:col2,shininess:200,specular:0xffffff,...ENV,reflectivity:.22});
+  add(new THREE.SphereGeometry(1,20,14),m,0,0,0,g).scale.set(1,.62,.32);
+  add(new THREE.SphereGeometry(.64,16,12),m2,-.05,0,0,g).scale.set(.28,1,.54);
+  const tail=new THREE.Group();tail.position.x=-.9;g.add(tail);
+  const t=add(new THREE.ConeGeometry(.6,1,4),m2,-.5,0,0,tail);t.rotation.z=-Math.PI/2;t.scale.z=.2;
+  const f=add(new THREE.ConeGeometry(.3,.6,4),m2,-.1,.62,0,g);f.scale.z=.2;
+  const eyeW=new THREE.MeshBasicMaterial({color:0xffffff}),eyeB=new THREE.MeshBasicMaterial({color:0x06202e});
+  for(const s of [1,-1]){add(new THREE.SphereGeometry(.13,10,8),eyeW,.62,.12,.22*s,g);add(new THREE.SphereGeometry(.07,8,6),eyeB,.68,.12,.3*s,g);}
+  g.userData.tail=tail; return g;
+}
+const fishes=[], FC=[[0xff7a1a,0xffffff],[0xffd21f,0x1f6fe0],[0x1fa0ff,0xffe23a],[0xff5fa8,0xffffff],[0x39d6c0,0xff7a1a]];
+for(let i=0;i<20;i++){const f=makeFish(...FC[i%5]);const s=R(.35,.8);f.scale.setScalar(s);
+  f.userData={...f.userData,cx:30+R(-2,2),cz:-20+R(-2,2),r:R(9.5,19),a:rng()*6.28,sp:R(.25,.6)*(rng()<.5?-1:1),y:R(-6,-1),air:false};scene.add(f);fishes.push(f);}
+for(let i=0;i<6;i++){const f=makeFish(...FC[i%5]);f.scale.setScalar(R(1.3,2));
+  f.userData={...f.userData,cx:PZ.x,cz:PZ.z,r:R(12,20),a:i*1.05,sp:.22,y:PZ.h+R(16,24),air:true};scene.add(f);fishes.push(f);}
+for(let i=0;i<4;i++){const f=makeFish(...FC[i%5]);f.scale.setScalar(.26);
+  f.userData={...f.userData,cx:LG.x,cz:LG.z,r:.8,a:i*1.6,sp:.5,y:LG.h+1.3+i*.75,air:true,calm:true};scene.add(f);fishes.push(f);}
+
+/* ========== 蝶・気球 ========== */
+const flies=[];
+for(let i=0;i<16;i++){
+  const g=new THREE.Group(), m=new THREE.MeshBasicMaterial({color:[0x39c8ff,0xffe14a,0xff8fd0,0xffffff][i%4],side:THREE.DoubleSide});
+  const wr=new THREE.Mesh(new THREE.PlaneGeometry(.34,.44).rotateX(-Math.PI/2).translate(.17,0,0),m), wl=new THREE.Mesh(new THREE.PlaneGeometry(.34,.44).rotateX(-Math.PI/2).translate(-.17,0,0),m);
+  g.add(wr,wl); let x,z; do{x=R(-150,150);z=R(-150,150);}while(H(x,z)<2.5);
+  g.userData={wr,wl,hx:x,hz:z,ph:rng()*6.28,r:R(3,9)}; scene.add(g); flies.push(g);
+}
+const balloons=[];
+[0xff5f7a,0xffc21f,0x35d0ff].forEach((col,i)=>{const g=new THREE.Group();
+  add(new THREE.SphereGeometry(6,32,24),new THREE.MeshPhongMaterial({color:col,shininess:200,specular:0xffffff,...ENV,reflectivity:.3}),0,0,0,g).scale.y=1.18;
+  add(new THREE.CylinderGeometry(2.2,1,3,20,1,true),new THREE.MeshPhongMaterial({color:0xffffff,shininess:120,side:THREE.DoubleSide}),0,-7.4,0,g);
+  add(new THREE.BoxGeometry(1.5,1.3,1.5),new THREE.MeshLambertMaterial({color:0xb98a52}),0,-10.3,0,g);
+  g.userData={a:i*2.1,r:150+i*30,y:62+i*12};scene.add(g);balloons.push(g);});
+
+/* ========== アクアオーブ ========== */
+const ORBS=[[-55,-62],[85,34],[-95,46],[218,-60,PIER.y+1.5],[30,-20],[8,-38],[0,165],[-150,-40],[60,110],[120,-110],[-20,-140],[-100,120],
+  [TW.x-3.5,TW.z+2.5,TW.top+1.5],[SA.x-5,SA.z-3,SA.y+1.5],[SB.x-4,SB.z-4,SB.y+1.5],[SC.x-3,SC.z-3,SC.y+4.4],[232,118],[-238,-80],[66,-262],[CL.x,CL.z,H(CL.x,CL.z)+1.5],[LG.x+Math.cos(2.8)*4.2,LG.z+Math.sin(2.8)*4.2,LG.h+1.5]].map(([x,z,oy],i)=>{
+  const g=new THREE.Group(), y=oy??H(x,z)+1.5; g.position.set(x,y,z);
+  add(new THREE.SphereGeometry(.55,28,20),aquaGloss,0,0,0,g);
+  add(new THREE.SphereGeometry(.8,28,20),bubbleMat,0,0,0,g);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));s.scale.set(5,5,1);g.add(s);
+  const beam=add(new THREE.CylinderGeometry(.12,.12,60,8,1,true),new THREE.MeshBasicMaterial({color:0x9ff4ff,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),0,30,0,g);
+  g.userData={y,got:false}; scene.add(g); return g;
+});
+const ZONES=[['スカイタワー展望室',TW.x,TW.z,7,TW.top-1],['浮島 そよかぜ',SA.x,SA.z,14,SA.y-1],['浮島 たきの庭',SB.x,SB.z,16,SB.y-1],['浮島 ひかりの門',SC.x,SC.z,12,SC.y-1],
+  ['スカイタワー ロビー',TW.x,TW.z,5.9,-99],['エアロラウンジ',LG.x,LG.z,9,-99],['ラグーン研究室',LB.x,LB.z,6.4,-99],
+  ['スカイプラザ',PZ.x,PZ.z,30,-99],['アクアドーム',DM.x,DM.z,19,-99],['しずくのラグーン',30,-20,30,-99],['風の丘',-95,48,30,-99],['サンライズ桟橋',186,-60,38,-99],
+  ['しゃぼん島',60,-262,24,-99],['ガラスの橋',60,-205,34,-99],['ひだまり島 チャイムの庭',232,118,30,-99],['みかづき島 灯台',-238,-92,32,-99]];
+const ZN_EN={'スカイタワー展望室':'Sky Tower Deck','浮島 そよかぜ':'Breeze Sky Island','浮島 たきの庭':'Waterfall Garden Sky Island','浮島 ひかりの門':'Gate of Light Sky Island','スカイタワー ロビー':'Sky Tower Lobby','エアロラウンジ':'Aero Lounge','ラグーン研究室':'Lagoon Lab',
+  'スカイプラザ':'Sky Plaza','アクアドーム':'Aqua Dome','しずくのラグーン':'Dewdrop Lagoon','風の丘':'Wind Hill','サンライズ桟橋':'Sunrise Pier','しゃぼん島':'Bubble Islet','ガラスの橋':'Glass Bridge','ひだまり島 チャイムの庭':'Sunny Islet Chime Garden','みかづき島 灯台':'Crescent Islet Lighthouse'};
+const zoneName=n=>lang==='en'?(ZN_EN[n]||n):n;
+
+/* ========== 音 ========== */
+let actx=null, master=null, lowpass=null, wfGain=null, musicBus=null, sfxBus=null;
+const TRN=()=>2**([0,3,-2][mood]/12);
+function initAudio(){
+  if(actx) return; try{
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    master=actx.createGain();master.gain.value=vol.master*.7;musicBus=actx.createGain();musicBus.gain.value=vol.music;sfxBus=actx.createGain();sfxBus.gain.value=vol.sfx;musicBus.connect(master);sfxBus.connect(master); lowpass=actx.createBiquadFilter();lowpass.type='lowpass';lowpass.frequency.value=18000;
+    const dl=actx.createDelay(1);dl.delayTime.value=.42;const fb=actx.createGain();fb.gain.value=.38;
+    master.connect(lowpass);lowpass.connect(actx.destination);master.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(lowpass);
+    const nb=actx.createBuffer(1,actx.sampleRate*2,actx.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const ns=actx.createBufferSource();ns.buffer=nb;ns.loop=true;const nf=actx.createBiquadFilter();nf.type='lowpass';nf.frequency.value=500;const ng=actx.createGain();ng.gain.value=.05;
+    ns.connect(nf);nf.connect(ng);ng.connect(musicBus);ns.start();
+    const ws=actx.createBufferSource();ws.buffer=nb;ws.loop=true;const wf=actx.createBiquadFilter();wf.type='bandpass';wf.frequency.value=1400;wf.Q.value=.4;wfGain=actx.createGain();wfGain.gain.value=0;
+    ws.connect(wf);wf.connect(wfGain);wfGain.connect(sfxBus);ws.start();
+    const chords=[[261.6,329.6,392,493.9],[174.6,261.6,329.6,440],[220,261.6,329.6,392],[196,293.7,392,440]];let ci=0;
+    const pad=()=>{if(!actx)return;const t=actx.currentTime;for(const f of chords[ci++%4])for(const dt of [0,4]){const o=actx.createOscillator(),g=actx.createGain();o.type=dt?'triangle':'sine';o.frequency.value=f*(dt?.5:1)*TRN();o.detune.value=dt;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+3.5);g.gain.linearRampToValueAtTime(0,t+13);o.connect(g);g.connect(musicBus);o.start(t);o.stop(t+13.2);}};
+    pad();setInterval(pad,9000);
+    const pent=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5];
+    const bell=()=>{chime(pent[Math.floor(Math.random()*pent.length)]*TRN(),.07,2.6,0,musicBus);setTimeout(bell,1400+Math.random()*4200)};setTimeout(bell,2000);
+  }catch(e){actx=null}
+}
+function chime(f,v,len,delay=0,bus=sfxBus){if(!actx)return;const t=actx.currentTime+delay,o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+len);o.connect(g);g.connect(bus);o.start(t);o.stop(t+len+.05);}
+
+function whoosh(){if(!actx)return;const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(1500,t+.7);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.08);g.gain.exponentialRampToValueAtTime(.0005,t+1.1);o.connect(g);g.connect(sfxBus);o.start(t);o.stop(t+1.2);}
+
+/* ========== 入力 ========== */
+const keys={}, joy={x:0,y:0}; let yaw=-.588, pitch=-.05, vy=0, started=false, jumpHeld=false;
+addEventListener('keydown',e=>{keys[e.code]=true;if(started&&/^(Space|Arrow)/.test(e.code))e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+let look=null;
+const turn=(dx,dy,k)=>{k*=sens;yaw-=dx*k;pitch=clamp(pitch-dy*k,-1.45,1.45);};
+canvas.addEventListener('pointerdown',e=>{if(!started||setOpen)return;look={id:e.pointerId,x:e.clientX,y:e.clientY};try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+  if(e.pointerType==='mouse'&&document.pointerLockElement!==canvas){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}});
+canvas.addEventListener('pointermove',e=>{
+  if(document.pointerLockElement===canvas){turn(e.movementX,e.movementY,.0022);return;}
+  if(look&&look.id===e.pointerId){turn(e.clientX-look.x,e.clientY-look.y,e.pointerType==='touch'?.005:.004);look.x=e.clientX;look.y=e.clientY;}});
+const endLook=e=>{if(look&&look.id===e.pointerId)look=null;};
+canvas.addEventListener('pointerup',endLook);canvas.addEventListener('pointercancel',endLook);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+{
+  const st=$('stick'),kn=$('knob');let id=null;
+  const mv=e=>{const r=st.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy),m=44;if(d>m){dx*=m/d;dy*=m/d;}
+    kn.style.transform=`translate(${dx}px,${dy}px)`;joy.x=dx/m;joy.y=-dy/m;};
+  st.addEventListener('pointerdown',e=>{id=e.pointerId;st.setPointerCapture(id);mv(e);});
+  st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
+  const up=e=>{if(e.pointerId===id){id=null;joy.x=joy.y=0;kn.style.transform='';}};
+  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  const j=$('jump');j.addEventListener('pointerdown',e=>{jumpHeld=true;e.preventDefault();});
+  for(const n of ['pointerup','pointercancel','pointerleave'])j.addEventListener(n,()=>jumpHeld=false);
+  addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true,passive:true});
+  if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+}
+
+/* ========== HUD ========== */
+let toastT=0; const toast=(s,ms=2600)=>{const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms);};
+const got=[]; const showCount=()=>$('n').textContent=got.length; $('tot').textContent=ORBS.length;
+const todLabel=()=>$('bTod').textContent=L(...TOD[tod].name);
+$('bTod').onclick=()=>{tod=(tod+1)%3;todLabel();};
+/* 設定画面 */
+const saveSet=()=>{try{localStorage.setItem('aero-island-settings',JSON.stringify({lang,vol,sens,quality}));}catch(_){}};
+function setLang(l){lang=l;document.documentElement.lang=l;
+  for(const el of document.querySelectorAll('[data-en]')){if(el.dataset.ja===undefined)el.dataset.ja=el.textContent;el.textContent=L(el.dataset.ja,el.dataset.en);}
+  todLabel();$('lJa').setAttribute('aria-pressed',l==='ja');$('lEn').setAttribute('aria-pressed',l==='en');
+  for(const p of panels){p.paint();p.tex.needsUpdate=true;}}
+function applyVol(){if(master){master.gain.value=vol.master*.7;musicBus.gain.value=vol.music;sfxBus.gain.value=vol.sfx;}}
+function syncSet(){for(const [id,k] of [['Master','master'],['Music','music'],['Sfx','sfx']]){$('v'+id).value=Math.round(vol[k]*100);$('o'+id).textContent=Math.round(vol[k]*100);}
+  $('vSens').value=Math.round(sens*100);$('oSens').textContent=Math.round(sens*100)+'%';}
+function openSet(o){setOpen=o;$('set').classList.toggle('open',o);if(o){for(const k in keys)keys[k]=false;try{document.exitPointerLock&&document.exitPointerLock();}catch(_){}syncSet();$('sheet').scrollTop=0;$('setClose').focus({preventScroll:true});}else if(started)canvas.focus();}
+for(const [id,k] of [['Master','master'],['Music','music'],['Sfx','sfx']])$('v'+id).addEventListener('input',e=>{vol[k]=e.target.value/100;applyVol();syncSet();saveSet();});
+$('vSfx').addEventListener('change',()=>chime(880,.16,1.2));
+$('vSens').addEventListener('input',e=>{sens=e.target.value/100;syncSet();saveSet();});
+$('lJa').onclick=()=>{setLang('ja');saveSet();};$('lEn').onclick=()=>{setLang('en');saveSet();};
+$('bSet').onclick=$('tSet').onclick=()=>openSet(true);$('setClose').onclick=()=>openSet(false);
+$('set').addEventListener('pointerdown',e=>{if(e.target===$('set'))openSet(false);});
+addEventListener('keydown',e=>{if(e.code==='Escape'&&setOpen)openSet(false);});
+$('bHelp').onclick=()=>{const h=$('help');h.style.display=h.style.display==='block'?'none':'block';};
+$('go').onclick=()=>{started=true;$('title').style.display='none';$('hud').style.display='block';initAudio();if(actx&&actx.resume)actx.resume().catch(()=>{});canvas.focus();[523.3,659.3,784,1046.5].forEach((f,k)=>chime(f,.12,2.2,k*.12));toast(L('オーブは光の柱、発射パッドは地図の水色の点が目印です','Orbs sit under light beams. Launch pads are the cyan dots on the map.'),5200);};
+function collect(i,quiet){const o=ORBS[i];if(o.userData.got)return;o.userData.got=true;o.visible=false;got.push(i);showCount();
+  if(quiet)return; [659.3,880,1318.5].forEach((f,k)=>chime(f,.16,1.8,k*.09));
+  if(got.length===ORBS.length){auroraBoost=.7;toast(L('すべてのオーブを集めました。空のオーロラが強くなります','You found every orb. The aurora grows brighter.'),6000);}else toast(`${L('アクアオーブ','Aqua Orbs')} ${got.length} / ${ORBS.length}`);}
+
+/* ========== ループ ========== */
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?84:70;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
+function applyQ(){const q=QL[qLevel];renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));resize();grass.count=q.grass;gpx=1e9;
+  bubbles.forEach((b,i)=>b.visible=i<q.bub);bokeh.forEach((b,i)=>b.visible=i<q.bok);
+  for(const b of $('qSeg').children)b.setAttribute('aria-pressed',b.dataset.q===quality);}
+for(const b of $('qSeg').children)b.onclick=()=>{quality=b.dataset.q;qLevel=quality==='auto'?(COARSE?1:2):+quality;applyQ();saveSet();};
+/* スマホ向け：走るの切り替え、全画面、ピンチ拡大の抑止 */
+$('run').addEventListener('pointerdown',e=>{e.preventDefault();runOn=!runOn;$('run').setAttribute('aria-pressed',runOn);});
+if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled))$('fsRow').style.display='none';
+$('bFs').onclick=()=>{try{const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(p&&p.catch)p.catch(()=>{});}}catch(_){}};
+for(const n of ['gesturestart','gesturechange','dblclick'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+/* 進行状況の保存（このブラウザ内） */
+const snap=()=>({seen:[...seen],got:got.slice(),p:[pos.x,pos.y,pos.z],yaw,tod});
+function saveGame(){if(!started)return;try{localStorage.setItem('aero-island-save',JSON.stringify(snap()));}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();if(actx&&actx.suspend)actx.suspend().catch(()=>{});}else if(actx&&started&&actx.resume)actx.resume().catch(()=>{});});
+addEventListener('pagehide',saveGame);
+let resetArm=0;
+$('bReset').onclick=()=>{const b=$('bReset');if(performance.now()-resetArm>4000){resetArm=performance.now();b.textContent=L('もう一度押すと消去します','Press again to erase');return;}
+  resetArm=0;b.textContent=L(b.dataset.ja,b.dataset.en);got.length=0;seen.clear();for(const o of ORBS){o.userData.got=false;o.visible=true;}showCount();auroraBoost=0;
+  pos.set(-20,H(-20,55)+EYE,55);yaw=-.588;pitch=-.05;vy=0;flying=false;lv.set(0,0);try{localStorage.removeItem('aero-island-save');}catch(_){}toast(L('最初の地点に戻りました','Back at the starting point'));openSet(false);};
+const flareEl=$('flare'), flareI=[...flareEl.children], FK=[0,.5,.9,1.4,1.8], tmp=new THREE.Vector3();
+let last=performance.now(), zone='', flareA=0, padCool=0, flying=false, frameN=0, clockT=0; const lv=new THREE.Vector2();
+function step(dt,t){
+  U.time.value=t;
+  /* 時間帯の補間 */
+  const T=TOD[tod], k=1-Math.exp(-dt*1.4);
+  U.top.value.lerp(T.top,k);U.mid.value.lerp(T.mid,k);U.hor.value.lerp(T.hor,k);U.fog.value.lerp(T.fog,k);
+  U.sun.value.lerp(T.sun,k).normalize();U.sunI.value+=(T.sunI-U.sunI.value)*k;U.aur.value+=(T.aur+auroraBoost-U.aur.value)*k;
+  cur.hemi+=(T.hemi-cur.hemi)*k;cur.star+=(T.star-cur.star)*k;cur.bow+=(T.bow-cur.bow)*k;cur.sunCol.lerp(T.sunCol,k);cur.cloud.lerp(T.cloud,k);
+  hemi.intensity=cur.hemi;sunLight.intensity=U.sunI.value;sunLight.color.copy(cur.sunCol);sunLight.position.copy(U.sun.value).multiplyScalar(100);
+  stars.material.opacity=cur.star;rainbow.material.uniforms.uA.value=cur.bow;for(const m of cloudMats)m.color.copy(cur.cloud);
+
+  if(started){
+    const run=keys.ShiftLeft||keys.ShiftRight||runOn;
+    let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y, s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
+    const l=Math.hypot(f,s); if(l>1){f/=l;s/=l;} if(setOpen)f=s=0;
+    const jump=!setOpen&&(keys.Space||jumpHeld); let sub=pos.y<.3&&!inLab(pos);
+    padCool-=dt;
+    if(padCool<=0)for(const p of PADS)if(Math.hypot(pos.x-p.x,pos.z-p.z)<1.5&&Math.abs(pos.y-EYE-p.y)<1.2){
+      const dx=p.tx-pos.x,dz=p.tz-pos.z,T=clamp(Math.hypot(dx,dz)/24,3,3.6);
+      lv.set(dx/T,dz/T);vy=(p.ty+EYE-pos.y+12*T*T)/T;flying=true;padCool=1.5;sub=false;whoosh();break;}
+    const sp=(run?13:7)*(sub?.6:1);
+    pos.x+=((-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp+lv.x)*dt; pos.z+=((-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp+lv.y)*dt;
+    if(!flying)for(const c of colliders){if(c.top!==undefined&&pos.y-EYE>c.top-.6)continue;const dx=pos.x-c.x,dz=pos.z-c.z,d=Math.hypot(dx,dz),m=c.r+.6;if(d<m&&d>1e-4){pos.x=c.x+dx/d*m;pos.z=c.z+dz/d*m;}}
+    if(!flying){const ft=pos.y-EYE;for(const w of RINGS){if(ft<w.y0||ft>w.y1)continue;const dx=pos.x-w.x,dz=pos.z-w.z,d=Math.hypot(dx,dz);if(Math.abs(d-w.r)>=.55||d<1e-4)continue;
+      let da=Math.atan2(dz,dx)-w.door;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)*w.r<w.dw)continue;const m=d<w.r?w.r-.55:w.r+.55;pos.x=w.x+dx/d*m;pos.z=w.z+dz/d*m;}}
+    const rd=Math.hypot(pos.x,pos.z);if(rd>335){pos.x*=335/rd;pos.z*=335/rd;}
+    const ground=G(pos.x,pos.z,pos.y-EYE)+EYE, on=pos.y<=ground+.3&&vy<=0;
+    if(sub){vy-=4*dt;vy*=Math.max(0,1-2.2*dt);if(jump)vy=3.6;}
+    else{vy-=24*dt;if(on&&jump)vy=8.5;}
+    pos.y+=vy*dt;
+    if(pos.y<=ground||(on&&vy<=0&&!sub)){pos.y=ground;vy=Math.max(vy,0);if(flying&&padCool<1){flying=false;lv.set(0,0);}}
+    if(flying&&pos.y<.3){flying=false;lv.set(0,0);}
+    {const n=Math.hypot(pos.x-JB.x,pos.z-JB.z)<1.7&&Math.abs(pos.y-EYE-LG.h)<2;if(n&&!JB.near){mood=(mood+1)%3;[523.3,659.3,784].forEach((q,k)=>chime(q*TRN(),.14,1.6,k*.08));toast(L('音楽の調を変えました（次の和音から）','Music key changed (from the next chord)'),3600);}JB.near=n;}
+    camera.position.copy(pos);camera.rotation.set(pitch,yaw,0);
+    ORBS.forEach((o,i)=>{if(!o.userData.got&&o.position.distanceToSquared(pos)<7.5)collect(i);});
+    let z='';for(const [n,x,zz,r,ym] of ZONES)if(pos.y-EYE>=ym&&Math.hypot(pos.x-x,pos.z-zz)<r){z=n;break;}
+    if(z!==zone){zone=z;if(z){toast(zoneName(z));seen.add(z);}}
+  }else{
+    const a=t*.05;camera.position.set(20+Math.cos(a)*120,46,-20+Math.sin(a)*120);camera.lookAt(10,6,-30);
+  }
+  const under=camera.position.y<.02&&!inLab(camera.position);
+  $('water').style.opacity=under?1:0;
+  if(under){scene.fog.color.set(0x1aa6d8);scene.fog.near=1;scene.fog.far=75;}else{scene.fog.color.copy(U.fog.value);scene.fog.near=120;scene.fog.far=900;}
+  if(lowpass)lowpass.frequency.value=under?480:18000;
+  sky.position.copy(camera.position);stars.position.copy(camera.position);
+
+  for(const c of clouds){c.position.x+=dt*3;if(c.position.x>1000)c.position.x=-1000;}
+  for(const b of blades)b.rotation.z-=dt*1.3;
+  for(const b of bubbles){const u=b.userData;b.position.y+=u.vy*dt;b.position.x+=Math.sin(t*.7+u.ph)*dt*.5;b.position.z+=Math.cos(t*.6+u.ph)*dt*.5;
+    if(!b.visible)continue;
+    if(started&&b.position.distanceToSquared(pos)<(b.scale.x+.8)**2){chime(900+Math.random()*900,.06,.12);respawn(b);continue;}
+    if(b.position.y>u.top||b.position.distanceToSquared(camera.position)>9000)respawn(b,!started);}
+  for(const b of floaters)b.position.y=b.userData.y+Math.sin(t*.25+b.userData.ph)*4;
+  for(const f of fishes){const u=f.userData;u.a+=u.sp*dt/Math.max(u.r,4)*8;const x=u.cx+Math.cos(u.a)*u.r,z=u.cz+Math.sin(u.a)*u.r;
+    let y=u.y+Math.sin(t*.5+u.r+u.a)*(u.calm?.15:.5);if(!u.air)y=Math.min(-.5,Math.max(H(x,z)+.5,y));
+    f.position.set(x,y,z);const d=Math.sign(u.sp);f.rotation.y=Math.atan2(-Math.cos(u.a)*d,-Math.sin(u.a)*d);u.tail.rotation.y=Math.sin(t*9+u.r)*.45;}
+  for(const g of flies){const u=g.userData,a=t*.4+u.ph;const x=u.hx+Math.cos(a)*u.r,z=u.hz+Math.sin(a*1.3)*u.r;
+    g.position.set(x,Math.max(H(x,z),0)+1.2+Math.sin(t*2+u.ph)*.5,z);g.rotation.y=-a;const fl=Math.sin(t*16+u.ph)*1.0;u.wr.rotation.z=fl;u.wl.rotation.z=-fl;}
+  for(const g of balloons){const u=g.userData;u.a+=dt*.02;g.position.set(Math.cos(u.a)*u.r,u.y+Math.sin(t*.3+u.r)*3,Math.sin(u.a)*u.r);}
+  ORBS.forEach((o,i)=>{if(o.visible){o.position.y=o.userData.y+Math.sin(t*1.6+i)*.25;o.rotation.y=t;}});
+
+  swAmt.value=.3+U.aur.value*.5;
+  PADS.forEach((p,i)=>{const fr=(t*.8+i*.37)%1;p.ring.position.y=.4+fr*2.4;p.ring.material.opacity=.9*(1-fr);p.s.position.y=2.8+Math.sin(t*3+i)*.25;});
+  icons.forEach((s,i)=>{s.position.y=s.userData.y+Math.sin(t*1.2+i)*.3;});
+  for(const d of dolphins){const u=d.userData;u.a+=u.sp*dt;const w=u.a*5+u.off;
+    d.position.set(u.cx+Math.cos(u.a)*u.r,Math.sin(w)*2.4-.9,u.cz+Math.sin(u.a)*u.r);d.rotation.y=Math.atan2(-Math.cos(u.a),-Math.sin(u.a));d.rotation.z=Math.cos(w)*.7;}
+  beam.rotation.y=t*.5;beamMat.opacity=.04+cur.star*.26;
+  for(const s of bokeh){s.position.y+=dt*.15;s.material.opacity=(.07+.13*(.5+.5*Math.sin(t*1.5+s.userData.ph)))*(under?0:1);
+    if(s.position.distanceToSquared(camera.position)>1900){const a=Math.random()*6.283,d=6+Math.random()*34;s.position.set(camera.position.x+Math.cos(a)*d,camera.position.y+Math.random()*22-6,camera.position.z+Math.sin(a)*d);}}
+  if(started){for(const c of CH){const n=Math.hypot(pos.x-c.x,pos.z-c.z)<1.9;if(n&&!c.near)chime(c.f,.2,2.4);c.near=n;}
+    if(frameN++%6===0)drawMap();}
+  if(wfGain){const d2=(camera.position.x-WF.x)**2+(camera.position.z-WF.z)**2;wfGain.gain.value=.5/(1+d2/250);}
+  grassUpdate(camera.position.x,camera.position.z);
+  if(t-clockT>20){clockT=t;clock.paint();clock.tex.needsUpdate=true;}
+
+  /* レンズフレア */
+  let want=0; tmp.copy(camera.position).addScaledVector(U.sun.value,1000).project(camera);
+  if(!under&&tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.15){want=U.sunI.value;
+    for(let i=1;i<=26;i++){const d=i*5,p=camera.position;if(H(p.x+U.sun.value.x*d,p.z+U.sun.value.z*d)>p.y+U.sun.value.y*d){want=0;break;}}
+    const w=innerWidth,h=innerHeight,sx=(tmp.x*.5+.5)*w,sy=(-tmp.y*.5+.5)*h;
+    flareI.forEach((el,i)=>{el.style.left=(sx+(w/2-sx)*FK[i])+'px';el.style.top=(sy+(h/2-sy)*FK[i])+'px';});}
+  flareA+=(want-flareA)*Math.min(1,dt*8);flareEl.style.opacity=flareA.toFixed(3);
+  envUpdate(t);renderer.render(scene,camera);
+}
+let fAcc=0,fN=0,saveT=0;
+function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;step(dt,now/1000);
+  if(started&&raw<.5){fAcc+=raw;fN++;if(fAcc>3){if(quality==='auto'&&qLevel>0&&fAcc/fN>1/27){qLevel--;applyQ();}fAcc=fN=0;}
+    if((saveT+=raw)>6){saveT=0;saveGame();}}
+  if(!window.__noLoop)requestAnimationFrame(frame);}
+window.__step=step;
+
+/* 再公開でページが再読込されても進行を戻す */
+function restore(d){if(!d||!d.got){try{d=JSON.parse(localStorage.getItem('aero-island-save')||'null');}catch(_){d=null;}}if(!d)return;try{(d.got||[]).forEach(i=>ORBS[i]&&collect(i,true));if(d.p){pos.set(d.p[0],d.p[1],d.p[2]);yaw=d.yaw||yaw;}
+  if(typeof d.tod==='number'){tod=d.tod%3;todLabel();}if(got.length===ORBS.length)auroraBoost=.7;(d.seen||[]).forEach(n=>seen.add(n));}catch(_){}}
+try{window.claude?.hot?.snapshot?.(snap);
+  if(window.claude?.hot?.ready)window.claude.hot.ready(restore);else restore(window.claude?.hot?.data);}catch(_){}
+setLang(lang);syncSet();applyQ();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
