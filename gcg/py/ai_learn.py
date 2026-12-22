@@ -46,15 +46,27 @@ def _learnify(base, suf, store):
     class L(S):
         learn_base = base
 
+        def __init__(self, **kw):
+            super().__init__(**kw)
+            pm = (store.get(base) or {}).get("pm") or {}     # 学習で調整した判断基準（評価の重み）
+            for k, v in pm.items():
+                if k.startswith("s_"):
+                    setattr(self, k, v)                       # 探索の設定（先読みの深さなど）は値そのもの
+                elif k == "w_threat":
+                    setattr(self, k, v)                       # 元が0の重みは値そのもの
+                elif hasattr(self, k):
+                    setattr(self, k, getattr(self, k) * v)    # それ以外は元の値に対する倍率
+
         def hand_eval(self, h, me):
             return S.s_eval(self, h, me)
 
         def s_eval(self, h, me):
             v = S.s_eval(self, h, me)
             m = store.get(base)
-            if m is None or h.winner is not None:
+            if m is None or "w" not in m or h.winner is not None:
                 return v
-            return (predict(m, feats(h, me, v)) - 0.5) * 200.0
+            a = m.get("alpha", 1.0)            # 学習した評価と手作り評価の混ぜ方（1=学習のみ）
+            return a * (predict(m, feats(h, me, v)) - 0.5) * 200.0 + (1.0 - a) * v
     L.__name__ = suf + S.__name__
     PROFILES[base + "_" + suf] = L
 

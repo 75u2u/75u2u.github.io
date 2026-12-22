@@ -751,11 +751,12 @@ class HeuristicAI:
             elif a == "bounce_hand":
                 ok = lambda t: t.hp <= e.get("max_hp", 99) and t.card.level <= e.get("max_level", 99)
                 if defending and ok(attacker):
-                    v += attacker.value() + 2
-                elif not defending and target is not None and ok(target):
-                    v += target.value() * 0.7
+                    v += attacker.value() + 2                 # 攻撃してきたユニットを戻す → 攻撃が止まり、相手は出し直し
+                elif not defending and target is not None and ok(target) and target.ap >= attacker.hp and target.hp > attacker.ap:
+                    v += 0.6 * attacker.value()               # 自分の攻撃役が一方的に負けるときだけ、相手を戻して守る（攻撃は空振り）
                 elif defending:
                     v += 0.8 * sum(1 for t in opp.units if ok(t) and not t.rested)
+                # 自分の攻撃中に攻撃対象を戻すと攻撃が空振りするので、それ以外では使わない
             elif a == "buff":
                 amt = e.get("amount", 1)
                 if not defending and target is not None and attacker.ap < target.hp <= attacker.ap + amt:

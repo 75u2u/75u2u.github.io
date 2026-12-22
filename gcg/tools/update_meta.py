@@ -56,6 +56,7 @@ def parse(html):
                     seg = seg[gt + 1:]
                 seg = seg[:seg.rfind("<")] if seg.rfind("<") > seg.rfind(">") else seg
                 ctx = re.sub(r"\s+", " ", re.sub(r"\b[x×]\s*\d\b", " ", TAG.sub(" ", seg))).strip()[-60:]
+                ctx = re.sub(r"^.*?(?=ニュータイプチャレンジ|店舗|チャンピオンシップ)", "", ctx)   # 前に混じるページ番号などを落とす
                 decks.append({"color": color, "context": ctx, "cards": cur})
             cur, n = {}, 0
     return decks

@@ -149,11 +149,14 @@ class Unit:
         if o is not None and o.game is not None and o.game.active == o.idx:
             # 【ペア中】自分のターン中、自軍全ユニットAP+X（例: ST01-001 Gundam）
             aura += sum(x.card.keywords.get("team_ap_paired", 0) for x in o.units if x.pilot is not None)
+        if self.pilot is not None and self.pilot.keywords.get("link_ap") and self.is_link:   # 【リンク中】AP+（ヒイロ ST02-010 等）
+            aura += self.pilot.keywords["link_ap"]
         return max(0, self.card.ap + (self.pilot.pilot_ap if self.pilot else 0) + self.temp_ap + aura)
 
     @property
     def max_hp(self):
-        return self.card.hp + (self.pilot.pilot_hp if self.pilot else 0)
+        bonus = self.pilot.keywords.get("link_hp", 0) if self.pilot is not None and self.pilot.keywords.get("link_hp") and self.is_link else 0
+        return self.card.hp + (self.pilot.pilot_hp if self.pilot else 0) + bonus
 
     @property
     def hp(self):
@@ -174,6 +177,10 @@ class Unit:
             if e.get("action") == "grant_kw_if_ally" and e.get("kw") == name:
                 tr = e.get("trait")
                 if any(x is not self and tr in x.card.traits for x in o.units):
+                    got = max(got, e.get("amount", 1))
+                continue
+            if e.get("action") == "grant_kw_if_enemy_rested" and e.get("kw") == name:   # 例: ウイングゼロEW「レスト中の敵ユニットがいれば〈制圧〉」
+                if o.game is not None and any(x.rested for x in o.game.players[1 - o.idx].units):
                     got = max(got, e.get("amount", 1))
                 continue
             if e.get("action") != "grant_kw_if_pilot" or e.get("kw") != name:
@@ -316,6 +323,9 @@ class Game:
     def can_target_active(u: Unit, t: Unit) -> bool:
         """アクティブな敵ユニットを攻撃対象にできる効果（GFreD・アスラン等）。"""
         if "atk_active_ap_le" in u.flags and t.ap <= u.ap:
+            return True
+        lv = u.card.keywords.get("atk_active_lv")    # 例: ウイングガンダム ST02-001「Lv.4以下のアクティブな敵ユニットを攻撃対象にできる」
+        if lv and t.card.level <= lv:
             return True
         return "atk_active_lv5" in u.flags and t.card.level <= 5
 
@@ -1476,7 +1486,12 @@ def a_bottom_deck(g, p, e, c, u):
 
 
 def _note_shield_destroyed(g, p, attacker):
-    """自軍ユニットが相手のシールドを破壊したときの誘発（サイコ・ガンダム）。"""
+    """自軍ユニットが相手のシールドを破壊したときの誘発（サイコ・ガンダム、白ヒイロ等）。"""
+    pl = getattr(attacker, "pilot", None)
+    for e in (pl.effects if pl is not None else []):   # このユニットがシールドを破壊したとき（パイロット側の効果）
+        if e.get("trigger") == "self_shield_destroyed" and e.get("action") in ACTIONS:
+            g.log(f"  {pl.name}: シールド破壊時の効果")
+            ACTIONS[e["action"]](g, p, e, pl, attacker)
     for x in list(p.units):
         for e in x.card.effects:
             if e.get("trigger") != "ally_shield_destroyed":

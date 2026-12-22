@@ -3,7 +3,7 @@ import datetime, hashlib, json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 h = hashlib.sha1()
 for d, _, fs in sorted(os.walk(ROOT)):
-    if ".git" in d: continue
+    if {".git", "__pycache__"} & set(os.path.relpath(d, ROOT).split(os.sep)): continue
     for f in sorted(fs):
         if f.endswith((".py", ".json", ".js", ".html")) and f != "version.json":
             h.update(open(os.path.join(d, f), "rb").read())

@@ -186,7 +186,7 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
   <div class="panel" id="psetup">
     <div class="row">
       <label>相手 <select id="popp" style="max-width:70vw"></select></label>
-      <label>強さ <select id="plvl"><option value="s">標準</option><option value="L">学習版</option><option value="f">弱い</option></select></label>
+      <label>強さ <select id="plvl"><option value="s">標準</option><option value="L">最強（相手の番まで先読み）</option><option value="f">弱い</option></select></label>
       <label>順番 <select id="pfirst"><option value="r">ランダム</option><option value="0">先攻</option><option value="1">後攻</option></select></label>
       <button class="b" id="pstart">対戦を始める</button>
     </div>
@@ -259,7 +259,7 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
   <p class="lead">今のデッキをAIに持たせ、大会優勝デッキと自動で対戦させて勝率を測ります。</p>
   <div class="panel">
     <div class="row">
-      <label>強さ <select id="lvl"><option value="f">速い</option><option value="s">標準（遅い）</option><option value="L">学習版（遅い）</option></select></label>
+      <label>強さ <select id="lvl"><option value="f">速い</option><option value="s">標準（遅い）</option><option value="L">最強・相手の番まで先読み（とても遅い）</option></select></label>
       <label>相手ごと <select id="ngames"><option>10</option><option selected>20</option><option>40</option><option>100</option></select> 試合</label>
       <button class="b" id="run">評価を始める</button>
       <button class="g" id="stop" disabled>止める</button>
@@ -301,7 +301,7 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
 </section>
 
 <section id="learn">
-  <p class="lead">AI同士を対戦させた棋譜から「この局面で勝てる確率」を学び、今のAIに勝ち越した性格だけを「学習版」として採用します。</p>
+  <p class="lead">AI同士を対戦させた棋譜から「この局面で勝てる確率」を学び、今のAIに勝ち越した性格だけを採用します。採用した評価は、強さ「最強」で使われます。</p>
   <div class="panel">
     <div class="row">
       <label>自己対戦 <select id="lgames"><option>400</option><option selected>800</option><option>1600</option><option>3200</option></select> 試合</label>
@@ -341,7 +341,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境では無視 */ } },
 };
 
-const APP_VERSION = "1.6.0";
+const APP_VERSION = "1.8.0";
 const REPO_RAW = "https://raw.githubusercontent.com/75u2u/75u2u.github.io/master/gcg/";   // 毎日の自動更新が書き込む場所
 const UPSTREAM_CARDS = "https://raw.githubusercontent.com/yzRobo/gcg-api/main/data/cards.json";
 // 実行中の処理を見える化するパネル
@@ -415,7 +415,11 @@ function mkWorker() {
     .then(async (r) => { await w.call({ type: "models", models: MODELS }); return r; });
   workers.push(w); return w;
 }
-let MODELS = store.get("gcg.models", {});
+let LOCALM = store.get("gcg.models", {}), BUNDLED = {}, MODELS = {};
+// 同梱のAI設定に、この端末で学習した評価を重ねる。先読みの深さなどの設定（pm）は同梱のものを使う
+function mergeModels() { MODELS = {}; for (const b of new Set([...Object.keys(BUNDLED), ...Object.keys(LOCALM)])) MODELS[b] = LOCALM[b] ? { alpha: 1, ...LOCALM[b], pm: (BUNDLED[b] || {}).pm || {} } : BUNDLED[b]; }
+// 学習中は試合数が要るので、深い先読みを外した設定で対戦させる
+const shallow = (ms) => Object.fromEntries(Object.entries(ms).map(([b, m]) => [b, { ...m, pm: Object.fromEntries(Object.entries(m.pm || {}).filter(([k]) => !k.startsWith("s_"))) }]));
 let SYNC_URL = null, CACHED_CARDS = null, CARDS_TEXT = null, SYNCINFO = { when: null, added: [], err: null };
 const sendModels = (models, cand) => Promise.all(workers.map((w) => w.ready.then(() => w.call({ type: "models", models, cand })).catch(() => 0)));
 // 仕事の一覧を全ワーカーで分担して実行する
@@ -459,6 +463,9 @@ async function boot() {
   TM.step("最新の優勝デッキとカードリストを読み込み中…"); TM.progress(0.05);
   const [v, m, s, c] = await Promise.all([getJSON("data/version.json", {}), getJSON("data/meta_decks.json"), getJSON("data/sample_decks.json", { decks: [] }), getJSON("data/cards_gcg.json")]);
   VER = v.v; META = m.v; SAMPLES = s.v;
+  // 同梱の学習済みAI（スタイル別）を既定にし、この端末で学習したものがあればそちらを優先する
+  try { BUNDLED = (await getJSON("data/ai_models.json", {})).v; } catch (e) { /* 無くても動く */ }
+  mergeModels();
   // 公式カードリストとの照合は、端末ごとに6時間に1回。結果は端末に保存して次回の起動を速くする
   const cs = store.get("gcg.cardsync", null), fresh = cs && Date.now() - cs.when < 6 * 3600e3 && cs.base === (VER.cards_hash || "");
   if (fresh && cs.db) { try { setCards(JSON.parse(cs.db)); CACHED_CARDS = cs.db; SYNCINFO = { when: cs.when, added: cs.added || [], err: null }; } catch (e) { setCards(c.v); } }
@@ -606,7 +613,7 @@ async function runEval() {
   store.set("gcg.oppoff", META.decks.map((d) => d.id).filter((i) => !ids.includes(i)));
   const opps = META.decks.filter((d) => ids.includes(d.id));
   if (!opps.length) { $("#evalmsg").innerHTML = '<span class="err">相手を1つ以上選んでください。</span>'; return; }
-  const lvl = $("#lvl").value, N = +$("#ngames").value, myai = aiName($("#myai").value, lvl), chunk = lvl === "s" ? 2 : 10;
+  const lvl = $("#lvl").value, N = +$("#ngames").value, myai = aiName($("#myai").value, lvl), chunk = lvl === "f" ? 10 : lvl === "s" ? 2 : 1;
   running = true; setAct("評価：今のデッキ 対 優勝デッキ", () => { stopFlag = true; }); stopFlag = false; $("#run").disabled = true; $("#stop").disabled = false; RES = {};
   for (const o of opps) RES[o.id] = { o, w: 0, n: 0, fw: 0, fn: 0, ts: 0, tw: 0, ai: aiName(o.ai, lvl) };
   const jobs = [];
@@ -926,7 +933,7 @@ function trainLogit(X, Y) {
 let LRN = { stop: false };
 function renderLearn() {
   const hist = store.get("gcg.learnlog", []);
-  $("#lcur").innerHTML = `<table><tr><th>AIの性格</th><th>使っているデッキ</th><th>状態</th></tr>` + LBASES.filter((b) => META.decks.some((d) => baseOf(d.ai) === b) || MODELS[b]).map((b) => `<tr><td>${LNAME[b]}</td><td class="muted">${[...new Set(META.decks.filter((d) => baseOf(d.ai) === b).map((d) => d.arch))].join("、") || "-"}</td><td>${MODELS[b] ? `<span class="ok">学習版 第${MODELS[b].gen}世代</span>` : "初期のまま"}</td></tr>`).join("") + "</table>";
+  $("#lcur").innerHTML = `<table><tr><th>AIの性格</th><th>使っているデッキ</th><th>状態</th></tr>` + LBASES.filter((b) => META.decks.some((d) => baseOf(d.ai) === b) || MODELS[b]).map((b) => `<tr><td>${LNAME[b]}</td><td class="muted">${[...new Set(META.decks.filter((d) => baseOf(d.ai) === b).map((d) => d.arch))].join("、") || "-"}</td><td>${MODELS[b] ? `<span class="ok">${MODELS[b].w ? `学習版 第${MODELS[b].gen || 1}世代` : "初期の評価"}${(MODELS[b].pm || {}).s_depth ? "＋相手の番まで先読み" : ""}</span>` : "初期のまま"}</td></tr>`).join("") + "</table>";
   $("#lhist").innerHTML = hist.length ? `<tr><th>日時</th><th>性格</th><th class="n">局面数</th><th class="n">予測の精度</th><th class="n">検証の勝率</th><th>結果</th></tr>` + hist.slice().reverse().map((e) => `<tr><td class="muted">${esc(e.t)}</td><td>${LNAME[e.base] || e.base}</td><td class="n">${e.states}</td><td class="n">${e.auc.toFixed(2)}</td><td class="n">${e.n ? (e.w / e.n * 100).toFixed(0) + "% (" + e.n + ")" : "-"}</td><td>${e.adopted ? '<span class="ok">採用</span>' : e.n ? "不採用" : '<span class="muted">局面不足</span>'}</td></tr>`).join("") : '<tr><td class="muted">まだ学習していません。</td></tr>';
 }
 async function learnRun() {
@@ -935,7 +942,7 @@ async function learnRun() {
   BUSY = true; setAct("AI学習：自己対戦 → 学習 → 検証", () => { LRN.stop = true; }, { noWins: true }); LRN = { stop: false }; $("#lrun").disabled = true; $("#lstop").disabled = false; const stop = () => LRN.stop;
   try {
     while (workers.length < wantWorkers()) mkWorker();
-    await sendModels(MODELS, false);
+    await sendModels(shallow(MODELS), false);
     const ws = META.decks.map((d) => d.weight), tw = ws.reduce((a, b) => a + b, 0), pick = () => { let r = Math.random() * tw; for (let i = 0; i < ws.length; i++) { r -= ws[i]; if (r <= 0) return META.decks[i]; } return META.decks[0]; };
     const s0 = Math.floor(Math.random() * 1e8), jobs = [], D = {}; let done = 0;
     for (let k = 0; k < G; k += 4) { const a = pick(), b = pick(); jobs.push({ type: "selfplay", deck: a.cards, ai: aiName(a.ai, "L"), opp: b.cards, oppAi: aiName(b.ai, "L"), n: 4, seed: s0 + k }); }
@@ -950,18 +957,18 @@ async function learnRun() {
     for (const [b, d] of Object.entries(D)) {
       if (!LBASES.includes(b) || d.Y.length < 200) continue;
       ent[b] = { t: now, base: b, states: AY.length, auc: m.auc, w: 0, n: 0, adopted: false };
-      cand[b] = { mu: m.mu, sd: m.sd, w: m.w, b: m.b, clip: 4 };
+      cand[b] = { mu: m.mu, sd: m.sd, w: m.w, b: m.b, clip: 4, pm: (shallow(MODELS)[b] || {}).pm };
     }
     await sendModels(cand, true);
     const vj = []; for (const b of Object.keys(cand)) { const ds = META.decks.filter((d) => baseOf(d.ai) === b); for (let k = 0; k < V; k += 4) { const d = ds[(k / 4) % ds.length]; vj.push({ type: "batch", deck: d.cards, ai: b + "_C", opp: d.cards, oppAi: b + "_L", n: 4, seed: s0 + 7777 + k, _b: b }); } }
     let vd = 0; await poolRun(vj, (r, m) => { ent[m._b].w += r.w; ent[m._b].n += r.n; vd++; bar(0.6 + vd / vj.length * 0.4); msg(`検証：学習したAI 対 今のAI　${vd * 4} / ${vj.length * 4} 試合`); }, stop);
     if (LRN.stop) throw new Error("途中で止めました（採用は行っていません）。");
     const got = [];
-    for (const b of Object.keys(cand)) if (ent[b].n >= 40 && ent[b].w / ent[b].n >= 0.55) { MODELS[b] = { ...cand[b], gen: ((MODELS[b] || {}).gen || 0) + 1 }; ent[b].adopted = true; got.push(LNAME[b]); }
-    store.set("gcg.models", MODELS); store.set("gcg.learnlog", hist.concat(Object.values(ent)).slice(-60));
+    for (const b of Object.keys(cand)) if (ent[b].n >= 40 && ent[b].w / ent[b].n >= 0.55) { LOCALM[b] = { ...cand[b], gen: ((MODELS[b] || {}).gen || 0) + 1 }; ent[b].adopted = true; got.push(LNAME[b]); }
+    store.set("gcg.models", LOCALM); mergeModels(); store.set("gcg.learnlog", hist.concat(Object.values(ent)).slice(-60));
     await sendModels(MODELS, false); bar(1);
     msg(got.length ? `完了：${got.join("、")} のAIを学習版に更新しました。` : "完了：今回は今のAIを上回るものがなく、採用はありません。もう一度まわすか、自己対戦の試合数を増やしてください。");
-  } catch (e) { $("#lmsg").innerHTML = `<span class="${LRN.stop ? "muted" : "err"}">${esc(e.message)}</span>`; }
+  } catch (e) { $("#lmsg").innerHTML = `<span class="${LRN.stop ? "muted" : "err"}">${esc(e.message)}</span>`; await sendModels(MODELS, false); }
   BUSY = false; setAct(""); $("#lrun").disabled = false; $("#lstop").disabled = true; renderLearn();
 }
 
@@ -1017,7 +1024,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#aload") && AUTO.best) { setDeck(AUTO.best, AUTO.name); if (AUTO.ai && [...$("#myai").options].some((o) => o.value === AUTO.ai)) $("#myai").value = AUTO.ai; tab("deck"); say("デッキを読み込みました。「保存」で名前を付けて残せます。"); }
 });
 $("#lrun").onclick = learnRun; $("#lstop").onclick = () => { LRN.stop = true; };
-$("#lreset").onclick = () => { if (sure("lreset", "学習したAIと記録を消します。")) { MODELS = {}; store.set("gcg.models", {}); store.set("gcg.learnlog", []); sendModels(MODELS, false); renderLearn(); } };
+$("#lreset").onclick = () => { if (sure("lreset", "学習したAIと記録を消します。")) { LOCALM = {}; mergeModels(); store.set("gcg.models", {}); store.set("gcg.learnlog", []); sendModels(MODELS, false); renderLearn(); } };
 $("#csmode").oninput = renderCS;
 $("#csclear").onclick = () => { const m = $("#csmode").value; if (sure("cs" + m, "このデッキのカード別勝率を消します。")) { const all = store.get("gcg.cardstats", {}); if (all[m]) delete all[m][curName()]; store.set("gcg.cardstats", all); renderCS(); } };
 $("#help").onclick = showInfo;

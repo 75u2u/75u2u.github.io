@@ -40,6 +40,9 @@ class _SearchMixin:
     use_value = False    # True なら学習した評価関数を使う
     s_opp_dur = -1       # 自分の耐久がこの値以下なら、相手の次ターンの攻撃まで読む
     s_opp_turn = False   # 相手の次ターンの攻撃まで読む（検証では読まない方が良かった）
+    s_crn = False        # 候補の比較に共通の乱数を使う
+    s_mix = 1.0          # 深い読みの評価の割合（残りは自分のターン終了時点の評価）
+    s_depth = 0          # 深い先読み: 自分のターンの後、何手番ぶん実際に進めてから評価するか（1=相手のターン、2=さらに自分の次のターン）
     # 評価の重み
     w_win = 1000.0
     w_clock = 2.5        # レース差（相手が勝つまでのターン − 自分が勝つまでのターン）
@@ -186,9 +189,37 @@ class _SearchMixin:
                 h.start_phase(ho)
                 if h.winner is None:
                     h.ais[ho.idx].main_phase(h, ho)  # 相手は攻撃だけ
+            elif h.winner is None and self.s_depth > 0:
+                v0 = self.s_eval(h, me) if self.s_mix < 1.0 else 0.0   # 自分のターン終了時点の評価（浅い読み）
+                # 深い先読み: 相手のターン（配備・攻撃をすべて行う）→ 自分の次のターン … を s_depth 手番ぶん実際に進める
+                h.ais[ho.idx] = self._opp_model(g, ho.idx)
+                side = ho.idx
+                for _k in range(self.s_depth):
+                    if h.winner is not None or h.turn >= h.cfg["max_turns"]:
+                        break
+                    q = h.players[side]
+                    h.active = side
+                    h.turn += 1
+                    h.start_phase(q)
+                    if h.winner is None:
+                        h.ais[side].main_phase(h, q)
+                    if h.winner is None:
+                        h.end_phase(q)
+                    side = 1 - side
+                return self.s_mix * self.s_eval(h, me) + (1.0 - self.s_mix) * v0   # 深い読みと浅い読みを混ぜる
         except Exception:   # noqa: BLE001  複製内の想定外は候補ごと捨てる
             return None
         return self.s_eval(h, me)
+
+    def _opp_model(self, g, oi):
+        """先読みの中で相手役をするAI。相手の性格がわかればそれを、わからなければ標準のものを使う。"""
+        if getattr(self, "_om", None) is None:
+            real = g.ais[oi]
+            nm = getattr(real, "rollout_profile", None) or getattr(real, "name", "") or "default"
+            if nm not in PROFILES or getattr(PROFILES[nm], "search", False):
+                nm = "default"
+            self._om = make_ai(nm)
+        return self._om
 
     # ------------------------------------------------ メインフェイズ
     def main_phase(self, g: Game, p: Player):
@@ -216,8 +247,10 @@ class _SearchMixin:
             if len(cands) == 1:
                 return
             best, best_s = None, None
+            seeds = [self._srng.random() for _ in range(self.s_samples)]
             for act in cands:
-                vals = [self._s_rollout(g, p.idx, act, self._srng) for _ in range(self.s_samples)]
+                # s_crn: どの候補も同じ乱数（同じ山札の並び・同じ相手の手札）で比べ、運の差を消す
+                vals = [self._s_rollout(g, p.idx, act, random.Random(sd) if self.s_crn else self._srng) for sd in seeds]
                 vals = [v for v in vals if v is not None]
                 if not vals:
                     continue
