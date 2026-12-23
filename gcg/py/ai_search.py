@@ -41,6 +41,7 @@ class _SearchMixin:
     s_opp_dur = -1       # 自分の耐久がこの値以下なら、相手の次ターンの攻撃まで読む
     s_opp_turn = False   # 相手の次ターンの攻撃まで読む（検証では読まない方が良かった）
     s_crn = False        # 候補の比較に共通の乱数を使う
+    s_eps = 0.0          # 学習用: この確率で最善でない手を選ぶ（悪い手の結果も学ばせる）
     s_mix = 1.0          # 深い読みの評価の割合（残りは自分のターン終了時点の評価）
     s_depth = 0          # 深い先読み: 自分のターンの後、何手番ぶん実際に進めてから評価するか（1=相手のターン、2=さらに自分の次のターン）
     # 評価の重み
@@ -257,6 +258,8 @@ class _SearchMixin:
                 s = sum(vals) / len(vals)
                 if best_s is None or s > best_s:
                     best, best_s = act, s
+            if self.s_eps and self._srng.random() < self.s_eps:
+                best = self._srng.choice(cands)
             if best is None or best[0] == "end":
                 return
             if not self._s_apply(g, p, best):

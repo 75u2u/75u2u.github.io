@@ -3,6 +3,8 @@ import json
 import sim, engine
 from ai import make_ai, PROFILES
 import ai_learn
+import ai_nn
+import deck_nn
 
 _ready = False
 
@@ -81,6 +83,22 @@ def replay(deck_json, ai, opp_json, opp_ai, seed, names_json):
     L += [str(l).replace("P0:", names[0] + ":").replace("P1:", names[1] + ":") for l in g.logs]
     L += ["", f"勝者: {names[w] if w is not None else '引き分け'}（{(g.turn + 1) // 2}ターン目）"]
     return json.dumps({"log": "\n".join(L), "winner": w}, ensure_ascii=False)
+
+
+def set_nn(js):
+    """専用NN（対戦AI）を読み込む"""
+    return json.dumps(ai_nn.load(json.loads(js)))
+
+
+def set_deck_nn(js):
+    """デッキ構築用NNを読み込む"""
+    return deck_nn.load(json.loads(js))
+
+
+def propose(js):
+    """デッキ構築用NNによる入れ替え案"""
+    m = json.loads(js)
+    return json.dumps(deck_nn.propose(m["deck"], m["ai"], m["opps"], m["pool"], m.get("style") or None, m["sizes"], int(m["steps"]), int(m["seed"])))
 
 
 def set_models(js, cand):

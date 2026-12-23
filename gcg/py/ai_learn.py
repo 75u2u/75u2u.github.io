@@ -40,8 +40,8 @@ def base_of(name):
     return name
 
 
-def _learnify(base, suf, store):
-    S = PROFILES[base + "_s"]
+def _learnify(base, suf, store, on):
+    S = PROFILES[base + on]
 
     class L(S):
         learn_base = base
@@ -58,20 +58,24 @@ def _learnify(base, suf, store):
                     setattr(self, k, getattr(self, k) * v)    # それ以外は元の値に対する倍率
 
         def hand_eval(self, h, me):
-            return S.s_eval(self, h, me)
+            return S.hand_eval(self, h, me) if hasattr(S, "hand_eval") else S.s_eval(self, h, me)
 
         def s_eval(self, h, me):
-            v = S.s_eval(self, h, me)
+            v = S.s_eval(self, h, me)         # 専用NNの評価（NNが無ければ手作り評価）
             m = store.get(base)
             if m is None or "w" not in m or h.winner is not None:
                 return v
             a = m.get("alpha", 1.0)            # 学習した評価と手作り評価の混ぜ方（1=学習のみ）
-            return a * (predict(m, feats(h, me, v)) - 0.5) * 200.0 + (1.0 - a) * v
+            return a * (predict(m, feats(h, me, self.hand_eval(h, me))) - 0.5) * 200.0 + (1.0 - a) * v
     L.__name__ = suf + S.__name__
     PROFILES[base + "_" + suf] = L
 
 
-for _b in BASES:
-    if _b + "_s" in PROFILES:
-        _learnify(_b, "L", MODELS)
-        _learnify(_b, "C", CAND)
+def attach(on):
+    for b in BASES:
+        if b + on in PROFILES:
+            _learnify(b, "L", MODELS, on)
+            _learnify(b, "C", CAND, on)
+
+
+attach("_s")      # ai_nn を読み込むと _N（専用NN）の上に付け替わる

@@ -38,7 +38,7 @@ async function boot(opt) {
   URL.revokeObjectURL(stdLibURL);
   py.FS.mkdirTree("/app/data");
   const files = [["py/engine.py", "/app/engine.py"], ["py/ai.py", "/app/ai.py"], ["py/ai_search.py", "/app/ai_search.py"],
-    ["py/fastclone.py", "/app/fastclone.py"], ["py/sim.py", "/app/sim.py"], ["py/webapi.py", "/app/webapi.py"], ["py/play.py", "/app/play.py"], ["py/ai_learn.py", "/app/ai_learn.py"], ["py/ai_value_feat.py", "/app/ai_value_feat.py"], ["tools/import_cards.py", "/app/import_cards.py"],
+    ["py/fastclone.py", "/app/fastclone.py"], ["py/sim.py", "/app/sim.py"], ["py/webapi.py", "/app/webapi.py"], ["py/play.py", "/app/play.py"], ["py/ai_learn.py", "/app/ai_learn.py"], ["py/ai_nn.py", "/app/ai_nn.py"], ["py/deck_nn.py", "/app/deck_nn.py"], ["py/ai_value_feat.py", "/app/ai_value_feat.py"], ["tools/import_cards.py", "/app/import_cards.py"],
     ["data/cards_gcg.json", "/app/data/cards_gcg.json"], ["data/banlist.json", "/app/data/banlist.json"]];
   await Promise.all(files.map(async ([src, dst]) => { py.FS.writeFile(dst, await getText(src)); }));
   if (opt.cardsText) py.FS.writeFile("/app/data/cards_gcg.json", opt.cardsText);   // 先に起動したエンジンが最新化した内容
@@ -61,9 +61,12 @@ async function boot(opt) {
   py.runPython("import webapi");
   api = py.pyimport("webapi");
   play = py.pyimport("play");
-  return { ...JSON.parse(api.init()), sync };
+  const info = JSON.parse(api.init());
+  api.set_nn(txt(await getText("data/ai_nn.json")));      // 対戦AIの専用ニューラルネット
+  return { ...info, sync };
 }
-let ready = null;
+const txt = (b) => (typeof b === "string" ? b : new TextDecoder().decode(b));
+let ready = null, deckNN = false;
 self.onmessage = async (ev) => {
   const m = ev.data;
   try {
@@ -74,7 +77,10 @@ self.onmessage = async (ev) => {
     else if (m.type === "batch") res = JSON.parse(api.batch(JSON.stringify(m.deck), m.ai, JSON.stringify(m.opp), m.oppAi, m.n, m.seed));
     else if (m.type === "replay") res = JSON.parse(api.replay(JSON.stringify(m.deck), m.ai, JSON.stringify(m.opp), m.oppAi, m.seed, JSON.stringify(m.names)));
     else if (m.type === "selfplay") res = JSON.parse(api.selfplay(JSON.stringify(m.deck), m.ai, JSON.stringify(m.opp), m.oppAi, m.n, m.seed));
-    else if (m.type === "models") res = JSON.parse(api.set_models(JSON.stringify(m.models || {}), m.cand ? 1 : 0));
+    else if (m.type === "propose") {
+      if (!deckNN) { api.set_deck_nn(txt(await getText("data/deck_nn.json"))); deckNN = true; }      // デッキ構築用NNは使うときに読む
+      res = JSON.parse(api.propose(JSON.stringify(m)));
+    } else if (m.type === "models") res = JSON.parse(api.set_models(JSON.stringify(m.models || {}), m.cand ? 1 : 0));
     else if (m.type === "play_new") res = JSON.parse(play.new_game(JSON.stringify(m.deck), JSON.stringify(m.opp), m.oppAi, m.seed, m.first));
     else if (m.type === "play_do") res = JSON.parse(play.do(m.kind, JSON.stringify(m.arg ?? null)));
     postMessage({ id: m.id, ok: true, res });

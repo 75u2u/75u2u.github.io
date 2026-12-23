@@ -294,7 +294,7 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
     <div class="muted" id="ainfo" style="margin-top:6px"></div>
     <div class="steps">
       <div class="step" id="as1"><div class="no">1</div><div><b>優勝デッキを順位づけ</b><div class="d" id="as1d">同じスタイルの優勝デッキどうしを比べ、出発点と、動かすAIを決めます。</div></div></div>
-      <div class="step" id="as2"><div class="no">2</div><div><b>カードを入れ替えて調整</b><div class="d" id="as2d">カードを少しずつ変えたデッキを大量に戦わせ、どのカードが勝率に効くかを割り出して入れ替えます。</div></div></div>
+      <div class="step" id="as2"><div class="no">2</div><div><b>カードを入れ替えて調整</b><div class="d" id="as2d">専用のNNが数千通りの入れ替えを採点し、有望な案だけを実際に対戦させて絞ります。</div></div></div>
       <div class="step" id="as3"><div class="no">3</div><div><b>先読みするAIで比べ直す</b><div class="d" id="as3d">偶然の当たりを除くため、調整前・調整後・前回の最良を新しい乱数で再試合させます。差がはっきりしなければ元のデッキを残します。</div></div></div>
       <div class="step" id="as4"><div class="no">4</div><div><b>一番勝率の高いデッキを選ぶ</b><div class="d" id="as4d">調整しても上回らなければ、元のデッキを選びます。</div></div></div>
     </div>
@@ -306,7 +306,17 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
 </section>
 
 <section id="learn">
-  <p class="lead">AI同士を対戦させた棋譜から「この局面で勝てる確率」を学び、今のAIに勝ち越した性格だけを採用します。採用した評価は、強さ「最強」で使われます。</p>
+  <p class="lead">対戦AIは専用のニューラルネット（NN）で判断します。ここでは、最新の優勝デッキ同士の対戦から追加で学び、今のAIに勝ち越した性格だけを「最強」に反映します。</p>
+  <details class="panel"><summary><b>専用NNのしくみと、報酬・罰</b></summary>
+    <table style="margin-top:6px"><tr><th>NNの役割</th><th>内容</th></tr>
+      <tr><td>局面を読む</td><td>場のユニットと手札を1枚ずつ読み、勝つ確率を出します。手を選ぶとき、相手の番と自分の次の番まで進めた局面を採点します。</td></tr>
+      <tr><td>ブロックする</td><td>「受ける」「誰でブロックするか」を実際に進めて比べます。</td></tr>
+      <tr><td>手札を引き直す</td><td>残した場合と引き直した場合の勝ちやすさを比べます。</td></tr></table>
+    <table style="margin-top:10px"><tr><th>報酬（学習時の加点）</th><th>罰（学習時の減点）</th></tr>
+      <tr><td>勝つ（早いほど大きい）</td><td>負ける（早いほど重い）</td></tr>
+      <tr><td>シールド・ベースを削る</td><td>シールド・ベースを失う</td></tr>
+      <tr><td>相手の場のコストを減らす</td><td>自分の場のコストを失う</td></tr>
+      <tr><td></td><td>資源を余らせる／手札が切れる／重いカードを抱える／残り耐久より多い攻撃役を放置する</td></tr></table></details>
   <div class="panel">
     <div class="row">
       <label>自己対戦 <select id="lgames"><option>400</option><option selected>800</option><option>1600</option><option>3200</option></select> 試合</label>
@@ -346,7 +356,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境では無視 */ } },
 };
 
-const APP_VERSION = "1.10.0";
+const APP_VERSION = "2.0.0";
 const REPO_RAW = "https://raw.githubusercontent.com/75u2u/75u2u.github.io/master/gcg/";   // 毎日の自動更新が書き込む場所
 const UPSTREAM_CARDS = "https://raw.githubusercontent.com/yzRobo/gcg-api/main/data/cards.json";
 // 実行中の処理を見える化するパネル
@@ -432,11 +442,12 @@ function mkWorker() {
     .then(async (r) => { await w.call({ type: "models", models: MODELS }); return r; });
   workers.push(w); return w;
 }
-let LOCALM = store.get("gcg.models", {}), BUNDLED = {}, MODELS = {};
+let LOCALM = store.get("gcg.models2", {}), BUNDLED = {}, MODELS = {};
 // 同梱のAI設定に、この端末で学習した評価を重ねる。先読みの深さなどの設定（pm）は同梱のものを使う
 function mergeModels() { MODELS = {}; for (const b of new Set([...Object.keys(BUNDLED), ...Object.keys(LOCALM)])) MODELS[b] = LOCALM[b] ? { alpha: 1, ...LOCALM[b], pm: (BUNDLED[b] || {}).pm || {} } : BUNDLED[b]; }
 // 学習中は試合数が要るので、深い先読みを外した設定で対戦させる
-const shallow = (ms) => Object.fromEntries(Object.entries(ms).map(([b, m]) => [b, { ...m, pm: Object.fromEntries(Object.entries(m.pm || {}).filter(([k]) => !k.startsWith("s_"))) }]));
+const SHALLOW = { s_depth: 0, s_samples: 2, s_crn: false };
+const shallow = (ms) => Object.fromEntries(LBASES.map((b) => [b, { ...(ms[b] || {}), pm: SHALLOW }]));
 let SYNC_URL = null, CACHED_CARDS = null, CARDS_TEXT = null, SYNCINFO = { when: null, added: [], err: null };
 const sendModels = (models, cand) => Promise.all(workers.map((w) => w.ready.then(() => w.call({ type: "models", models, cand })).catch(() => 0)));
 // 仕事の一覧を全ワーカーで分担して実行する
@@ -622,7 +633,7 @@ let running = false, stopFlag = false, RES = {};
 const LBASES = ["mf", "aggro2", "trade", "default", "g_def", "g_def_kd", "trade_kd"];
 const LNAME = { mf: "MF", aggro2: "アグロ", trade: "盤面重視", default: "バランス", g_def: "守り", g_def_kd: "コントロール", trade_kd: "盤面重視（守り）" };
 const baseOf = (ai) => ai.replace(/_(s|L|C)$/, "");
-function aiName(base, lvl) { const b = baseOf(base); return lvl === "f" ? b : lvl === "L" && LBASES.includes(b) ? b + "_L" : b + "_s"; }
+function aiName(base, lvl) { const b = baseOf(base); return lvl === "f" ? b : lvl === "L" && LBASES.includes(b) ? b + "_L" : LBASES.includes(b) ? b + "_K" : b + "_s"; }   // K=専用NN・標準、L=専用NN・最強（先読みが深い）
 async function runEval() {
   if (running || BUSY) return say("ほかの計算が動いています。終わってから実行してください。");
   if (lastErrs && lastErrs.length) say("デッキが大会ルールに合っていませんが、そのまま評価します。");
@@ -846,76 +857,35 @@ function styleOf(d) {
 }
 // 調整でスタイルが別物にならないための条件
 function styleOk(style, cards) { const s = deckStat(cards); return style === "aggro" ? s.lv < 3.2 : style === "mid" ? s.lv >= 3.2 : style === "control" ? s.co >= 2.2 && s.blk >= 10 : true; }
-// 同じ色の優勝デッキでの平均採用枚数（0〜1）。同じスタイルのデッキは2倍に数える
-function adoption(cards, style) {
-  const cols = new Set(Object.keys(cards).map((k) => BY[k].color)), A = {}; let W = 0;
-  for (const d of [...META.decks, ...SAMPLES.decks.filter((x) => x.style)]) {
-    const dc = new Set(Object.keys(d.cards).filter((k) => BY[k]).map((k) => BY[k].color)); if ([...cols].some((c) => !dc.has(c))) continue;
-    const w = (d.weight || 1) * (style && styleOf(d) === style ? 2 : 1); W += w; for (const [id, k] of Object.entries(d.cards)) A[id] = (A[id] || 0) + w * k / 4;
-  }
-  for (const k of Object.keys(A)) A[k] /= W; return A;
-}
 // 勝率の標準誤差（相手の重みつき、相手ごと n 試合）
 function seOf(p, opps, n) { let w = 0, w2 = 0; for (const o of opps) { const x = o.weight || 1; w += x; w2 += x * x; } return Math.sqrt(Math.max(p * (1 - p), 0.04) * w2 / (w * w) / n); }
 // 差が偶然の幅（標準誤差1つ分）を超えているか
 const clearly = (p1, p0, opps, n) => p1 - p0 > Math.hypot(seOf(p1, opps, n), seOf(p0, opps, n));
-// 連立方程式を解く（リッジ回帰用）
-function solve(A, y) {
-  const n = y.length, M = A.map((r, i) => [...r, y[i]]);
-  for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; [M[i], M[p]] = [M[p], M[i]];
-    for (let r = i + 1; r < n; r++) { const f = M[r][i] / M[i][i]; if (f) for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c]; } }
-  const x = Array(n).fill(0); for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let c = i + 1; c < n; c++) s -= M[i][c] * x[c]; x[i] = s / M[i][i]; } return x;
-}
-// 1枚ずつ比べると差が偶然に埋もれるので、
-// ①カードを少しずつ変えたデッキを大量に作って戦わせ → ②カード1枚あたりの勝率への効きをまとめて推定（リッジ回帰）
-// → ③効きの良い順に2・4・6枚入れ替えた案を競わせ、一番良い案を新しい乱数で今のデッキと比較
-// 速いAIの結果は試合数を稼げるが先読みAIと傾向がずれるので、重みを下げて混ぜる。最後の採否は autoBuild 側で厳しく判定する
+// デッキ構築用の専用NN（py/deck_nn.py）で調整する
+// ①NNが数千案を採点して、入れ替え枚数の違う有望な案を出す（報酬＝予測勝率、罰＝苦手な相手・未知の構築・離れすぎ）
+// → ②案どうしを実際に対戦させて絞る → ③新しい乱数で今のデッキと比べ、上回れば採用。採用したデッキから次の回を始める
 async function optimize(start, style, base0, opps, p, lvl, log, stop, onRound) {
-  let cur = { ...start }, accepted = 0; const myai = aiName(base0, lvl), D = p.Df + p.D, all = swapPool(cur), A = adoption(cur, style), sd = () => 1 + Math.floor(Math.random() * 1e8), tried = new Set();
-  const pick = (ids, w) => { let t = 0; const ws = ids.map((i) => { const x = w(i); t += x; return x; }); let r = Math.random() * t; for (let i = 0; i < ids.length; i++) { r -= ws[i]; if (r <= 0) return ids[i]; } return ids[ids.length - 1]; };
-  const valid = async (d) => (!style || styleOk(style, d)) && !(await workers[0].call({ type: "validate", deck: d })).length;
+  let cur = { ...start }, accepted = 0; const myai = aiName(base0, lvl), sd = () => 1 + Math.floor(Math.random() * 1e8), key = (d) => JSON.stringify(Object.entries(d).sort()), tried = new Set([key(cur)]);
+  const nopp = opps.map((o) => ({ cards: o.cards, ai: baseOf(o.ai), weight: o.weight || 1, arch: o.arch })), pool = swapPool(cur);
   await workers[0].ready;
-  const mem = [];   // これまでの全試作デッキの結果（回をまたいで使い回す）
   for (let r = 1; r <= p.rounds && !stop(); r++) {
-    if (onRound) onRound(r, p.rounds);
-    // 今回試すカード：優勝デッキでの採用が多いものを優先
-    const inn = new Set(); for (let t = 0; t < 400 && inn.size < p.P; t++) inn.add(pick(all, (i) => 0.08 + (A[i] || 0)));
-    const I = [...new Set([...inn, ...Object.keys(cur)])], ds = [];
-    for (let t = 0; t < D * 6 && ds.length < D; t++) {
-      const d = { ...cur }; for (let s = 0; s < 5; s++) { const o = pick(Object.keys(d), () => 1), i = pick(I, () => 1), k = Math.min(d[o], pick([1, 2], () => 1)); if (o === i || (d[i] || 0) + k > 4) continue; d[o] -= k; if (!d[o]) delete d[o]; d[i] = (d[i] || 0) + k; }
-      if (await valid(d)) ds.push({ d, w: 0, n: 0, l: ds.length < p.Df ? "f" : lvl, g: r + (ds.length < p.Df ? "f" : "s"), v: ds.length < p.Df && lvl !== "f" ? 0.4 : 1 });
-    }
-    if (ds.length < 20) { log(`${r}回目：試せる案が足りません`); break; }
-    const base = sd(), msgs = []; ds.forEach((x, j) => opps.forEach((o, k) => msgs.push({ type: "batch", deck: x.d, ai: aiName(base0, x.l), opp: o.cards, oppAi: aiName(o.ai, x.l), n: 1, seed: base + j * 131 + k, _x: x, _w: o.weight || 1 })));
-    const send = msgs.map(({ _x, _w, ...m }, i) => ({ ...m, _i: i }));
-    await poolRun(send, (res, m) => { const q = msgs[m._i]; q._x.w += res.w * q._w; q._x.n += q._w; }, stop); if (stop()) break;
-    mem.push(...ds.filter((x) => x.n));
-    // 効きの推定
-    const ids = [...new Set(mem.flatMap((x) => Object.keys(x.d)))], at = Object.fromEntries(ids.map((x, i) => [x, i])), gr = {}, mu = mem.reduce((s, x) => s + x.w / x.n, 0) / mem.length;
-    for (const x of mem) { const q = gr[x.g] || (gr[x.g] = { n: 0, y: 0, x: Array(ids.length).fill(0) }); q.n++; q.y += x.w / x.n; for (const [c, k] of Object.entries(x.d)) q.x[at[c]] += k; }
-    const G = ids.map(() => Array(ids.length).fill(0)), v = Array(ids.length).fill(0);
-    for (const x of mem) { const q = gr[x.g], row = q.x.map((m) => -m / q.n); for (const [c, k] of Object.entries(x.d)) row[at[c]] += k; const y = x.w / x.n - q.y / q.n; for (let i = 0; i < ids.length; i++) { const ri = row[i] * x.v; if (!ri) continue; v[i] += ri * y; const gi = G[i]; for (let j = 0; j < ids.length; j++) gi[j] += ri * row[j]; } }
-    const lam = seOf(mu, opps, 1) ** 2 / 0.007 ** 2; for (let i = 0; i < ids.length; i++) G[i][i] += lam;
-    const be = solve(G, v), eff = (c) => be[at[c]] || 0;
-    // 効きの良い順に入れ替えた案（2・4・6枚）
-    const cs = []; let d = { ...cur }; for (let s = 1; s <= 6; s++) {
-      const os = Object.keys(d).sort((a, b) => eff(a) - eff(b)), is = ids.filter((i) => (d[i] || 0) < 4).sort((a, b) => eff(b) - eff(a)); let ok = null;
-      for (const o of os.slice(0, 6)) for (const i of is.slice(0, 6)) { const g = eff(i) - eff(o); if (i === o || g < 0.003 || (ok && g <= ok.g)) continue; const e = { ...d }; e[o]--; if (!e[o]) delete e[o]; e[i] = (e[i] || 0) + 1; if (await valid(e)) ok = { e, g }; }
-      if (!ok) break; d = ok.e; if (s % 2 === 0) cs.push({ d });
-    }
-    const n0 = cs.length; for (let i = cs.length - 1; i >= 0; i--) { const k = JSON.stringify(Object.entries(cs[i].d).sort()); if (tried.has(k)) cs.splice(i, 1); else tried.add(k); }
-    if (!cs.length) { log(`${r}回目：${ds.length}案を試し、${n0 ? "前と同じ案しか出ず" : "良くなりそうな入れ替えなし"}`); continue; }
-    const s2 = sd(); for (const c of cs) { const q = await evalDeck(c.d, myai, opps, p.nr, s2, lvl, stop); if (!q.done) break; c.wr = q.wr; } if (stop()) break;
-    cs.sort((a, b) => b.wr - a.wr); d = cs[0].d; const desc = deckDiff(cur, d).map((x) => `${BY[x.id].name} ${x.from}→${x.to}`).join("、");
-    const s3 = sd(), c3 = await evalDeck(d, myai, opps, p.nv, s3, lvl, stop), b3 = await evalDeck(cur, myai, opps, p.nv, s3, lvl, stop); if (!c3.done || !b3.done) break;
+    if (onRound) onRound(r, p.rounds, "NNが案を考えています");
+    const cs = []; await poolRun([4, 8, 12, 16].map((z) => ({ type: "propose", deck: cur, ai: baseOf(base0), opps: nopp, pool, style: style || "", sizes: [z], steps: p.steps, seed: sd() })), (res) => cs.push(...res), stop);
+    if (stop()) break;
+    const fresh = []; for (const c of cs) { const k = key(c.d); if (!tried.has(k)) { tried.add(k); fresh.push(c); } }
+    if (!fresh.length) { log(`${r}回目：新しい案なし`); break; }
+    if (onRound) onRound(r, p.rounds, `${fresh.length}案を対戦で比べています`);
+    const s2 = sd(); for (const c of fresh) { const q = await evalDeck(c.d, myai, opps, p.nr, s2, lvl, stop); if (!q.done) break; c.r = q.wr; } if (stop()) break;
+    fresh.sort((a, b) => b.r - a.r); const d = fresh[0].d, s3 = sd(), desc = deckDiff(cur, d).map((x) => `${BY[x.id].name} ${x.from}→${x.to}`).join("、");
+    const c3 = await evalDeck(d, myai, opps, p.nv, s3, lvl, stop), b3 = await evalDeck(cur, myai, opps, p.nv, s3, lvl, stop); if (!c3.done || !b3.done) break;
     const ok = c3.wr > b3.wr; if (ok) { cur = d; accepted++; }
-    log(`${r}回目：${ok ? "採用" : "上回らず不採用"}　${desc}（別の乱数で ${pct(b3.wr)} → ${pct(c3.wr)}）`);
+    log(`${r}回目：${ok ? "採用" : "上回らず不採用"}　${desc}（NNの予測 ${pct(fresh[0].wr0)} → ${pct(fresh[0].wr)}、別の乱数での対戦 ${pct(b3.wr)} → ${pct(c3.wr)}）`);
   }
   return { cards: cur, accepted };
 }
 const deckDiff = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((id) => (a[id] || 0) !== (b[id] || 0)).map((id) => ({ id, from: a[id] || 0, to: b[id] || 0 }));
 // ---------------------------------------------------------------- 最強デッキ（スタイル別に勝率を最大化）
-const APRE = { q: { n1: 6, T: 1, rounds: 1, Df: 200, D: 0, P: 14, nr: 8, nv: 15, n3: 10, tl: "f" }, s: { n1: 10, T: 1, rounds: 2, Df: 240, D: 75, P: 14, nr: 10, nv: 20, n3: 20, tl: "s" }, d: { n1: 20, T: 2, rounds: 5, Df: 400, D: 150, P: 20, nr: 20, nv: 40, n3: 40, tl: "s" } };   // tl：調整に使うAI（速いAIで見つけた改善は先読みAIでは消えやすいので、標準以上は先読みAIで調整する）
+const APRE = { q: { n1: 4, T: 1, rounds: 1, steps: 700, nr: 3, nv: 6, n3: 8, tl: "s" }, s: { n1: 10, T: 1, rounds: 2, steps: 1500, nr: 6, nv: 12, n3: 16, tl: "s" }, d: { n1: 20, T: 2, rounds: 4, steps: 3000, nr: 12, nv: 24, n3: 40, tl: "s" } };
 let AUTO = { stop: false }, CURBEST = null;
 const bestOf = () => store.get("gcg.best", {});
 function autoStarts(style) {
@@ -980,7 +950,7 @@ async function autoBuild() {
       const nx = (bestOf()[s] || {}).next; if (nx && Object.keys(nx.cards).every((i) => BY[i]) && !(await workers[0].call({ type: "validate", deck: nx.cards })).length) { tops[T - 1] = { ...tops[T - 1], name: nx.name, ai: nx.ai, cards: nx.base, from: nx.cards }; log("前回の途中の案から続けます"); }
       if (s !== "cur") for (const t of tops) { if (t.from) continue;
         const ais = [...new Set([t.ai, ...STYLE_AI[s]])]; if (ais.length < 2) continue; let b = null; const sd = 1 + Math.floor(Math.random() * 1e8);
-        for (const a of ais) { say2(1, `${esc(t.name)} を動かすAIを選んでいます：${LNAME[a] || a}`); const v = await evalDeck(t.cards, a, opps, p.n1 * 2, sd, "f", stop); chk(); if (!b || v.wr > b.wr) b = { wr: v.wr, a }; }
+        for (const a of ais) { say2(1, `${esc(t.name)} を動かすAIを選んでいます：${LNAME[a] || a}`); const v = await evalDeck(t.cards, aiName(a, "s"), opps, p.n1, sd, "s", stop); chk(); if (!b || v.wr > b.wr) b = { wr: v.wr, a }; }
         t.ai = b.a;
       }
       stepState(1, "done", `<b>${esc(nm)}</b>　${starts.length}デッキ中の上位：${tops.map((t) => `${esc(t.name)} ${pct(t.wr)}（AI：${LNAME[t.ai] || t.ai}）`).join("／")}`);
@@ -988,7 +958,7 @@ async function autoBuild() {
       const fin = [];
       for (const [i, t] of tops.entries()) {
         log(`・${t.name}（AI：${LNAME[t.ai] || t.ai}）`);
-        const r = await optimize(t.from || t.cards, s === "cur" ? null : s, t.ai, opps, p, p.tl, log, stop, (k, K) => { say2(2, `${i + 1} / ${T}デッキ目：${esc(t.name)}　${k} / ${K}回目`); bar(0.15 + 0.6 * (i + (k - 1) / K) / T); }); chk();
+        const r = await optimize(t.from || t.cards, s === "cur" ? null : s, t.ai, opps, p, p.tl, log, stop, (k, K, m) => { say2(2, `${i + 1} / ${T}デッキ目：${esc(t.name)}　${k} / ${K}回目　${m}`); bar(0.15 + 0.6 * (i + (k - 1) / K) / T); }); chk();
         fin.push({ key: i, name: t.name, tag: "調整前", cards: t.cards, ai: t.ai }); if (r.accepted || t.from) fin.push({ key: i, name: t.name, tag: "調整後", cards: r.cards, base: t.cards, ai: t.ai, acc: r.accepted });
       }
       stepState(2, "done", fin.filter((x) => x.tag === "調整後").map((x) => `${esc(x.name)}：${x.acc}回採用`).join("／") || "はっきり良くなる入れ替えは見つかりませんでした。");
@@ -1063,7 +1033,7 @@ async function learnRun() {
     for (const [b, d] of Object.entries(D)) {
       if (!LBASES.includes(b) || d.Y.length < 200) continue;
       ent[b] = { t: now, base: b, states: AY.length, auc: m.auc, w: 0, n: 0, adopted: false };
-      cand[b] = { mu: m.mu, sd: m.sd, w: m.w, b: m.b, clip: 4, pm: (shallow(MODELS)[b] || {}).pm };
+      cand[b] = { mu: m.mu, sd: m.sd, w: m.w, b: m.b, clip: 4, alpha: 0.3, pm: SHALLOW };
     }
     await sendModels(cand, true);
     const vj = []; for (const b of Object.keys(cand)) { const ds = META.decks.filter((d) => baseOf(d.ai) === b); for (let k = 0; k < V; k += 4) { const d = ds[(k / 4) % ds.length]; vj.push({ type: "batch", deck: d.cards, ai: b + "_C", opp: d.cards, oppAi: b + "_L", n: 4, seed: s0 + 7777 + k, _b: b }); } }
@@ -1071,7 +1041,7 @@ async function learnRun() {
     if (LRN.stop) throw new Error("途中で止めました（採用は行っていません）。");
     const got = [];
     for (const b of Object.keys(cand)) if (ent[b].n >= 40 && ent[b].w / ent[b].n >= 0.55) { LOCALM[b] = { ...cand[b], gen: ((MODELS[b] || {}).gen || 0) + 1 }; ent[b].adopted = true; got.push(LNAME[b]); }
-    store.set("gcg.models", LOCALM); mergeModels(); store.set("gcg.learnlog", hist.concat(Object.values(ent)).slice(-60));
+    store.set("gcg.models2", LOCALM); mergeModels(); store.set("gcg.learnlog", hist.concat(Object.values(ent)).slice(-60));
     await sendModels(MODELS, false); bar(1);
     msg(got.length ? `完了：${got.join("、")} のAIを学習版に更新しました。` : "完了：今回は今のAIを上回るものがなく、採用はありません。もう一度まわすか、自己対戦の試合数を増やしてください。");
   } catch (e) { $("#lmsg").innerHTML = `<span class="${LRN.stop ? "muted" : "err"}">${esc(e.message)}</span>`; await sendModels(MODELS, false); }
@@ -1148,7 +1118,7 @@ document.addEventListener("click", (e) => {
   const da = e.target.closest("[data-dact]"); if (da) deckAct(da.dataset.dact, da.dataset.dref);
 });
 $("#lrun").onclick = learnRun; $("#lstop").onclick = () => { LRN.stop = true; };
-$("#lreset").onclick = () => { if (sure("lreset", "学習したAIと記録を消します。")) { LOCALM = {}; mergeModels(); store.set("gcg.models", {}); store.set("gcg.learnlog", []); sendModels(MODELS, false); renderLearn(); } };
+$("#lreset").onclick = () => { if (sure("lreset", "学習したAIと記録を消します。")) { LOCALM = {}; mergeModels(); store.set("gcg.models2", {}); store.set("gcg.learnlog", []); sendModels(MODELS, false); renderLearn(); } };
 $("#csmode").oninput = renderCS;
 $("#csclear").onclick = () => { const m = $("#csmode").value; if (sure("cs" + m, "このデッキのカード別勝率を消します。")) { const all = store.get("gcg.cardstats", {}); if (all[m]) delete all[m][curName()]; store.set("gcg.cardstats", all); renderCS(); } };
 $("#help").onclick = showInfo;
