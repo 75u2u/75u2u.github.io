@@ -32,7 +32,7 @@ jobs:
       - name: 動作確認（優勝デッキ同士を対戦させる）
         run: python tools/selftest.py
       - name: カード効果の検証
-        run: python tools/test_cards.py
+        run: python tools/test_cards.py && python tools/test_play.py 150
       - name: カードの文章と実装の突き合わせ
         run: python tools/audit.py
       - name: 版情報を更新

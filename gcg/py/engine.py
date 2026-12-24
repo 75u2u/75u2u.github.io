@@ -264,10 +264,12 @@ class Game:
             x = fx.X(self, p, None, c)
             a = alt["alt"]
             if "destroy" in a:
-                t = min(fx.pool(x, {**a["destroy"], "side": "me"}), key=Unit.value)
+                T = fx.pool(x, {**a["destroy"], "side": "me"})
+                t = fx.pick(self, p, c, T, lambda: min(T, key=Unit.value), "コストの代わりに破壊する自分のユニット")
                 self.destroy_unit(p, t, ("fx", p, c))
             else:
-                h = min([h for h in p.hand if h is not c and fx.cmatch(a["discard"], h)], key=lambda h: h.cost)
+                H = [h for h in p.hand if h is not c and fx.cmatch(a["discard"], h)]
+                h = fx.pick(self, p, c, H, lambda: min(H, key=lambda h: h.cost), "コストの代わりに捨てるカード")
                 p.hand.remove(h)
                 p.trash.append(h)
             co = alt["set_cost"]
@@ -559,7 +561,13 @@ class Game:
         x = fx.X(self, p, None, c)
         hosts = [u for u in p.units if u.pilot is None and not u.kw("no_pair") and fx.match(x, f, u)]
         if hosts:
-            u = max(hosts, key=lambda x: (link_ok(x.card, c), x.ap))
+            f = getattr(self.ais[p.idx] if self.ais else None, "fx_choose", None)
+            if f is not None:
+                u = next(iter(f(self, p, c, hosts, 1, "このカードをセットするユニット", True)), None)
+                if u is None:
+                    return
+            else:
+                u = max(hosts, key=lambda x: (link_ok(x.card, c), x.ap))
             p.trash.remove(c)
             self.do_pair(p, c, u)
 
@@ -706,11 +714,11 @@ class Game:
             L = [t for t in opp.units if t.rested and not self.untargetable(t, opp)]
             if not L:
                 raise ValueError("このユニットは相手プレイヤーを攻撃対象にできない")
-            target = max(L, key=lambda t: (u.ap >= t.hp, t.value()))
+            target = fx.pick(self, p, u.card, L, lambda: max(L, key=lambda t: (u.ap >= t.hp, t.value())), "アタックする相手のユニット")
         if "taunt" in self._aura or any("taunt" in t.flags or "taunt" in c.st_self for t in opp.units for c in fx._cards(t)):
             L = [t for t in opp.units if fx.taunt(t, u) and not self.untargetable(t, opp)]
             if L and target not in L:        # 「可能なら～を攻撃対象に選ぶ」
-                target = min(L, key=lambda t: (u.ap < t.hp, t.ap >= u.hp, -t.value()))
+                target = fx.pick(self, p, u.card, L, lambda: min(L, key=lambda t: (u.ap < t.hp, t.ap >= u.hp, -t.value())), "アタックする相手のユニット")
         u.rested = True
         p.tl["atk"] = True
         self._batt_on, self._attacker, self._battling, self._redirect = True, u, target, None
@@ -833,7 +841,8 @@ class Game:
         s = opp.shields.pop()
         self.log(f"  シールド破壊 -> {s.name} (残{len(opp.shields)})")
         opp.stats["bursts"] = opp.stats.get("bursts", 0) + 1
-        if not run_effects(self, opp, s, "burst", None):
+        ask = getattr(self.ais[opp.idx] if self.ais else None, "use_burst", None)   # 人が操作中なら、使うかどうかを聞く
+        if (ask is not None and not ask(self, opp, s)) or not run_effects(self, opp, s, "burst", None):
             opp.trash.append(s)
 
     def _area_safe(self, opp: Player, amount, u, battle, shields):

@@ -534,6 +534,12 @@ def feasible(x, st):
     return True
 
 
+def pick(g, q, c, L, dflt, text):
+    """q が1つ選ぶ。人が操作中なら聞き、AI なら dflt() の決め方に従う"""
+    f = getattr(g.ais[q.idx] if g.ais else None, "fx_choose", None)
+    return f(g, q, c, L, 1, text, False)[0] if f is not None and len(L) > 1 else dflt()
+
+
 def choose(x, L, n, key, text, opt=False, upto=False):
     """L から n 個選ぶ（人が操作中なら聞く）"""
     if not L: return []
@@ -601,12 +607,15 @@ def step(x, st):
     if o in ("discard", "op_discard"):
         q = p if o == "discard" else opp
         x.did = 0
-        if o == "op_discard" and st.get("may") and (len(q.hand) == 0 or g.ais[q.idx].keep_value(g, q, g.ais[q.idx].choose_discard(g, q)) > 5 if hasattr(g.ais[q.idx], "keep_value") else True): return
+        yes = getattr(g.ais[q.idx], "ask_yes", None) if o == "op_discard" and st.get("may") and q.hand else None
+        if yes is not None:
+            if not yes(g, q, x.c, "手札を1枚捨てて、相手の効果を防ぎますか？", "捨てる", "捨てない"): return
+        elif o == "op_discard" and st.get("may") and (len(q.hand) == 0 or g.ais[q.idx].keep_value(g, q, g.ais[q.idx].choose_discard(g, q)) > 5 if hasattr(g.ais[q.idx], "keep_value") else True): return
         for _ in range(st["n"]):
             L = [h for h in q.hand if h is not x.c and cmatch(st.get("f", {}), h)]
             if not L: break
             ai = g.ais[q.idx]
-            d = ai.choose_discard(g, q)
+            d = ai.choose_discard(g, q, pool=L) if hasattr(ai, "ask_yes") else ai.choose_discard(g, q)
             if d not in L: d = min(L, key=lambda h: ai.keep_value(g, q, h)) if hasattr(ai, "keep_value") else L[0]
             q.hand.remove(d); q.trash.append(d); x.did += 1
             if o == "op_discard": q.tl["disc_by_op"] = True
@@ -617,12 +626,12 @@ def step(x, st):
     if o == "op_choose":        # 相手が自分のユニットを1体選ぶ
         L = pool(x, st["sel"]); x.did = 0
         if L:
-            t = min(L, key=Unit.value); act(x, t, {"a": st["a"]}, st); x.did = 1
+            t = pick(g, opp, x.c, L, lambda: min(L, key=Unit.value), "効果を受ける自分のユニット"); act(x, t, {"a": st["a"]}, st); x.did = 1
         return
     if o == "duel_each":
         if p.units and opp.units:
             a = choose(x, list(p.units), 1, lambda t: t.ap, "戦わせる自分のユニット")[0]
-            b = max(opp.units, key=lambda t: (t.ap >= a.hp, t.hp > a.ap, -t.value())); g.duel(a, b)
+            b = pick(g, p, x.c, list(opp.units), lambda: max(opp.units, key=lambda t: (t.ap >= a.hp, t.hp > a.ap, -t.value())), "戦わせる相手のユニット"); g.duel(a, b)
         return
     if o == "shield_hand":
         x.did = 0
@@ -671,7 +680,7 @@ def step(x, st):
         x.did = len(x.milled); return
     if o == "milled_hand":
         L = [c for c in x.milled if cmatch(st["f"], c) and c in p.trash]
-        if L: c = max(L, key=lambda c: c.ap + c.hp); p.trash.remove(c); p.hand.append(c); p.seen.add(c.id)
+        if L: c = pick(g, p, x.c, L, lambda: max(L, key=lambda c: c.ap + c.hp), "手札に加えるカード"); p.trash.remove(c); p.hand.append(c); p.seen.add(c.id)
         return
     if o == "token":
         q = opp if st.get("who") == "op" else p; k = st["k"]
@@ -696,11 +705,11 @@ def step(x, st):
     if o == "hand_pair":
         L = [h for h in p.hand if cmatch(st["f"], h)]; x.did = 0
         if L and u is not None and u in p.units and u.pilot is None:
-            c = max(L, key=lambda h: (link_ok(u.card, h), h.pilot_ap + h.pilot_hp)); p.hand.remove(c); g.do_pair(p, c, u); x.did = 1
+            c = pick(g, p, x.c, L, lambda: max(L, key=lambda h: (link_ok(u.card, h), h.pilot_ap + h.pilot_hp)), "セットするカード"); p.hand.remove(c); g.do_pair(p, c, u); x.did = 1
         return
     if o == "hand_bottom":
         L = [h for h in p.hand if cmatch(st["f"], h)]; x.did = 0
-        if L: c = min(L, key=lambda h: h.cost + h.ap); p.hand.remove(c); p.deck.insert(0, c); x.did = 1
+        if L: c = pick(g, p, x.c, L, lambda: min(L, key=lambda h: h.cost + h.ap), "デッキの下に置くカード"); p.hand.remove(c); p.deck.insert(0, c); x.did = 1
         return
     if o == "pay":
         x.did = 0
@@ -711,7 +720,8 @@ def step(x, st):
         for n, f in ((st["n"], st["f"]), (st.get("n2", 0), st.get("f2"))):
             L = [c for c in q.trash if f is not None and cmatch(f, c)]
             if o == "exile" and len(L) < n: return
-            for c in sorted(L, key=lambda c: (c.type == "unit", c.cost))[:n]: q.trash.remove(c); q.exile.append(c); x.did += 1
+            f2 = getattr(g.ais[p.idx] if g.ais else None, "fx_choose", None)
+            for c in (f2(g, p, x.c, L, n, "トラッシュから除外するカード", False) if f2 is not None and len(L) > n else sorted(L, key=lambda c: (c.type == "unit", c.cost))[:n]): q.trash.remove(c); q.exile.append(c); x.did += 1
         return
     if o == "trash":
         L = [c for c in p.trash if cmatch(st["f"], c, x) and c is not x.c or (cmatch(st["f"], c, x) and p.trash.count(c) > 1)]
@@ -742,7 +752,7 @@ def step(x, st):
         if L and u is not None:
             KS = ("repair", "breach", "first_strike", "support", "high_maneuver", "suppression", "blocker")
             w = {"suppression": 4, "high_maneuver": 3, "breach": 2, "first_strike": 2, "repair": 1, "blocker": 1}
-            c = max(L, key=lambda c: sum(w.get(k, 0) for k in KS if c.keywords.get(k)))
+            c = pick(g, p, x.c, L, lambda: max(L, key=lambda c: sum(w.get(k, 0) for k in KS if c.keywords.get(k))), "能力を写すカード")
             for k in KS:
                 if c.keywords.get(k): u.mods.append(("kw", (k, c.keywords[k]), "turn"))
             u.temp_ap += st.get("ap", 0); x.did = 1
@@ -792,9 +802,15 @@ def _look(x, q, st):
             elif st["to"] == "pair": g.do_pair(q, c, x.u)
             else: q.deck.append(c)
     else:
-        top.sort(key=lambda c: _use(q, c), reverse=True)
-        keep = top[:st["top"]]; rest = top[st["top"]:]
-        if st["rest"] in ("topbottom", "toptrash"):
+        f = getattr(ai, "fx_choose", None); free = st["rest"] in ("topbottom", "toptrash")
+        if f is not None and top:
+            to = "トラッシュに置く" if st["rest"] in ("trash", "toptrash") else "デッキの下に置く"
+            keep = f(g, q, x.c, top, st["top"], f"デッキの上に残すカード（残さないカードは{to}）", free); rest = list(top)
+            for c in keep: rest.remove(c)
+        else:
+            top.sort(key=lambda c: _use(q, c), reverse=True)
+            keep = top[:st["top"]]; rest = top[st["top"]:]
+        if f is None and st["rest"] in ("topbottom", "toptrash"):
             if keep and _use(q, keep[0]) < 1.0: rest = keep; keep = []
         _rest(g, q, rest, "trash" if st["rest"] in ("trash", "toptrash") else "bottom")
         q.deck += keep[::-1]

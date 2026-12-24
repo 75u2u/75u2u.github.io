@@ -245,7 +245,7 @@ class HeuristicAI:
         reserve = self._reserve(p) if self.hold_actions else 0
         full = len(p.units) >= g.cfg["max_units"]
         pilots_in_hand = [c for c in p.hand if c.type == "pilot"]
-        for c in set(p.hand):
+        for c in dict.fromkeys(p.hand):
             if not g.can_pay(p, c) or id(c) in skip:
                 continue
             if c.type == "unit":

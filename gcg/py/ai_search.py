@@ -247,6 +247,14 @@ class _SearchMixin:
             cands = self._s_cands(g, p)
             if len(cands) == 1:
                 return
+            memo, mi = getattr(self, "_memo", None), getattr(self, "_mi", 0)   # 人との対戦: 同じ局面をやり直すとき、考えた結果を使い回す
+            if memo is not None and mi < len(memo):
+                best, st = memo[mi]
+                self._mi = mi + 1
+                self._srng.setstate(st)
+                if best is None or best[0] == "end" or not self._s_apply(g, p, best):
+                    return
+                continue
             best, best_s = None, None
             seeds = [self._srng.random() for _ in range(self.s_samples)]
             for act in cands:
@@ -260,6 +268,9 @@ class _SearchMixin:
                     best, best_s = act, s
             if self.s_eps and self._srng.random() < self.s_eps:
                 best = self._srng.choice(cands)
+            if memo is not None:
+                memo.append((best, self._srng.getstate()))
+                self._mi = mi + 1
             if best is None or best[0] == "end":
                 return
             if not self._s_apply(g, p, best):

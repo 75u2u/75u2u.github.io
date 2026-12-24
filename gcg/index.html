@@ -196,7 +196,7 @@ body.playing{overflow:hidden}body.playing header,body.playing #ver,body.playing 
 .dock{background:#0a131b;padding:6px max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));width:100%}
 .dock>*{max-width:1080px;margin:0 auto}
 #prompt{border:0;border-radius:8px;padding:0;background:none;min-height:116px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
-#prompt .tl{font-weight:700;font-size:15px;line-height:1.35}#prompt .ex{color:#b9c8d4;font-size:13px;line-height:1.5;max-height:3.1em;overflow-y:auto;white-space:pre-line}
+#prompt .tl{font-weight:700;font-size:15px;line-height:1.35}#prompt .ex{color:#b9c8d4;font-size:13px;line-height:1.5;max-height:3.1em;overflow-y:auto}#prompt .ex.full{max-height:min(9.2em,24dvh);white-space:pre-line}
 #prompt .row{gap:6px;flex-wrap:wrap}#prompt .row button{flex:1 1 130px;min-height:44px;border-radius:8px;border:0;padding:6px 10px;font-weight:700;cursor:pointer;background:#22394c;color:#fff}
 #prompt .row button.p{background:var(--ok);color:#06202e}#prompt .row button.e{background:var(--go);color:#2b1f00}#prompt .row button.s{flex:0 0 auto}#prompt button:disabled{opacity:.5}
 .pick{display:flex;gap:8px;overflow-x:auto;padding:6px 4px 8px}.pick .cd{--cw:clamp(64px,20vw,92px)}
@@ -209,7 +209,9 @@ body.playing{overflow:hidden}body.playing header,body.playing #ver,body.playing 
 .zn{font-size:18px;line-height:1.3}.zst{display:flex;gap:14px;margin:6px 0}.zst b{font-size:18px;margin-left:3px}.zef p{margin:8px 0;line-height:1.65}.tag{display:inline-block;background:var(--acc);color:var(--accink);font-size:12px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:3px}
 #dlg{max-height:92dvh;overflow:auto}#dlg.wide{max-width:min(94vw,720px)}
 @media(min-width:760px){.zoom{flex-direction:row}.zimg{width:280px;flex:none;margin:0}#dlg{max-width:680px}.field{min-height:calc(var(--ch)*1.25 + 16px)}#board{--cw:clamp(56px,min(8vw,9.3dvh),112px)}.units{gap:8px}#prompt .row{justify-content:center}#prompt .row button{flex:0 1 260px}}
-.tlist{display:flex;flex-wrap:wrap;gap:8px}.tlist .cd{--cw:72px}
+.pdk{display:flex;align-items:center;gap:8px;flex:1 1 200px;min-width:0;max-width:560px}#psetup .pr{flex-wrap:nowrap}#psetup .pr .g{flex:none;width:auto}.pdk span{flex:none}.pdk select{flex:1;min-width:0;width:100%}#psetup .row+.row{margin-top:8px}.tlist .qn{position:relative}.tlist .qn>i{position:absolute;right:3px;bottom:3px;background:#0a131be0;color:#fff;font-style:normal;font-weight:700;font-size:13px;border-radius:4px;padding:0 6px;pointer-events:none}
+.tlist{display:flex;flex-wrap:wrap;gap:8px}.tlist .cd{--cw:72px;--ch:calc(72px*88/63);height:calc(72px*88/63)}
+@media(max-height:740px) and (max-width:759px){#board{--cw:46px}.exb{font-size:9px!important;padding:2px 0!important}#prompt{min-height:92px}#prompt .ex.hint{display:none}#prompt .tl{font-size:14px}#prompt .ex.full{max-height:3.1em}#prompt .row button{min-height:38px;padding:4px 8px}#prompt .row button[data-asel],#prompt .row button[data-pans]{flex-basis:104px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#board *{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -228,10 +230,13 @@ body.playing{overflow:hidden}body.playing header,body.playing #ver,body.playing 
 <main>
 
 <section id="play" class="on">
-  <p class="lead">今のデッキで、大会優勝デッキや保存したデッキを使うAIと対戦します。実際の卓上と同じ並びで、光っているカードを押して進めます。</p>
+  <p class="lead">自分のデッキと相手を選んで、AIと対戦します。実際の卓上と同じ並びで、光っているカードを押して進めます。</p>
   <div class="panel" id="psetup">
-    <div class="row">
-      <label>相手 <select id="popp" style="max-width:70vw"></select></label>
+    <div class="row pr">
+      <label class="pdk"><span>自分のデッキ</span> <select id="pmine"></select></label><button class="g" id="pminev">中身</button>
+    </div><div class="row pr">
+      <label class="pdk"><span>相手のデッキ</span> <select id="popp"></select></label><button class="g" id="poppv">中身</button>
+    </div><div class="row">
       <label>強さ <select id="plvl"><option value="s">標準</option><option value="L">最強（相手の番まで先読み）</option><option value="f">弱い</option></select></label>
       <label>順番 <select id="pfirst"><option value="r">ランダム</option><option value="0">先攻</option><option value="1">後攻</option></select></label>
       <button class="b" id="pstart">対戦を始める</button>
@@ -405,7 +410,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境では無視 */ } },
 };
 
-const APP_VERSION = "3.1.0";
+const APP_VERSION = "3.2.0";
 const REPO_RAW = "https://raw.githubusercontent.com/75u2u/75u2u.github.io/master/gcg/";   // 毎日の自動更新が書き込む場所
 const UPSTREAM_CARDS = "https://raw.githubusercontent.com/yzRobo/gcg-api/main/data/cards.json";
 // 実行中の処理を見える化するパネル
@@ -790,7 +795,26 @@ function renderPopp() {
   $("#popp").innerHTML = `<optgroup label="大会優勝デッキ">${META.decks.map((d) => op(d, d.arch + "｜" + d.event)).join("")}</optgroup>` + (mine.length ? `<optgroup label="保存したデッキ">${mine.map((d) => op(d, d.arch)).join("")}</optgroup>` : "");
   if (L.some((d) => d.id === last)) $("#popp").value = last;
 }
-function renderDeckInfo() { const el = $("#pdeckinfo"); if (el) el.innerHTML = `自分のデッキ：<b>${esc(deckName || "（名前なし）")}</b> ${total()}/50枚　<span class="muted">「デッキ」で変更できます。</span>`; }
+// 対戦で自分が使うデッキ：編集中のデッキ、保存したデッキ、最強デッキ、サンプル、優勝デッキから選ぶ（編集中のデッキは変わらない）
+function playMine() {
+  const cur = { id: "cur", name: deckName || "（名前なし）", cards: deck, g: "編集中のデッキ" }, ok = (c) => Object.keys(c).every((i) => BY[i]), B = bestOf();
+  return [cur, ...Object.keys(saved).reverse().filter((k) => ok(saved[k])).map((k) => ({ id: "s:" + k, name: k, cards: saved[k], g: "保存したデッキ" })),
+    ...Object.keys(B).filter((k) => B[k] && B[k].cards && ok(B[k].cards) && !Object.values(saved).some((c) => sameDeck(c, B[k].cards))).map((k) => ({ id: "b:" + k, name: B[k].saved || B[k].name || k, cards: B[k].cards, g: "最強デッキ" })),
+    ...SAMPLES.decks.filter((d) => ok(d.cards)).map((d) => ({ id: "p:" + d.id, name: d.label, cards: d.cards, g: "サンプル" })), ...META.decks.filter((d) => ok(d.cards)).map((d) => ({ id: "m:" + d.id, name: d.arch + "（" + d.event + "）", cards: d.cards, g: "大会優勝デッキ" }))];
+}
+const myPlayDeck = () => { const L = playMine(); return L.find((d) => d.id === $("#pmine").value) || L[0]; };
+function renderDeckInfo() {
+  const S = $("#pmine"); if (!S || !META) return;
+  const L = playMine(), want = store.get("gcg.pmine", "cur"), G = [...new Set(L.map((d) => d.g))];
+  S.innerHTML = G.map((g) => `<optgroup label="${g}">${L.filter((d) => d.g === g).map((d) => { const n = cnt(d.cards); return `<option value="${esc(d.id)}">${esc(d.name)}${n === 50 ? "" : `［${n}/50枚］`}</option>`; }).join("")}</optgroup>`).join("");
+  S.value = L.some((d) => d.id === want) ? want : "cur";
+  const d = myPlayDeck(), n = cnt(d.cards), er = [...(n === 50 ? [] : [`${n}枚です（ルールは50枚）`]), ...banErrs(d.cards)], cols = [...new Set(Object.keys(d.cards).filter((i) => BY[i]).map((i) => BY[i].color))];
+  $("#pdeckinfo").innerHTML = `${cols.map((x) => `<span class="dot c-${x}"></span>`).join("")}<b>${esc(d.name)}</b>で対戦します。${er.map((x) => `<div class="err">${esc(x)}</div>`).join("")}`;
+}
+function showDeckList(name, cards) {
+  const o = { unit: 0, pilot: 1, command: 2, base: 3 }, ids = Object.keys(cards).filter((i) => BY[i]).sort((a, b) => o[BY[a].type] - o[BY[b].type] || BY[a].level - BY[b].level || BY[a].cost - BY[b].cost || (a < b ? -1 : 1));
+  $("#dlgbody").innerHTML = `<b>${esc(name)}</b> <span class="muted">${cnt(cards)}枚。押すと拡大します。</span><div class="tlist" style="margin-top:8px">${ids.map((i) => `<div class="qn">${cardEl({ id: i }, `data-show="${i}"`)}<i>×${cards[i]}</i></div>`).join("") || '<span class="muted">カードが入っていません。</span>'}</div>`; if (!$("#dlg").open) $("#dlg").showModal();
+}
 function renderRecord() {
   const rec = store.get("gcg.record", {}), ks = Object.keys(rec);
   $("#precord").innerHTML = ks.length ? `<table><tr><th>自分のデッキ</th><th>相手</th><th class="n">勝</th><th class="n">敗</th><th class="n">勝率</th></tr>` + ks.map((k) => { const r = rec[k], [a, b] = k.split("｜"); return `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td class="n">${r.w}</td><td class="n">${r.l}</td><td class="n">${(r.w / (r.w + r.l) * 100).toFixed(0)}%</td></tr>`; }).join("") + "</table>" : '<div class="muted">まだ記録がありません。対戦が終わると、デッキと相手のタイプごとに勝敗が残ります。</div>';
@@ -825,13 +849,14 @@ function jlog(l) {
   const act = /^(アタック|配備|セット|コマンド|ベース配備|起動効果|バースト)/.test(t); return { t: JA.conv((act ? (who === "相手" ? "相手の" : "") : "") + t), opp: who === "相手" };
 }
 async function pstart() {
-  if (total() === 0) return say("デッキが空です。「デッキ」タブで組むか、読み込んでください。");
-  if (total() !== 50) say(`デッキが ${total()} 枚ですが、そのまま始めます。`);
+  const mine = myPlayDeck(), n = cnt(mine.cards);
+  if (!n) return say("このデッキは空です。別のデッキを選んでください。");
+  if (n !== 50) say(`デッキが ${n} 枚ですが、そのまま始めます。`);
   const opp = playOpps().find((d) => d.id === $("#popp").value) || META.decks[0]; store.set("gcg.popp", opp.id);
   const f = $("#pfirst").value, seed = Math.floor(Math.random() * 1e9);
-  PG = { opp, st: null, sel: null, busy: false, log: [], shown: 0, name: deckName || "（名前なし）" };
+  PG = { opp, st: null, sel: null, busy: false, log: [], shown: 0, name: mine.name };
   $("#board").hidden = false; document.body.classList.add("playing"); $("#bresult").hidden = true;
-  await pcall({ type: "play_new", deck: { ...deck }, opp: opp.cards, oppAi: aiName(opp.ai, $("#plvl").value), seed, first: f === "r" ? seed % 2 : +f });
+  await pcall({ type: "play_new", deck: { ...mine.cards }, opp: opp.cards, oppAi: aiName(opp.ai, $("#plvl").value), seed, first: f === "r" ? seed % 2 : +f });
 }
 function pquit() { PG = null; $("#board").hidden = true; document.body.classList.remove("playing"); }
 function pfinish(r) {
@@ -870,6 +895,7 @@ function barEl(s, hand) {
 // いま押せる場所 → 行動の番号（選んだカードのアタック先・セット先、質問の対象）
 function targetsOf(st, me) {
   const T = {}, sel = PG.sel, A = st.actions || [], k = (r, m) => (r.s === m ? "m" : "o") + r.i;
+  if (st.ask && st.ask.kind === "action") return T;
   if (st.ask) { st.ask.options.forEach((o, i) => { if (o.ref) T[k(o.ref, me)] = { ans: i, good: o.ref.s === me }; }); return T; }
   if (sel) A.forEach((a, i) => {
     if (sel.t === "u" && a.unit === sel.i && a.hand == null) { if (a.kind === "attack") T[a.target == null ? "oP" : "o" + a.target] = { act: i }; else if (a.kind === "support") T["m" + a.to] = { act: i, good: 1 }; }
@@ -885,14 +911,25 @@ function drawArrow(v) {
   el.innerHTML = `<g stroke="#ff6a5c" fill="#ff6a5c"><line x1="${x1}" y1="${y1}" x2="${ex - ux * 12}" y2="${ey - uy * 12}" stroke-width="6" stroke-linecap="round" opacity=".9"/><path stroke="none" d="M${ex + ux * 6} ${ey + uy * 6}L${ex - ux * 16 - uy * 12} ${ey - uy * 16 + ux * 12}L${ex - ux * 16 + uy * 12} ${ey - uy * 16 - ux * 12}Z"/></g>`;
 }
 const exText = (id) => { const c = BY[id]; return c ? JA.lines(c).join("\n") || "（効果なし）" : ""; };
+// 操作欄が増えて盤面と重なるときは、カードを少し小さくして収める（対戦中は大きさを戻さず、揺れないようにする）
 function renderBoard() {
+  if (!PG) return; const B = $("#board"); if (PG.cw) B.style.setProperty("--cw", PG.cw + "px"); else B.style.removeProperty("--cw");
+  drawBoard();
+  for (let k = 0; k < 8 && PG; k++) {
+    if ($("#mbar").getBoundingClientRect().bottom <= $("#prompt").getBoundingClientRect().top + 1 && $("#obar").getBoundingClientRect().top >= $(".btop").getBoundingClientRect().bottom - 1) break;
+    const w = PG.cw || parseFloat(getComputedStyle($(".field")).gridTemplateColumns) - 6; if (!(w > 38)) break;
+    PG.cw = Math.max(38, Math.round(w - 4)); B.style.setProperty("--cw", PG.cw + "px"); drawBoard();
+  }
+}
+function drawBoard() {
   if (!PG) return;
   const G = PG, st = G.st, P = $("#prompt"), film = G.film, dis = G.busy ? "disabled" : "";
   $("#bopp").textContent = "相手：" + G.opp.arch;
   if (G.err) { P.innerHTML = `<div class="tl">${esc(G.err)}</div><div class="row"><button data-quit>やめる</button></div>`; return; }
   if (!st && !film) { P.innerHTML = '<div class="tl"><span class="spin"></span>対戦の準備中…（初回は少し時間がかかります）</div>'; return; }
-  const ask = !film && st && st.ask, v = film ? film.v : ask ? ask.view : st.view, me = v.sides[v.me], op = v.sides[1 - v.me], live = !film && !G.busy, sel = live ? G.sel : null, acts = live && !ask && st.actions || [], T = live ? targetsOf(st, v.me) : {};
+  const ask = !film && st && st.ask, v = film ? film.v : ask ? ask.view : st.view, me = v.sides[v.me], op = v.sides[1 - v.me], live = !film && !G.busy, sel = live ? G.sel : null, isA = ask && ask.kind === "action", acts = live && !ask && st.actions || [], T = live ? targetsOf(st, v.me) : {};
   const canH = new Set(acts.filter((a) => a.hand != null).map((a) => a.hand)), canU = new Set(acts.filter((a) => a.unit != null && a.hand == null).map((a) => a.unit));
+  if (isA && live) for (const o of ask.options) { if (o.hand != null) canH.add(o.hand); else if (o.ref && o.ref.i !== "b") canU.add(o.ref.i); }
   const tc = (k) => (T[k] ? "tgt " + (T[k].good ? "good" : "") : "");
   $("#bturn").textContent = v.turn ? `ターン${v.turn}` : "開始前";
   $("#obar").innerHTML = barEl(op, true); $("#mbar").innerHTML = barEl(me, false);
@@ -902,7 +939,7 @@ function renderBoard() {
   const mb = $('#mshield [data-k="mb"]'); if (mb && (T.mb || acts.some((a) => a.base))) mb.classList.add(T.mb ? "tgt" : "can");
   $("#odeck").innerHTML = deckEl(op, "o"); $("#mdeck").innerHTML = deckEl(me, "m");
   const hand = me.hand || [], H = $("#mhand"), hopt = ask && ask.kind === "discard";
-  H.innerHTML = hand.map((c, i) => cardEl(c, `data-k="h${i}"`, (sel && sel.t === "h" && sel.i === i ? "sel " : "") + (canH.has(i) || hopt ? "can" : live && !ask ? "dim" : ""))).join("");
+  H.innerHTML = hand.map((c, i) => cardEl(c, `data-k="h${i}"`, (sel && (sel.t === "h" && sel.i === i || sel.t === "a" && ask.options[sel.i].hand === i) ? "sel " : "") + (canH.has(i) || hopt ? "can" : live && !ask ? "dim" : ""))).join("");
   const cw = parseFloat(getComputedStyle(H.firstElementChild || H).width) || 60, room = H.clientWidth - 8; H.style.setProperty("--ov", hand.length > 1 ? Math.min(6, (room - cw * hand.length) / (hand.length - 1)) + "px" : "0px");
   $("#ev").className = film && film.big ? "big" : ""; $("#ev").innerHTML = film ? esc(film.t) : G.busy ? '<span><span class="spin"></span>相手が考えています…</span>' : "";
   drawArrow(v); G.view = v; G.T = T;
@@ -911,6 +948,12 @@ function renderBoard() {
   // ---- 下の操作欄
   if (!live) { P.innerHTML = `<div class="ex">${film && film.opp ? "相手の番です。" : ""}${film ? "画面を押すと早送りします。" : ""}</div><div class="row"><button data-skip ${film ? "" : "disabled"}>早送り</button></div>`; return; }
   if (st.over) { P.innerHTML = ""; return; }
+  if (isA) {     // アクションステップ：選ぶ → 効果を読む → 使う の順に、必ず本人が決める
+    const pi = sel && sel.t === "a" ? sel.i : null, o = pi != null ? ask.options[pi] : null, c = o && BY[o.id];
+    P.innerHTML = o ? `<div class="tl">${esc(JA.conv(o.label))}${o.hand != null && c ? `<span style="font-weight:400">　コスト${c.cost}</span>` : ""}</div><div class="ex full">${esc(exText(o.id))}</div><div class="row"><button class="p" data-pans="${pi}">使う</button><button class="s" data-show="${o.id}">拡大</button><button data-unsel>戻る</button></div>`
+      : `<div class="tl">${esc(JA.conv(ask.text))}</div><div class="ex hint">使うカードを押すと効果が出ます。</div><div class="row">${ask.options.map((x, i) => (x.hand != null && ask.options.findIndex((y) => y.hand != null && y.id === x.id) < i ? "" : x.id ? `<button data-asel="${i}">${esc(JA.conv(x.label))}</button>` : `<button class="${x.v == null ? "p" : ""}" data-pans="${i}">${esc(x.label)}</button>`)).join("")}</div>`;
+    return;
+  }
   if (ask) {
     const cards = ask.options.some((o) => o.card), src = ask.src && BY[ask.src], ref = ask.options.some((o) => o.ref);
     P.innerHTML = `<div class="tl">${esc(JA.conv(ask.text))}</div>${ref ? '<div class="ex">光っているカードを押しても選べます。</div>' : ""}${src ? `<div class="ex">${esc(exText(ask.src))}</div>` : ""}` +
@@ -941,13 +984,18 @@ document.addEventListener("click", (e) => {
   if (q("[data-unsel]")) { PG.sel = null; return renderBoard(); }
   const a = q("[data-pact]"); if (a) return pcall({ type: "play_do", kind: "act", arg: +a.dataset.pact });
   const n = q("[data-pans]"); if (n) return pcall({ type: "play_do", kind: "answer", arg: PG.st.ask.options[+n.dataset.pans].v });
+  const as = q("[data-asel]"); if (as) { PG.sel = { t: "a", i: +as.dataset.asel }; return renderBoard(); }
   const el = q("[data-k]"); if (!el) return; const k = el.dataset.k, hit = PG.T[k] || (k === "ob" ? PG.T.oP : k === "oP" ? PG.T.ob : null), i = +k.slice(1), v = PG.view;
+  if (PG.st.ask && PG.st.ask.kind === "action") {
+    const j = PG.st.ask.options.findIndex((o) => (k[0] === "h" ? o.hand === i : k[0] === "m" && o.ref && String(o.ref.i) === k.slice(1)));
+    if (j >= 0) { PG.sel = PG.sel && PG.sel.i === j ? null : { t: "a", i: j }; return renderBoard(); }
+  }
   if (hit) return hit.act != null ? pcall({ type: "play_do", kind: "act", arg: hit.act }) : pcall({ type: "play_do", kind: "answer", arg: PG.st.ask.options[hit.ans].v });
   if (k[0] === "h") { if (PG.st.ask) { const o = PG.st.ask.options.find((x) => x.hand === i); return o ? pcall({ type: "play_do", kind: "answer", arg: o.v }) : showCard(v.sides[v.me].hand[i].id); } PG.sel = PG.sel && PG.sel.t === "h" && PG.sel.i === i ? null : { t: "h", i }; return renderBoard(); }
   if (k[0] === "m" && k !== "mb" && !PG.st.ask) { PG.sel = PG.sel && PG.sel.t === "u" && PG.sel.i === i ? null : { t: "u", i }; return renderBoard(); }
   const s = v.sides[k[0] === "m" ? v.me : 1 - v.me], o = k[1] === "b" ? s.base : s.units[i]; if (o && BY[o.id]) showCard(o.id);
 });
-addEventListener("resize", () => PG && renderBoard());
+addEventListener("resize", () => { if (PG) { PG.cw = 0; renderBoard(); } });
 
 // ---------------------------------------------------------------- カード別の勝率
 const curName = () => deckName || "（名前なし）";
@@ -1248,9 +1296,12 @@ $("#dname").oninput = () => { deckName = $("#dname").value; store.set("gcg.curna
 $("#dsave").onclick = () => {
   const n = deckName.trim(); if (!n) return say("デッキ名を入れてください。"); if (!total()) return say("カードが入っていません。");
   const old = saved[n], same = old && sameDeck(old, deck), m = smeta[n] || {};
-  putDeck(n, deck, { ai: $("#myai").value, note: same ? m.note || "" : m.note ? "編集済み" : "" }); renderDeck(); renderPopp(); say(old ? `「${n}」を上書き保存しました。` : `「${n}」を保存しました。`);
+  putDeck(n, deck, { ai: $("#myai").value, note: same ? m.note || "" : m.note ? "編集済み" : "" }); renderDeck(); renderPopp(); renderDeckInfo(); say(old ? `「${n}」を上書き保存しました。` : `「${n}」を保存しました。`);
 };
 $("#popp").addEventListener("input", () => store.set("gcg.popp", $("#popp").value));
+$("#pmine").addEventListener("input", () => { store.set("gcg.pmine", $("#pmine").value); renderDeckInfo(); });
+$("#pminev").onclick = () => { const d = myPlayDeck(); showDeckList(d.name, d.cards); };
+$("#poppv").onclick = () => { const d = playOpps().find((x) => x.id === $("#popp").value); if (d) showDeckList(d.arch, d.cards); };
 $("#dclear").onclick = () => { if (!total() || sure("clear", "デッキを空にします。")) setDeck({}, ""); };
 $("#dloadb").onclick = () => {
   const v = $("#dload").value; if (!v) return; const k = v.slice(2);
@@ -1265,11 +1316,12 @@ function deckAct(act, ref) {
     if (!sure("del" + ref, mine ? `「${k}」を削除します。` : "この結果と、保存したデッキを削除します。")) return;
     if (mine) dropDeck(k);
     else { if (x.auto && saved[x.saved] && sameDeck(saved[x.saved], x.cards)) dropDeck(x.saved); if (k === "cur") CURBEST = null; else { const B = bestOf(); delete B[k]; store.set("gcg.best", B); } renderBest(); }
-    renderDeck(); renderPopp(); autoInfo(); return say("削除しました。");
+    renderDeck(); renderPopp(); renderDeckInfo(); autoInfo(); return say("削除しました。");
   }
   const cards = mine ? saved[k] : x.cards, ai = mine ? (smeta[k] || {}).ai : x.ai;
   if (!sameDeck(cards, deck) && unsaved() && !sure(act + ref, "今のデッキの保存していない編集が消えます。")) return;
   setDeck(cards, mine ? k : x.saved || x.name); if (ai && [...$("#myai").options].some((o) => o.value === ai)) $("#myai").value = ai;
+  if (act === "play") { store.set("gcg.pmine", "cur"); renderDeckInfo(); }
   tab(act === "edit" ? "deck" : act); window.scrollTo(0, 0); if (act === "edit") say("読み込みました。編集したら「保存」で上書き、名前を変えると別のデッキになります。");
 }
 $("#dexport").onclick = () => { $("#dtext").value = Object.keys(deck).sort().map((k) => `${deck[k]} ${k}  # ${BY[k].name}`).join("\n"); };

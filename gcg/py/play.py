@@ -22,6 +22,7 @@ class HumanAI(HeuristicAI):
     def __init__(self):
         super().__init__(name="human")
         self.queue, self.pos, self.sess = [], 0, None
+        self.skip = -1       # このターンは【アクション】を聞かない
 
     def _ask(self, g, q):
         if self.pos < len(self.queue):
@@ -45,26 +46,64 @@ class HumanAI(HeuristicAI):
         v = self._ask(g, {"kind": "block", "text": f"相手の {attacker.card.name}（{attacker.ap}/{attacker.hp}）が {tgt} にアタック。ブロックしますか？", "options": opts})
         return None if v is None else p.units[v]
 
-    def choose_discard(self, g, p, prefer_sm=False):
-        opts = [{"v": i, "label": c.name, "card": c.id, "hand": i} for i, c in enumerate(p.hand)]
+    def choose_discard(self, g, p, prefer_sm=False, pool=None):
+        opts = [{"v": i, "label": c.name, "card": c.id, "hand": i} for i, c in enumerate(p.hand) if pool is None or any(c is y for y in pool)]
         v = self._ask(g, {"kind": "discard", "text": "捨てるカードを1枚選んでください。", "options": opts})
         return p.hand[v]
+
+    def ask_yes(self, g, p, c, text, yes, no):
+        return bool(self._ask(g, {"kind": "optional", "text": f"{c.name}：{text}", "src": c.id, "options": [{"v": True, "label": yes}, {"v": False, "label": no}]}))
+
+    def use_burst(self, g, p, c):
+        if not any(e.get("trigger") == "burst" for e in c.effects):
+            return True
+        return self.ask_yes(g, p, c, "シールドから【バースト】が出ました。使いますか？", "バーストを使う", "使わない")
+
+    # ---- アクションステップ（アタック中・ターン終了前）。使うかどうかは必ず人に聞く
+    def _action(self, g, p, text):
+        if self.skip == g.turn:
+            return None
+        L = []
+        for i, c in enumerate(p.hand):
+            if g.is_action(c) and g.can_pay(p, c) and _usable(g, p, c):
+                L.append((c, {"hand": i, "id": c.id, "label": c.name}))
+        for a in g.list_activations(p, "activate_action"):
+            u, c, i, e = a
+            L.append((("activate", *a), {"ref": _ref(g, u), "id": c.id, "label": f"{c.name} の起動効果"}))
+        if not L:
+            return None
+        v = self._ask(g, {"kind": "action", "text": text, "options": [dict(o, v=k) for k, (_, o) in enumerate(L)] +
+                          [{"v": None, "label": "使わない"}, {"v": "skip", "label": "このターンは使わない"}]})
+        if v == "skip":
+            self.skip = g.turn
+        return L[v][0] if isinstance(v, int) else None
+
+    def choose_action(self, g, p, attacker=None, target=None):
+        if attacker is None:
+            return self.choose_end_action(g, p)
+        mine, f = attacker.owner is p, lambda u: f"{u.card.name}（{u.ap}/{u.hp}）"
+        tgt = ("相手プレイヤー" if mine else "あなた") if target is None else f(target)
+        return self._action(g, p, f"{'あなた' if mine else '相手'}の {f(attacker)} が {tgt} にアタック中です。【アクション】を使いますか？")
+
+    def choose_end_action(self, g, p):
+        return self._action(g, p, f"{'あなた' if g.active == p.idx else '相手'}のターンが終わる前です。【アクション】を使いますか？")
 
     def fx_optional(self, g, p, c, st):
         return bool(self._ask(g, {"kind": "optional", "text": f"{c.name}：効果を使いますか？", "src": c.id, "options": [{"v": True, "label": "使う"}, {"v": False, "label": "使わない"}]}))
 
     def fx_choose(self, g, p, c, L, n, text, opt):
         """効果の対象を選ぶ（n 個まで1つずつ聞く）"""
-        out, rest = [], list(L)
+        out, rest = [], list(range(len(L)))
         for k in range(n):
             if not rest:
                 break
-            opts = []
-            for x in rest:
-                i = next(q for q, y in enumerate(L) if y is x)
+            opts, seen = [], set()
+            for i in rest:
+                x = L[i]
                 if isinstance(x, engine.Unit):
                     opts.append({"v": i, "label": ("自分" if x.owner is p else "相手") + f"：{x.card.name}（{x.ap}/{x.hp}）", "ref": _ref(g, x)})
-                else:
+                elif x.id not in seen:       # 同じカードが何枚あっても、候補には1つだけ出す
+                    seen.add(x.id)
                     opts.append({"v": i, "label": x.name, "card": x.id})
             if opt:
                 opts.append({"v": None, "label": "選ばない" if not out else "ここまで"})
@@ -72,7 +111,7 @@ class HumanAI(HeuristicAI):
             if v is None:
                 break
             out.append(L[v])
-            rest = [y for y in rest if y is not L[v]]
+            rest.remove(v)
         return out
 
     def fx_mode(self, g, p, c, modes):
@@ -86,6 +125,17 @@ class HumanAI(HeuristicAI):
     def accept_optional(self, g, p, kind, target, cost):
         what = {"bounce": f"手札を{cost}枚捨てて {target.card.name if target is not None else '対象'} を手札に戻す", "pay_then": "追加コストを払って効果を使う"}.get(kind, "任意の効果を使う")
         return bool(self._ask(g, {"kind": "optional", "text": what + "？", "options": [{"v": True, "label": "使う"}, {"v": False, "label": "使わない"}]}))
+
+
+def _usable(g, p, c):
+    """いま使って何か起きる【アクション】か（対象がいないときは聞かない）"""
+    import fx
+    x = fx.X(g, p, None, c)
+    for e in c.effects:
+        if e.get("trigger") == "main" and fx.ok(x, e.get("if", ())):
+            if not e.get("do") or any(fx.feasible(x, st) for st in e["do"]):
+                return True
+    return False
 
 
 def _ref(g, u):
@@ -143,13 +193,20 @@ class Session:
         self.answers = []      # いま進めている区間での人の答え
         self.setup_answers = []
         self.sent = 0
+        self.skip = -1         # 確定した「このターンは使わない」
+        self.memo = []         # いま進めている区間で、相手の AI が考えた結果（やり直しで考え直さない）
+
+    def _prep(self, ai):
+        self.human.queue, self.human.pos, self.human.skip = list(self.answers), 0, self.skip
+        ai._memo, ai._mi = self.memo, 0
+        return ai
 
     # ---- 局面の保存と復元
     def _fork(self):
         h = fastclone.clone(self.g)
         h.logs = list(self.g.logs); h.verbose = True; self._film(h)
-        self.human.queue, self.human.pos = list(self.answers), 0
-        h.ais = [self.human, copy.deepcopy(self.g.ais[1])]
+        self.g.ais[1]._memo = None
+        h.ais = [self.human, self._prep(copy.deepcopy(self.g.ais[1]))]
         return h
 
     def _film(self, h):
@@ -167,8 +224,7 @@ class Session:
         self.pending = (kind, act)
         try:
             if kind == "setup":
-                h = Game(list(self.A), list(self.B), self.human, make_ai(self.opp_ai), seed=self.seed, first=self.first, verbose=True)
-                self.human.queue, self.human.pos = list(self.answers), 0
+                h = Game(list(self.A), list(self.B), self.human, self._prep(make_ai(self.opp_ai)), seed=self.seed, first=self.first, verbose=True)
                 self._film(h)
                 h.setup()
                 if h.active != self.me:
@@ -187,7 +243,7 @@ class Session:
                     self._my_start(h)
         except Need as n:
             return {"ask": n.q}
-        self.g, self.pending, self.answers = h, None, []
+        self.g, self.pending, self.answers, self.memo, self.skip = h, None, [], [], self.human.skip
         return self._state()
 
     def _opp_turn(self, h):
@@ -273,18 +329,18 @@ class Session:
 
     # ---- 外から呼ぶ
     def start(self):
-        self.answers = []
+        self.answers, self.memo = [], []
         return self._run("setup", None)
 
     def act(self, i):
         acts = self.actions()
         if not (0 <= i < len(acts)):
             return self._state()
-        self.answers = []
+        self.answers, self.memo = [], []
         return self._run("act", acts[i])
 
     def end_turn(self):
-        self.answers = []
+        self.answers, self.memo = [], []
         return self._run("end", None)
 
     def answer(self, v):
