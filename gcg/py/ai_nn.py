@@ -16,12 +16,13 @@ from ai import PROFILES
 from ai_learn import BASES
 from engine import link_ok
 
-ACTS = ["to_hand", "deploy_self", "shield_to_hand", "damage", "rest", "draw", "buff", "debuff_ap", "bounce_hand", "deploy_token",
-        "grant_flag", "destroy", "dig", "recover", "ex_resource", "damage_all", "activate_self_main", "draw_discard", "mill",
-        "set_active", "recover_self", "ping_both", "scry", "team_buff", "exile_opp_trash"]
-TRIGS = ["burst", "deploy", "main", "attack", "paired", "linked", "destroyed", "activate_main", "activate_action", "static"]
+ACTS = ["damage", "damage_all", "destroy", "bounce_hand", "rest", "debuff_ap", "buff", "grant_flag", "aim", "protect", "set_active", "recover",
+        "draw", "discard", "dig", "scry", "mill", "trash_hand", "revive", "deploy_token", "ex_resource", "op_loss", "shield_damage",
+        "shield_to_hand", "to_hand", "deploy_self", "self_dmg", "activate_self_main"]
+TRIGS = ["burst", "deploy", "main", "attack", "paired", "linked", "destroyed", "activate_main", "activate_action", "eot", "ev"]
+STS = ["ap", "hp", "kw", "aim", "guard", "aura", "cost"]
 KWS = ["action", "blocker", "action_only", "breach", "repair", "support", "suppression", "high_maneuver", "first_strike"]
-NS = 10 + len(KWS) + len(ACTS) + len(TRIGS) + 1
+NS = 10 + len(KWS) + len(ACTS) + len(TRIGS) + len(STS) + 1
 ND = 8
 
 
@@ -32,11 +33,14 @@ def static(c):
     v += [1.0 if c.keywords.get(k) else 0.0 for k in KWS]
     a = {}
     for e in c.effects:
-        n = e.get("amount") or e.get("n") or 1
-        n = n if isinstance(n, (int, float)) else 1
-        a[e.get("action")] = a.get(e.get("action"), 0.0) + min(4, max(1, n)) / 2
-        a["t:" + str(e.get("trigger"))] = 1.0
-    v += [min(3.0, a.get(k, 0.0)) for k in ACTS] + [a.get("t:" + t, 0.0) for t in TRIGS]
+        for k, m in e.get("kinds") or ():
+            a[k] = a.get(k, 0.0) + min(4, max(1, m)) / 2
+        a["t:" + str(e.get("trigger")).split(":")[0]] = 1.0
+    for s in c.static:
+        w = s["who"]
+        q = "cost" if w == "cost" else "aura" if w != "self" else "ap" if "ap" in s else "hp" if "hp" in s else "kw" if "kw" in s else "aim" if "aim" in s else "guard"
+        a["s:" + q] = a.get("s:" + q, 0.0) + 1.0
+    v += [min(3.0, a.get(k, 0.0)) for k in ACTS] + [a.get("t:" + t, 0.0) for t in TRIGS] + [min(2.0, a.get("s:" + t, 0.0)) for t in STS]
     v.append(1.0)
     return v
 
@@ -57,6 +61,7 @@ class Net:
     """重み: H[hs][NS] U[us][NS] P[us][NS] D[us][ND] / A[h1][..] a / B[h2][h1] b / W[2][h2] w"""
     def __init__(self, d):
         self.d = d
+        self.st = None
         for k, v in d.items():
             setattr(self, k, v)
         self.isd = [1.0 / s for s in self.sd]
@@ -67,10 +72,17 @@ class Net:
         k = (c.id, c.ap, c.hp, c.type)      # トークンは同名でも性能が違うことがある
         r = cache.get(k)
         if r is None:
-            s = static(c)
+            s = self._vec(c)
             y = [sumprod(w, s) for w in W]
             r = cache[k] = [x if x > 0 else 0.0 for x in y] if relu else y
         return r
+
+    def _vec(self, c):
+        """カードの性能ベクトル。旧版のネットは、当時のカード表現（st）を自分で持つ"""
+        if self.st is None:
+            return static(c)
+        n = len(self.H[0])
+        return self.st.get(c.id) or static(c)[:10 + len(KWS)] + [0.0] * (n - 11 - len(KWS)) + [1.0]
 
     def _side(self, us):
         t = [0.0] * self.nu
@@ -100,6 +112,16 @@ class Net:
         h = [max(0.0, sumprod(w, h) + b) for w, b in zip(self.B, self.b)]
         z, r = (sumprod(w, h) + b for w, b in zip(self.W, self.w))
         return 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, z)))), r
+
+
+class Pair:
+    """別々の棋譜で学んだ2つのネットの合議（平均）。片方の読み違いを打ち消す"""
+    def __init__(self, a, b):
+        self.a, self.b = a, b
+
+    def run(self, g, me, hand_eval):
+        (p, r), (q, s) = self.a.run(g, me, hand_eval), self.b.run(g, me, hand_eval)
+        return (p + q) / 2, (r + s) / 2
 
 
 def mull_feat(hand, first, deck):
@@ -137,7 +159,7 @@ def set_net(slot, d):
     if not d:
         NETS.pop(slot, None); MULL.pop(slot, None)
     else:
-        NETS[slot] = (Net(d["net"]), d.get("pm") or {})
+        NETS[slot] = (Net(d["net"]) if not d.get("net2") else Pair(Net(d["net"]), Net(d["net2"])), d.get("pm") or {})
         MULL[slot] = d.get("mull")
 
 
@@ -146,7 +168,8 @@ def load(d):
     set_net("N", d)
     set_net("K", {**d, "pm": d.get("pm_std") or {}} if d else None)
     if d:
-        NETS["K"] = (NETS["N"][0], NETS["K"][1])     # 重みは共有
+        n = NETS["N"][0]
+        NETS["K"] = (n.a if isinstance(n, Pair) else n, NETS["K"][1])     # 重みは共有。標準は速さを優先して1つだけ使う
     return bool(d)
 
 

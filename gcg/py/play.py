@@ -28,6 +28,7 @@ class HumanAI(HeuristicAI):
             self.pos += 1
             return self.queue[self.pos - 1]
         q["view"] = view(g, self.sess)
+        q["frames"] = self.sess._frames(g)
         q["log"] = self.sess._fmt(g.logs[self.sess.sent:])   # 質問までの経過（確定前なので既読位置は進めない）
         raise Need(q)
 
@@ -39,19 +40,63 @@ class HumanAI(HeuristicAI):
         return
 
     def choose_blocker(self, g, p, attacker, target, cands):
-        opts = [{"v": None, "label": "ブロックしない"}] + [{"v": p.units.index(b), "label": f"{b.card.name}（{b.ap}/{b.hp}）でブロック"} for b in cands]
+        opts = [{"v": None, "label": "ブロックしない"}] + [{"v": p.units.index(b), "label": f"{b.card.name}（{b.ap}/{b.hp}）でブロック", "ref": _ref(g, b)} for b in cands]
         tgt = "プレイヤー" if target is None else f"{target.card.name}（{target.ap}/{target.hp}）"
-        v = self._ask(g, {"kind": "block", "text": f"相手の {attacker.card.name}（{attacker.ap}/{attacker.hp}）が {tgt} を攻撃。", "options": opts})
+        v = self._ask(g, {"kind": "block", "text": f"相手の {attacker.card.name}（{attacker.ap}/{attacker.hp}）が {tgt} にアタック。ブロックしますか？", "options": opts})
         return None if v is None else p.units[v]
 
     def choose_discard(self, g, p, prefer_sm=False):
-        opts = [{"v": i, "label": c.name} for i, c in enumerate(p.hand)]
+        opts = [{"v": i, "label": c.name, "card": c.id, "hand": i} for i, c in enumerate(p.hand)]
         v = self._ask(g, {"kind": "discard", "text": "捨てるカードを1枚選んでください。", "options": opts})
         return p.hand[v]
+
+    def fx_optional(self, g, p, c, st):
+        return bool(self._ask(g, {"kind": "optional", "text": f"{c.name}：効果を使いますか？", "src": c.id, "options": [{"v": True, "label": "使う"}, {"v": False, "label": "使わない"}]}))
+
+    def fx_choose(self, g, p, c, L, n, text, opt):
+        """効果の対象を選ぶ（n 個まで1つずつ聞く）"""
+        out, rest = [], list(L)
+        for k in range(n):
+            if not rest:
+                break
+            opts = []
+            for x in rest:
+                i = next(q for q, y in enumerate(L) if y is x)
+                if isinstance(x, engine.Unit):
+                    opts.append({"v": i, "label": ("自分" if x.owner is p else "相手") + f"：{x.card.name}（{x.ap}/{x.hp}）", "ref": _ref(g, x)})
+                else:
+                    opts.append({"v": i, "label": x.name, "card": x.id})
+            if opt:
+                opts.append({"v": None, "label": "選ばない" if not out else "ここまで"})
+            v = self._ask(g, {"kind": "target", "text": f"{c.name}：{text}を選んでください" + (f"（{k + 1}/{n}）" if n > 1 else "") + "。", "src": c.id, "options": opts})
+            if v is None:
+                break
+            out.append(L[v])
+            rest = [y for y in rest if y is not L[v]]
+        return out
+
+    def fx_mode(self, g, p, c, modes):
+        import fx
+        nm = {"damage": "ダメージ", "destroy": "破壊", "rest": "レスト", "bounce_hand": "手札に戻す", "draw": "ドロー", "ex_resource": "リソース", "trash_hand": "トラッシュから回収", "recover": "回復", "buff": "AP上昇", "debuff_ap": "AP低下", "deploy_token": "トークン配備", "protect": "ダメージ軽減", "grant_flag": "能力付与"}
+        def lab(S):
+            t = next((s for s in S if s["op"] == "token"), None)
+            return f"{t['k']['name']}（{t['k']['ap']}/{t['k']['hp']}）を出す" if t else "・".join(dict.fromkeys(nm.get(k, k) for k, _ in fx.kinds({"do": S}))) or "効果"
+        return self._ask(g, {"kind": "mode", "text": f"{c.name}：使う効果を選んでください。", "src": c.id, "options": [{"v": i, "label": f"{i + 1}. {lab(S)}"} for i, S in enumerate(modes)]})
 
     def accept_optional(self, g, p, kind, target, cost):
         what = {"bounce": f"手札を{cost}枚捨てて {target.card.name if target is not None else '対象'} を手札に戻す", "pay_then": "追加コストを払って効果を使う"}.get(kind, "任意の効果を使う")
         return bool(self._ask(g, {"kind": "optional", "text": what + "？", "options": [{"v": True, "label": "使う"}, {"v": False, "label": "使わない"}]}))
+
+
+def _ref(g, u):
+    """盤面のどのカードか {"s": 側, "i": ユニットの番号 or "b"（ベース）}"""
+    for p in g.players:
+        if u is p.base:
+            return {"s": p.idx, "i": "b"}
+        for i, x in enumerate(p.units):
+            if x is u:
+                return {"s": p.idx, "i": i}
+    return None
 
 
 def _card(c):
@@ -62,19 +107,26 @@ def _unit(g, u):
     kws = [k for k in ("blocker", "breach", "repair", "first_strike", "high_maneuver", "support", "suppression") if u.kw(k)]
     return {"id": u.card.id, "name": u.card.name, "color": u.card.color, "lv": u.card.level, "ap": u.ap, "hp": u.hp, "rested": bool(u.rested), "link": bool(u.is_link),
             "pilot": u.pilot.name if u.pilot is not None else None, "pilot_id": u.pilot.id if u.pilot is not None else None,
-            "kw": kws, "new": u.deployed_turn == g.turn}
+            "dmg": u.damage, "kwv": {k: int(u.kw(k)) for k in kws}, "token": bool(u.card.keywords.get("token")), "kw": kws, "new": u.deployed_turn == g.turn}
 
 
 def view(g, sess):
     me = sess.me if sess else 0
     out = {"turn": (g.turn + 1) // 2, "active": g.active, "me": me, "winner": g.winner, "sides": []}
     for p in g.players:
-        s = {"shields": len(p.shields), "base": ({"name": p.base.card.name, "hp": p.base.hp, "id": p.base.card.id} if p.base else None),
+        s = {"shields": len(p.shields), "base": ({"name": p.base.card.name, "hp": p.base.hp, "id": p.base.card.id, "dmg": p.base.damage, "rested": bool(p.base.rested)} if p.base else None),
              "level": p.level, "avail": p.avail, "hand_n": len(p.hand), "deck": len(p.deck), "trash": len(p.trash),
-             "units": [_unit(g, u) for u in p.units]}
+             "units": [_unit(g, u) for u in p.units],
+             "res": [p.res_active, p.res_rested, p.ex_res, p.ex_rest], "trash_ids": [c.id for c in p.trash]}
         if p.idx == me:
             s["hand"] = [dict(_card(c), pay=bool(g.can_pay(p, c))) for c in p.hand]
         out["sides"].append(s)
+    a = getattr(g, "_attacker", None)
+    if getattr(g, "_batt_on", False) and a is not None:
+        r = _ref(g, a)
+        if r:
+            t = getattr(g, "_battling", None)
+            out["atk"] = {"from": r, "to": _ref(g, t) if t is not None else None}
     return out
 
 
@@ -95,10 +147,20 @@ class Session:
     # ---- 局面の保存と復元
     def _fork(self):
         h = fastclone.clone(self.g)
-        h.logs = list(self.g.logs); h.verbose = True
+        h.logs = list(self.g.logs); h.verbose = True; self._film(h)
         self.human.queue, self.human.pos = list(self.answers), 0
         h.ais = [self.human, copy.deepcopy(self.g.ais[1])]
         return h
+
+    def _film(self, h):
+        """できごとごとの盤面を残し、画面で1手ずつ見せられるようにする"""
+        self.film = {}
+        def shot(g):
+            self.film[len(g.logs) - 1] = view(g, self)
+        h._fr = shot
+
+    def _frames(self, g):
+        return [{"l": self._fmt([g.logs[i]])[0], "v": self.film[i]} for i in range(self.sent, len(g.logs)) if i in self.film]
 
     def _run(self, kind, act):
         """1区間を進める。人の判断が要るなら質問を返し、局面は元のまま。"""
@@ -107,6 +169,7 @@ class Session:
             if kind == "setup":
                 h = Game(list(self.A), list(self.B), self.human, make_ai(self.opp_ai), seed=self.seed, first=self.first, verbose=True)
                 self.human.queue, self.human.pos = list(self.answers), 0
+                self._film(h)
                 h.setup()
                 if h.active != self.me:
                     self._opp_turn(h)
@@ -163,16 +226,22 @@ class Session:
                 out.append({"kind": "command", "hand": i, "label": "コマンドを使う"})
             if c.type == "pilot" or c.pilot_name:
                 for j, u in enumerate(p.units):
-                    if u.pilot is None and not u.kw("no_pair") and not u.kw("no_pilot"):
+                    if u.pilot is None and not u.kw("no_pair") and g.can_pay(p, c, u):
                         link = engine.link_ok(u.card, c)
-                        out.append({"kind": "pilot", "hand": i, "unit": j, "label": f"{u.card.name} にペアリング" + ("（リンク）" if link else "")})
+                        out.append({"kind": "pilot", "hand": i, "unit": j, "link": bool(link), "label": f"{u.card.name} にセット" + ("（リンク）" if link else "")})
         for j, u in enumerate(p.units):
             if not g.can_attack(u):
                 continue
-            out.append({"kind": "attack", "unit": j, "target": None, "label": "プレイヤーを攻撃"})
+            if not u.kw("no_face") and not g.rush_only(u):
+                out.append({"kind": "attack", "unit": j, "target": None, "label": "相手プレイヤーにアタック"})
             for k, t in enumerate(o.units):
                 if (t.rested or g.can_target_active(u, t)) and not g.untargetable(t, o):
-                    out.append({"kind": "attack", "unit": j, "target": k, "label": f"{t.card.name}（{t.ap}/{t.hp}）を攻撃"})
+                    out.append({"kind": "attack", "unit": j, "target": k, "label": f"{t.card.name}（{t.ap}/{t.hp}）にアタック"})
+        for j, u in enumerate(p.units):
+            if u.kw("support") and not u.rested:
+                for k, t in enumerate(p.units):
+                    if t is not u:
+                        out.append({"kind": "support", "unit": j, "to": k, "label": f"援護：{t.card.name} をAP+{u.kw('support')}"})
         for (u, c, idx, e) in g.list_activations(p, "activate_main"):
             a = {"kind": "activate", "card": c.id, "idx": idx, "label": f"起動効果を使う（{c.name}）"}
             if u in p.units:
@@ -187,6 +256,8 @@ class Session:
         k = a["kind"]
         if k == "attack":
             h.attack(p, p.units[a["unit"]], o.units[a["target"]] if a.get("target") is not None else None)
+        elif k == "support":
+            h.support(p, p.units[a["unit"]], p.units[a["to"]])
         elif k == "activate":
             for (u, c, idx, e) in h.list_activations(p, "activate_main"):
                 same = (p.units.index(u) == a.get("unit")) if u in p.units else bool(a.get("base"))
@@ -233,7 +304,8 @@ class Session:
     def _state(self):
         g = self.g
         over = g.winner is not None or g.turn >= g.cfg["max_turns"]
-        return {"view": view(g, self), "actions": [] if over else self.actions(), "log": self._newlog(g),
+        fr = self._frames(g)
+        return {"frames": fr, "view": view(g, self), "actions": [] if over else self.actions(), "log": self._newlog(g),
                 "over": over, "result": (None if g.winner is None else ("win" if g.winner == self.me else "lose")),
                 "played": sorted(g.players[self.me].played) if over else None}
 

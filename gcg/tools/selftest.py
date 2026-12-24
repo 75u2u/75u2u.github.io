@@ -7,6 +7,14 @@ info = json.loads(webapi.init())
 meta = json.load(open("data/meta_decks.json", encoding="utf-8"))["decks"]
 assert info["cards"] > 500 and len(meta) >= 4, (info["cards"], len(meta))
 bad = [d["id"] for d in meta if json.loads(webapi.validate(json.dumps(d["cards"])))]
+import sim
+assert sim.banlist()["restricted"].get("ST02-016", 9) <= 4 and sim.banlist_errors({"GD01-020": 1}, sim._POOL) or not sim.banlist()["banned"], "禁止・制限が効いていません"
+sm = [d["id"] for d in json.load(open("data/sample_decks.json", encoding="utf-8"))["decks"] if json.loads(webapi.validate(json.dumps(d["cards"])))]
+if sm:        # 改定で使えなくなったサンプルは外す
+    s = json.load(open("data/sample_decks.json", encoding="utf-8")); s["decks"] = [d for d in s["decks"] if d["id"] not in sm]
+    json.dump(s, open("data/sample_decks.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0); print("ルール違反になったサンプルを外しました:", sm)
+un = [c["id"] for c in json.load(open("data/cards_gcg.json", encoding="utf-8"))["cards"] if c.get("unparsed")]
+print("効果の一部が未対応のカード:", len(un), un[:20])
 assert not bad, f"大会ルールに合わない優勝デッキ: {bad}"
 a = meta[0]
 for d in meta:

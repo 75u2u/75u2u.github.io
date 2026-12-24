@@ -38,9 +38,10 @@ async function boot(opt) {
   URL.revokeObjectURL(stdLibURL);
   py.FS.mkdirTree("/app/data");
   const files = [["py/engine.py", "/app/engine.py"], ["py/ai.py", "/app/ai.py"], ["py/ai_search.py", "/app/ai_search.py"],
-    ["py/fastclone.py", "/app/fastclone.py"], ["py/sim.py", "/app/sim.py"], ["py/webapi.py", "/app/webapi.py"], ["py/play.py", "/app/play.py"], ["py/ai_learn.py", "/app/ai_learn.py"], ["py/ai_nn.py", "/app/ai_nn.py"], ["py/deck_nn.py", "/app/deck_nn.py"], ["py/ai_value_feat.py", "/app/ai_value_feat.py"], ["tools/import_cards.py", "/app/import_cards.py"],
+    ["py/fastclone.py", "/app/fastclone.py"], ["py/sim.py", "/app/sim.py"], ["py/webapi.py", "/app/webapi.py"], ["py/play.py", "/app/play.py"], ["py/ai_learn.py", "/app/ai_learn.py"], ["py/ai_nn.py", "/app/ai_nn.py"], ["py/deck_nn.py", "/app/deck_nn.py"], ["py/ai_value_feat.py", "/app/ai_value_feat.py"], ["py/fx.py", "/app/fx.py"], ["tools/import_cards.py", "/app/import_cards.py"], ["tools/cardtext.py", "/app/cardtext.py"],
     ["data/cards_gcg.json", "/app/data/cards_gcg.json"], ["data/banlist.json", "/app/data/banlist.json"]];
   await Promise.all(files.map(async ([src, dst]) => { py.FS.writeFile(dst, await getText(src)); }));
+  if (opt.banText) py.FS.writeFile("/app/data/banlist.json", opt.banText);        // 最新の禁止・制限
   if (opt.cardsText) py.FS.writeFile("/app/data/cards_gcg.json", opt.cardsText);   // 先に起動したエンジンが最新化した内容
   py.runPython('import sys, os\nsys.path.insert(0, "/app"); os.chdir("/app")');
   let sync = null;

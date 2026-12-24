@@ -56,40 +56,13 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .curve div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px;position:relative}
 .curve span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--sub)}
 .curve em{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:11px;font-style:normal}
-#board{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 #board>*,main section,.grid2>*{min-width:0}
 .info{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px}
 .info b{font-size:15px}
-.zone{display:flex;gap:6px;overflow-x:auto;padding:4px 2px;min-height:118px;align-items:flex-start}
-.tile{flex:0 0 84px;width:84px;border:2px solid var(--line);border-radius:8px;background:var(--bg);padding:3px;font-size:11px;line-height:1.25;cursor:pointer;position:relative;text-align:left;color:inherit}
-.tile img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:5px;display:block;background:var(--chip)}
-.tile .t1{font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.tile .st{position:absolute;right:5px;top:5px;background:rgba(0,0,0,.72);color:#fff;border-radius:5px;padding:0 5px;font-weight:700;font-size:12px}
-.tile .co{position:absolute;left:5px;top:5px;background:var(--acc);color:var(--accink);border-radius:50%;width:20px;height:20px;text-align:center;font-weight:700;line-height:20px}
 
-.tile.can{border-color:var(--acc)}
-.tile.sel{border-color:var(--good);box-shadow:0 0 0 2px var(--good)}
-.tile.dim{opacity:.55}
-.tile.unit{flex-basis:92px;width:92px}
-#prompt{border:2px solid var(--acc);border-radius:10px;padding:10px;background:var(--panel)}
-#prompt .row button{flex:1 1 auto}
 #plog{max-height:220px;overflow-y:auto}
-.vs{border-top:1px dashed var(--line)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:9px;z-index:20;max-width:90vw;font-size:14px;display:none}
-.tile .st,.tile .co{position:absolute}
-.tile:not(:has(img)){min-height:74px;padding-top:28px}
-.tile{border-top-width:7px}
 .k-blue{border-top-color:#2f7de1}.k-green{border-top-color:#2f9e57}.k-red{border-top-color:#d6453d}.k-white{border-top-color:#c9ccd1}.k-purple{border-top-color:#8a55c8}
-.tile.can{border-left-color:var(--acc);border-right-color:var(--acc);border-bottom-color:var(--acc)}
-.tile.sel{border-left-color:var(--good);border-right-color:var(--good);border-bottom-color:var(--good)}
-.face{position:relative;border-radius:5px;overflow:hidden;background:var(--chip);min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding-top:24px}
-.face .ty{font-size:11px;color:var(--sub)}
-.face .big{font-size:19px;font-weight:800;letter-spacing:.5px}
-.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
-body.imgs .face{aspect-ratio:5/7;min-height:0}
-body.imgs .face img{display:block}
-.tile.rest .face{transform:rotate(7deg);filter:grayscale(.6) brightness(.85)}
-.tile:not(:has(img)){min-height:0;padding-top:3px}
 .kwb{display:inline-block;background:var(--acc);color:var(--accink);border-radius:4px;padding:0 4px;font-size:10px;margin:1px 2px 0 0}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
 .seg button{border:0;background:none;padding:5px 10px;cursor:pointer}.seg button.on{background:var(--acc);color:var(--accink)}
@@ -156,11 +129,9 @@ button{min-height:36px}
   .row>label{display:flex;align-items:center;gap:6px;flex:1 1 100%}
   .row>label select{flex:1;min-width:0}
   .row>button.b{flex:1 1 auto;min-height:44px}
-  #prompt .row button{min-height:46px}
   table{font-size:13px}
   #tm{left:6px;right:6px;bottom:6px;padding:8px 10px}
   .grid2{gap:8px}
-  .tile.unit{flex-basis:86px;width:86px}
   #ver{left:auto;right:6px;bottom:6px;padding:1px 7px;font-size:10.5px}
   .vfull{display:none}.vshort{display:inline}
 }
@@ -170,6 +141,76 @@ button{min-height:36px}
 #svlist{max-height:420px;overflow-y:auto}
 .best .big{font-size:22px;font-weight:800}
 label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
+/* ---- 対戦の盤面（卓上と同じ並び：自分は左にシールド、右にデッキ。相手はその向かい側） */
+body.playing{overflow:hidden}body.playing header,body.playing #ver,body.playing nav{display:none}
+#board{--cw:clamp(44px,min(15.4vw,7.3dvh),104px);--ch:calc(var(--cw)*1.397);--go:#ffc94a;--hit:#ff6a5c;--ok:#5fd0ff;position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;background:#0d1822;color:#e9f0f6;font-size:14px;overflow:hidden}
+#board[hidden]{display:none}
+#board button{font:inherit;color:inherit}
+.btop{display:flex;align-items:center;gap:10px;padding:5px max(10px,env(safe-area-inset-left));padding-top:max(5px,env(safe-area-inset-top));background:#0a131b;font-size:13px}
+.btop #bopp{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#9fb2c2}
+.bx{background:#1c2b38;border:0;border-radius:6px;padding:7px 12px;cursor:pointer}
+.mat{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:1080px;margin:0 auto;padding:0 6px}
+.side{padding:4px 0}.side.opp .field{background:linear-gradient(#2a1d25,#1d2630)}.side.me .field{background:linear-gradient(#1a2a38,#16344a)}
+.field{display:grid;grid-template-columns:calc(var(--cw) + 6px) minmax(0,1fr) calc(var(--cw) + 6px);gap:4px;border-radius:10px;padding:5px;min-height:calc(var(--ch)*2 + 16px)}
+.col{display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:space-between}.opp .col{flex-direction:column-reverse}
+.units{display:flex;flex-wrap:wrap;gap:3px;align-content:center;justify-content:center}
+.units:empty::after{content:"ユニットなし";color:#6f8596;font-size:12px;align-self:center}
+.sbar{display:flex;align-items:center;gap:10px;padding:3px 6px;font-size:12.5px;color:#b9c8d4;min-height:26px;flex-wrap:wrap}
+.sbar b{color:#fff}.rs{display:inline-flex;gap:2px;align-items:center}
+.rs i{width:9px;height:14px;border-radius:2px;background:#4fc38a;display:inline-block}.rs i.r{background:#3a4d5b;transform:rotate(90deg) scale(.86);margin:0 2px}.rs i.x{background:var(--go)}
+.hb{display:inline-flex}.hb i{width:10px;height:15px;border-radius:2px;background:linear-gradient(135deg,#35506a,#1d3145);border:1px solid #6d8aa3;margin-left:-4px}.hb i:first-child{margin:0}
+/* カード */
+.cd{position:relative;flex:none;width:var(--cw);height:var(--ch);border-radius:5px;overflow:visible;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.cf{position:absolute;inset:0;border-radius:5px;overflow:hidden;background:var(--cc,#456);display:flex;flex-direction:column;box-shadow:0 1px 4px #0009}
+.cf>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cf .fh{display:flex;justify-content:space-between;font-size:calc(var(--cw)*.15);font-weight:700;padding:2px 4px;color:#fff;background:#0005}
+.cf .fn{flex:1;margin:0 3px;background:#f4f6f8;color:#14202b;font-size:calc(var(--cw)*.155);line-height:1.2;font-weight:700;padding:3px;overflow:hidden;overflow-wrap:anywhere;border-radius:2px}
+.cf .fs{text-align:right;font-size:calc(var(--cw)*.2);font-weight:800;padding:1px 4px;color:#fff}
+.k-blue{--cc:#2468b4}.k-green{--cc:#2c8a4c}.k-red{--cc:#b83b32}.k-white{--cc:#8b99a5}.k-purple{--cc:#7a4bab}.k-none{--cc:#5b6b77}
+.u{width:calc(var(--ch) + 2px);display:grid;place-items:center;height:var(--ch)}
+.u:not(.rs1){width:calc(var(--cw) + 8px)}
+.u .cd{transition:transform .25s}.u.rs1 .cd{transform:rotate(90deg)}.u.rs1 .cf>img,.u.rs1 .cf{filter:brightness(.72)}
+.pw{position:absolute;right:-3px;bottom:-3px;display:flex;font-weight:800;font-size:calc(max(var(--cw)*.24,13px));line-height:1;border-radius:4px;overflow:hidden;box-shadow:0 1px 3px #000a;font-variant-numeric:tabular-nums}
+.pw span{padding:2px 4px;color:#fff;background:#1d5fa8}.pw span+span{background:#2b3a46}.pw .up{background:#0f8f5a}.pw .dn{background:#a0522d}.pw .hurt{background:#c22f2f}
+.u{position:relative}.ovl{position:absolute;left:50%;top:50%;width:var(--cw);height:var(--ch);transform:translate(-50%,-50%);pointer-events:none}.u.rs1 .ovl{width:var(--ch);height:var(--cw)}
+.pl{position:absolute;left:-4px;bottom:-2px;width:45%;aspect-ratio:1;border-radius:50%;overflow:hidden;border:2px solid #cfd9e1;background:#33485a;color:#fff;font-size:calc(var(--cw)*.14);display:grid;place-items:center;font-weight:700;text-align:center;line-height:1}
+.pl img{position:absolute;width:150%;left:-25%;top:-22%}.lk .pl{border-color:var(--go)}.lk .cf{box-shadow:0 0 0 2px var(--go)}
+.pl{width:calc(var(--cw)*.46)!important}
+.kws{position:absolute;left:-2px;top:-2px;display:flex;flex-direction:column;gap:1px;align-items:flex-start}.kws span{background:#0c1720e6;color:#fff;font-size:10px;line-height:1.25;padding:0 4px;border-radius:3px}
+.new{position:absolute;left:0;right:0;top:44%;text-align:center;white-space:nowrap;overflow:hidden;background:#0c1720e6;color:#ffd987;font-size:10px;padding:0 4px;border-radius:3px}
+.can .cf{box-shadow:0 0 0 2px var(--ok),0 0 12px var(--ok)}.sel .cf{box-shadow:0 0 0 3px #fff,0 0 16px #fff}
+.tgt .cf,.tgt.bk,.tgt .bk{box-shadow:0 0 0 3px var(--hit),0 0 16px var(--hit);animation:tg 1s ease-in-out infinite alternate}.tgt.good .cf,.tgt.good .bk{box-shadow:0 0 0 3px var(--go),0 0 16px var(--go)}
+@keyframes tg{to{filter:brightness(1.25)}}
+.bk{border-radius:4px;background:repeating-linear-gradient(135deg,#27435c 0 5px,#1f374c 5px 10px);border:1px solid #6d8aa3;display:grid;place-items:center;color:#fff;font-weight:800}
+.dk{width:calc(var(--cw)*.86);height:calc(var(--ch)*.86)}.tr{width:calc(var(--cw)*.86);height:calc(var(--ch)*.86);position:relative;border:1px dashed #5d7587;border-radius:4px;background:none;padding:0;cursor:pointer}
+.tr .cd{--k:.86;width:100%;height:100%}.ct{position:absolute;inset:auto 0 0 0;background:#0a131bd9;color:#fff;font-size:9.5px;line-height:1.2;letter-spacing:-.1em;white-space:nowrap;text-align:center;font-weight:700;padding:1px 0}.tr .fs{display:none}
+.sh{position:relative;width:var(--cw);flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:none;border:0;padding:0;cursor:default}.opp .sh{justify-content:flex-start}
+.sh .bk{height:calc(var(--ch)*.19);margin-top:-1px;border-radius:3px}.sh .n{font-size:11px;white-space:nowrap;letter-spacing:-.04em;text-align:center;font-weight:700;padding:1px 0}
+.sh.tgt{cursor:pointer}.sh0{color:var(--hit)}
+.bs{height:calc(var(--ch)*.82)!important}.bs .cf>img{object-position:50% 12%}.bs.rs1{opacity:.65}.exb{border-radius:5px;border:1px solid #8aa2b4;background:#2e4150;width:var(--cw);height:calc(var(--ch)*.42);font-size:11px;display:grid;place-items:center;text-align:center;line-height:1.25;color:#fff}
+.nob{width:var(--cw);height:calc(var(--ch)*.42);border:1px dashed #5d7587;border-radius:5px;font-size:10px;text-align:center;letter-spacing:-.05em;color:#8ba0b0;display:grid;place-items:center}
+#ev{position:relative;z-index:3;text-shadow:0 0 6px #000,0 0 3px #000;min-height:30px;display:grid;place-items:center;text-align:center;font-weight:700;font-size:14px;padding:2px 8px;line-height:1.3}#ev.big{color:var(--go)}
+#ev .spin{border-color:#3a4d5b;border-top-color:var(--ok)}
+#arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+/* 手札と操作 */
+.dock{background:#0a131b;padding:6px max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom));width:100%}
+.dock>*{max-width:1080px;margin:0 auto}
+#prompt{border:0;border-radius:8px;padding:0;background:none;min-height:116px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+#prompt .tl{font-weight:700;font-size:15px;line-height:1.35}#prompt .ex{color:#b9c8d4;font-size:13px;line-height:1.5;max-height:3.1em;overflow-y:auto;white-space:pre-line}
+#prompt .row{gap:6px;flex-wrap:wrap}#prompt .row button{flex:1 1 130px;min-height:44px;border-radius:8px;border:0;padding:6px 10px;font-weight:700;cursor:pointer;background:#22394c;color:#fff}
+#prompt .row button.p{background:var(--ok);color:#06202e}#prompt .row button.e{background:var(--go);color:#2b1f00}#prompt .row button.s{flex:0 0 auto}#prompt button:disabled{opacity:.5}
+.pick{display:flex;gap:8px;overflow-x:auto;padding:6px 4px 8px}.pick .cd{--cw:clamp(64px,20vw,92px)}
+#mhand{display:flex;justify-content:center;min-height:calc(var(--ch)*1.18);padding-top:10px}
+#mhand .cd{--cw2:calc(var(--cw)*1.16);width:var(--cw2);height:calc(var(--cw2)*1.397);margin-left:var(--ov,0);transition:transform .15s}#mhand .cd:first-child{margin-left:0}
+#mhand .cd.sel{transform:translateY(-10px);z-index:3}#mhand .dim .cf{filter:brightness(.55)}#mhand:empty::after{content:"手札なし";color:#6f8596;align-self:center}
+#bresult{position:absolute;inset:0;display:grid;place-items:center;background:#0a131bd0;z-index:5}#bresult[hidden]{display:none}#bresult b{font-size:44px;display:block;text-align:center}#bresult .w{color:var(--go)}#bresult .l{color:#9fb2c2}
+#bresult .row{justify-content:center;margin-top:12px}#bresult button{min-height:46px;border:0;border-radius:8px;padding:8px 18px;font-weight:700;background:#22394c;cursor:pointer}#bresult button.p{background:var(--ok);color:#06202e}
+.zoom{display:flex;flex-direction:column;gap:10px}.zimg{position:relative;width:min(72vw,300px);aspect-ratio:63/88;margin:0 auto;border-radius:12px;overflow:hidden;background:var(--chip)}.zimg img{width:100%;height:100%;object-fit:cover}
+.zn{font-size:18px;line-height:1.3}.zst{display:flex;gap:14px;margin:6px 0}.zst b{font-size:18px;margin-left:3px}.zef p{margin:8px 0;line-height:1.65}.tag{display:inline-block;background:var(--acc);color:var(--accink);font-size:12px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:3px}
+#dlg{max-height:92dvh;overflow:auto}#dlg.wide{max-width:min(94vw,720px)}
+@media(min-width:760px){.zoom{flex-direction:row}.zimg{width:280px;flex:none;margin:0}#dlg{max-width:680px}.field{min-height:calc(var(--ch)*1.25 + 16px)}#board{--cw:clamp(56px,min(8vw,9.3dvh),112px)}.units{gap:8px}#prompt .row{justify-content:center}#prompt .row button{flex:0 1 260px}}
+.tlist{display:flex;flex-wrap:wrap;gap:8px}.tlist .cd{--cw:72px}
+@media(prefers-reduced-motion:reduce){#board *{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -187,7 +228,7 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
 <main>
 
 <section id="play" class="on">
-  <p class="lead">今のデッキで、大会優勝デッキや保存したデッキを使うAIと対戦します。青枠のカードを押すと行動を選べます。</p>
+  <p class="lead">今のデッキで、大会優勝デッキや保存したデッキを使うAIと対戦します。実際の卓上と同じ並びで、光っているカードを押して進めます。</p>
   <div class="panel" id="psetup">
     <div class="row">
       <label>相手 <select id="popp" style="max-width:70vw"></select></label>
@@ -197,17 +238,22 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
     </div>
     <div class="muted" id="pdeckinfo" style="margin-top:6px"></div>
   </div>
-  <div id="board" style="display:none">
-    <div class="panel">
-      <div class="info" id="oinfo"></div>
-      <div class="zone" id="ounits"></div>
-      <div class="vs"></div>
-      <div class="zone" id="munits"></div>
-      <div class="info" id="minfo"></div>
+  <div id="board" hidden>
+    <div class="btop"><button class="bx" id="pquit" aria-label="対戦をやめる">やめる</button><b id="bturn"></b><span id="bopp"></span><button class="bx" id="blogb">経過</button></div>
+    <div class="mat">
+      <div class="side opp">
+        <div class="sbar" id="obar"></div>
+        <div class="field"><div class="col" id="odeck"></div><div class="units" id="ounits"></div><div class="col" id="oshield"></div></div>
+      </div>
+      <div id="ev" aria-live="polite"></div>
+      <div class="side me">
+        <div class="field"><div class="col" id="mshield"></div><div class="units" id="munits"></div><div class="col" id="mdeck"></div></div>
+        <div class="sbar" id="mbar"></div>
+      </div>
+      <svg id="arrow" aria-hidden="true"></svg>
+      <div id="bresult" hidden></div>
     </div>
-    <div id="prompt"></div>
-    <div class="panel"><div class="muted">手札</div><div class="zone" id="mhand"></div></div>
-    <details class="panel"><summary class="muted">経過</summary><pre id="plog" style="margin-top:6px"></pre></details>
+    <div class="dock"><div id="prompt"></div><div id="mhand"></div></div>
   </div>
   <details class="panel"><summary><b>戦績</b> <span class="muted">デッキと相手のタイプごと</span></summary>
     <div id="precord" style="margin-top:6px"></div><div class="row" style="margin-top:6px"><button class="g" id="precclear">消す</button></div></details>
@@ -295,8 +341,8 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
     <div class="steps">
       <div class="step" id="as1"><div class="no">1</div><div><b>優勝デッキを順位づけ</b><div class="d" id="as1d">同じスタイルの優勝デッキどうしを比べ、出発点と、動かすAIを決めます。</div></div></div>
       <div class="step" id="as2"><div class="no">2</div><div><b>カードを入れ替えて調整</b><div class="d" id="as2d">専用のNNが数千通りの入れ替えを採点し、有望な案だけを実際に対戦させて絞ります。</div></div></div>
-      <div class="step" id="as3"><div class="no">3</div><div><b>先読みするAIで比べ直す</b><div class="d" id="as3d">偶然の当たりを除くため、調整前・調整後・前回の最良を新しい乱数で再試合させます。差がはっきりしなければ元のデッキを残します。</div></div></div>
-      <div class="step" id="as4"><div class="no">4</div><div><b>一番勝率の高いデッキを選ぶ</b><div class="d" id="as4d">調整しても上回らなければ、元のデッキを選びます。</div></div></div>
+      <div class="step" id="as3"><div class="no">3</div><div><b>新しい乱数で比べ直す</b><div class="d" id="as3d">偶然の当たりを除くため、調整前・調整後・前回の最良を新しい乱数で再試合させます。</div></div></div>
+      <div class="step" id="as4"><div class="no">4</div><div><b>旧バージョンと直接対戦して審査</b><div class="d" id="as4d">入れ替え前と、これまでの版すべてに勝率50%以上なら正式な新版にします。だめなら元のデッキのままです。</div></div></div>
     </div>
     <div class="meter" style="margin-top:8px"><i id="aprog" style="width:0"></i></div>
     <div style="overflow-x:auto;margin-top:8px"><table id="atab"></table></div>
@@ -306,7 +352,7 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
 </section>
 
 <section id="learn">
-  <p class="lead">対戦AIは専用のニューラルネット（NN）で判断します。ここでは、最新の優勝デッキ同士の対戦から追加で学び、今のAIに勝ち越した性格だけを「最強」に反映します。</p>
+  <p class="lead">対戦AIは専用のニューラルネット（NN）で判断します。ここでは、最新の優勝デッキ同士の対戦から追加で学び、すべての旧バージョンに50%以上勝てた性格だけを「最強」に反映します。学習中はデッキを入れ替えません。</p>
   <details class="panel"><summary><b>専用NNのしくみと、報酬・罰</b></summary>
     <table style="margin-top:6px"><tr><th>NNの役割</th><th>内容</th></tr>
       <tr><td>局面を読む</td><td>場のユニットと手札を1枚ずつ読み、勝つ確率を出します。手を選ぶとき、相手の番と自分の次の番まで進めた局面を採点します。</td></tr>
@@ -320,14 +366,16 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
   <div class="panel">
     <div class="row">
       <label>自己対戦 <select id="lgames"><option>400</option><option selected>800</option><option>1600</option><option>3200</option></select> 試合</label>
-      <label>検証 <select id="lver"><option>80</option><option selected>120</option><option>200</option></select> 試合／性格</label>
+      <label>検証 <select id="lver"><option>80</option><option selected>120</option><option>200</option></select> 試合／性格・旧版ごと</label>
       <button class="b" id="lrun">学習を1世代まわす</button><button class="g" id="lstop" disabled>止める</button>
     </div>
     <div class="muted" id="lmsg" style="margin-top:6px"></div>
     <div class="meter" style="margin-top:6px"><i id="lprog" style="width:0"></i></div>
     <div id="lcur" style="margin-top:10px"></div>
   </div>
-  <details class="panel"><summary><b>学習の記録</b> <span class="muted">採用の基準は検証の勝率55%以上</span></summary>
+  <details class="panel" open><summary><b>対戦AIのバージョン審査</b> <span class="muted">すべての旧バージョンに50%以上で正式版</span></summary>
+    <div style="overflow-x:auto;margin-top:6px"><table id="lvers"></table></div></details>
+  <details class="panel"><summary><b>学習の記録</b> <span class="muted">すべての旧バージョンに勝率50%以上で採用</span></summary>
     <div style="overflow-x:auto;margin-top:6px"><table id="lhist"></table></div>
     <div class="row" style="margin-top:6px"><button class="g" id="lreset">学習を消す</button></div></details>
 </section>
@@ -345,6 +393,7 @@ label.ck{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
 <div id="ver" role="button" tabindex="0"></div>
 <dialog id="dlg"><div id="dlgbody"></div><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="g" onclick="dlg.close()">閉じる</button></div></dialog>
 
+<script src="ja.js"></script>
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
@@ -356,7 +405,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境では無視 */ } },
 };
 
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "3.1.0";
 const REPO_RAW = "https://raw.githubusercontent.com/75u2u/75u2u.github.io/master/gcg/";   // 毎日の自動更新が書き込む場所
 const UPSTREAM_CARDS = "https://raw.githubusercontent.com/yzRobo/gcg-api/main/data/cards.json";
 // 実行中の処理を見える化するパネル
@@ -414,7 +463,7 @@ const deckBtns = (ref) => [["edit", "編集"], ["play", "対戦"], ["eval", "評
 function renderSaved() {
   const ks = Object.keys(saved).reverse(); $("#svn").textContent = ks.length ? ks.length + "件" : "";
   $("#svlist").innerHTML = ks.map((k) => { const c = saved[k], m = smeta[k] || {}, n = cnt(c), cols = [...new Set(Object.keys(c).filter((i) => BY[i]).map((i) => BY[i].color))];
-    return `<div class="svd"><div>${cols.map((x) => `<span class="dot c-${x}"></span>`).join("")}<b>${esc(k)}</b>${k === deckName && sameDeck(c, deck) ? ' <span class="chip">使用中</span>' : ""}${n !== 50 ? ` <span class="chip">${n}/50枚</span>` : ""}</div>${m.note ? `<div class="muted">${esc(m.note)}</div>` : ""}<div class="row">${deckBtns("s:" + k)}</div></div>`; }).join("") || '<div class="muted" style="margin-top:6px">まだありません。上の「保存」を押すか、「最強デッキ」で作ると、ここに並びます。</div>';
+    return `<div class="svd"><div>${cols.map((x) => `<span class="dot c-${x}"></span>`).join("")}<b>${esc(k)}</b>${k === deckName && sameDeck(c, deck) ? ' <span class="chip">使用中</span>' : ""}${n !== 50 ? ` <span class="chip">${n}/50枚</span>` : ""}</div>${banErrs(c).map((x) => `<div class="err">ルール違反：${esc(x)}</div>`).join("")}${m.note ? `<div class="muted">${esc(m.note)}</div>` : ""}<div class="row">${deckBtns("s:" + k)}</div></div>`; }).join("") || '<div class="muted" style="margin-top:6px">まだありません。上の「保存」を押すか、「最強デッキ」で作ると、ここに並びます。</div>';
 }
 let shown = 120;
 
@@ -438,11 +487,11 @@ function mkWorker() {
   const first = !workers.length;
   // 1台目が最新のカードリストを取り込み、2台目以降はその結果を使って起動する
   w.ready = (first ? Promise.resolve() : workers[0].ready.catch(() => 0))
-    .then(() => w.call({ type: "boot", ver: VER.built || "", sync: first ? SYNC_URL : null, cardsText: first ? CACHED_CARDS : CARDS_TEXT }))
+    .then(() => w.call({ type: "boot", ver: VER.built || "", sync: first ? SYNC_URL : null, cardsText: first ? CACHED_CARDS : CARDS_TEXT, banText: BAN ? JSON.stringify(BAN) : null }))
     .then(async (r) => { await w.call({ type: "models", models: MODELS }); return r; });
   workers.push(w); return w;
 }
-let LOCALM = store.get("gcg.models2", {}), BUNDLED = {}, MODELS = {};
+let LOCALM = store.get("gcg.models3", {}), BUNDLED = {}, MODELS = {};
 // 同梱のAI設定に、この端末で学習した評価を重ねる。先読みの深さなどの設定（pm）は同梱のものを使う
 function mergeModels() { MODELS = {}; for (const b of new Set([...Object.keys(BUNDLED), ...Object.keys(LOCALM)])) MODELS[b] = LOCALM[b] ? { alpha: 1, ...LOCALM[b], pm: (BUNDLED[b] || {}).pm || {} } : BUNDLED[b]; }
 // 学習中は試合数が要るので、深い先読みを外した設定で対戦させる
@@ -472,14 +521,17 @@ async function evalDeck(cards, myai, opps, n, seed, lvl, isStop) {
 function wantWorkers() { return Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); }
 
 // ---------------------------------------------------------------- 起動
+let JAD = null;   // カード名・特徴の日本語表記
 function setCards(db) {
   CARDS = db.cards.filter((c) => c.color !== "none" || c.type !== "unit").sort((a, b) => a.id < b.id ? -1 : 1);
+  JA.load(JAD || {}, CARDS);
   BY = {}; for (const c of CARDS) BY[c.id] = c;
 }
 // 毎日の自動更新が書いた最新データ（GitHub 上）を先に試し、だめならサイトに置いたデータを使う
-async function getJSON(path, dflt) {
+async function getJSON(path, dflt, okFn = () => true) {
   const tryOne = async (u, ms) => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms); try { const r = await fetch(u, { cache: "no-cache", signal: ac.signal }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(t); } };
-  try { return { v: await tryOne(REPO_RAW + path, 6000), remote: true }; } catch (e) { /* 次へ */ }
+  try { const v = await tryOne(REPO_RAW + path, 6000); if (!okFn(v)) throw 0; return { v, remote: true }; }   // 形式の版が違うデータは使わない
+  catch (e) { /* 次へ */ }
   try { return { v: await tryOne(path, 20000), remote: false }; } catch (e) { if (dflt !== undefined) return { v: dflt, remote: false }; throw new Error(path + " を読み込めません"); }
 }
 function renderVer() {
@@ -489,7 +541,9 @@ function renderVer() {
 async function boot() {
   TM.start("起動中", null, { noWins: true });
   TM.step("最新の優勝デッキとカードリストを読み込み中…"); TM.progress(0.05);
-  const [v, m, s, c] = await Promise.all([getJSON("data/version.json", {}), getJSON("data/meta_decks.json"), getJSON("data/sample_decks.json", { decks: [] }), getJSON("data/cards_gcg.json")]);
+  const [v, m, s, c] = await Promise.all([getJSON("data/version.json", {}), getJSON("data/meta_decks.json"), getJSON("data/sample_decks.json", { decks: [] }), getJSON("data/cards_gcg.json", undefined, (j) => j.schema === 3)]);
+  BAN = (await getJSON("data/banlist.json")).v;
+  JAD = (await getJSON("data/ja.json", {})).v;
   VER = v.v; META = m.v; SAMPLES = s.v;
   // 同梱の学習済みAI（スタイル別）を既定にし、この端末で学習したものがあればそちらを優先する
   try { BUNDLED = (await getJSON("data/ai_models.json", {})).v; } catch (e) { /* 無くても動く */ }
@@ -529,8 +583,7 @@ async function boot() {
 // ---------------------------------------------------------------- カード一覧
 function implOf(c) {
   if (c.unparsed && c.unparsed.length) return ["一部未対応", "warn", "効果の一部がシミュレーターで再現されていません（その部分は無いものとして対戦します）。"];
-  if (!c.auto) return ["調整済", "ok", "効果を手作業で確認して実装しています。"];
-  return ["自動変換", "", "効果テキストから自動変換しています。"];
+  return null;
 }
 function deckColors() { return [...new Set(Object.keys(deck).map((k) => BY[k].color))]; }
 function filtered() {
@@ -542,7 +595,7 @@ function filtered() {
     if (st && !c.id.startsWith(st + "-")) return false;
     if (co !== "" && (co === "5+" ? c.cost < 5 : c.cost !== +co)) return false;
     if (dc && dc.length && !dc.includes(c.color)) return false;
-    if (q && !(c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.text || "").toLowerCase().includes(q) || (c.traits || []).join(" ").toLowerCase().includes(q))) return false;
+    if (q && !(c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.en || "").toLowerCase().includes(q) || JA.text(c).toLowerCase().includes(q) || (c.traits || []).map(JA.tr).join(" ").toLowerCase().includes(q))) return false;
     return true;
   });
 }
@@ -550,9 +603,9 @@ function cardRow(c, withText) {
   const n = deck[c.id] || 0, im = implOf(c);
   const st = c.type === "unit" ? ` ${c.ap}/${c.hp}` : c.type === "base" ? ` HP${c.hp}` : (c.ap || c.hp) ? ` +${c.ap || 0}/+${c.hp || 0}` : "";
   return `<div class="card"><div class="id"><span class="dot c-${c.color}"></span>${c.id}</div>
-    <div><span class="nm" data-show="${c.id}">${esc(c.name)}</span><br><span class="chip">${TYP[c.type] || c.type}</span><span class="chip">Lv${c.level} / コスト${c.cost}${st}</span><span class="chip ${im[1]}">${im[0]}</span></div>
+    <div><span class="nm" data-show="${c.id}">${esc(c.name)}</span><br><span class="chip">${TYP[c.type] || c.type}</span><span class="chip">Lv${c.level} / コスト${c.cost}${st}</span>${im ? `<span class="chip ${im[1]}">${im[0]}</span>` : ""}</div>
     <div class="pm"><button data-add="${c.id}" data-d="-1" aria-label="減らす">−</button><b>${n}</b><button data-add="${c.id}" data-d="1" aria-label="増やす">＋</button></div>
-    ${withText && c.text && c.text !== "-" ? `<div class="tx">${esc(c.text)}</div>` : ""}</div>`;
+    ${withText && JA.lines(c).length ? `<div class="tx">${esc(JA.text(c))}</div>` : ""}</div>`;
 }
 function renderCards() {
   const f = filtered();
@@ -561,13 +614,12 @@ function renderCards() {
   $("#more").style.display = f.length > shown ? "" : "none";
 }
 function showCard(id) {
-  const c = BY[id], im = implOf(c);
-  $("#dlgbody").innerHTML = `<b>${esc(c.name)}</b> <span class="muted">${c.id}</span><div class="muted">${COL[c.color]} ／ ${TYP[c.type]} ／ Lv${c.level} ／ コスト${c.cost}${c.type === "unit" ? ` ／ AP${c.ap} HP${c.hp}` : ""}</div>
-    <div class="muted">${esc((c.traits || []).join("・"))}</div>
-    ${HASIMG ? `<img loading="lazy" alt="" src="${IMG(c.id)}" onerror="this.remove()" style="margin:8px 0">` : ""}
-    <pre>${esc(c.text && c.text !== "-" ? c.text : "（効果なし）")}</pre>
-    <div class="${im[1]}" style="margin-top:8px;font-size:13px">${im[0]}：${im[2]}</div>
-    ${c.unparsed && c.unparsed.length ? `<div class="muted" style="margin-top:4px">未対応の文：<br>${c.unparsed.map(esc).join("<br>")}</div>` : ""}`;
+  const c = BY[id]; if (!c) return; const im = implOf(c), L = JA.lines(c);
+  $("#dlgbody").innerHTML = `<div class="zoom">${HASIMG ? `<div class="zimg">${imgTag(c.id, false)}</div>` : ""}<div class="ztx"><b class="zn">${esc(c.name)}</b><div class="muted">${c.id} ／ ${COL[c.color]} ／ ${TYP[c.type]}</div>
+    <div class="zst"><span>Lv.<b>${c.level}</b></span><span>コスト<b>${c.cost}</b></span>${c.type === "unit" ? `<span>AP<b>${c.ap}</b></span><span>HP<b>${c.hp}</b></span>` : c.type === "base" ? `<span>HP<b>${c.hp}</b></span>` : c.type === "pilot" ? `<span>AP<b>+${(c.pilot || {}).ap ?? c.ap ?? 0}</b></span><span>HP<b>+${(c.pilot || {}).hp ?? c.hp ?? 0}</b></span>` : ""}</div>
+    ${(c.traits || []).length ? `<div class="muted">特徴：${c.traits.map((t) => esc(JA.tr(t))).join("・")}</div>` : ""}${(c.link || []).length ? `<div class="muted">リンク条件：${c.link.map((t) => esc(JA.word(t) !== t ? JA.word(t) : JA.tr(t))).join(" / ")}</div>` : ""}
+    <div class="zef">${L.length ? L.map((l) => `<p>${esc(l).replace(/\n/g, "<br>").replace(/【[^】]*】/g, (m) => `<span class="tag">${m.slice(1, -1)}</span>`)}</p>`).join("") : "<p>（効果なし）</p>"}</div>
+    ${im ? `<div class="${im[1]}" style="font-size:13px">${im[0]}：${im[2]}</div>` : ""}${c.unparsed && c.unparsed.length ? `<div class="muted">未対応の文：<br>${c.unparsed.map(esc).join("<br>")}</div>` : ""}</div></div>`;
   $("#dlg").showModal();
 }
 
@@ -587,9 +639,21 @@ function validateDeck() {
     renderDeckErr();
   }, 250);
 }
+// 禁止・制限（公式の現行リスト。data/banlist.json は6時間ごとに確認）
+let BAN = null;
+function banErrs(cards) {
+  if (!BAN) return []; const e = [], nm = (i) => (BY[i] ? BY[i].name : i), g = BAN.vanilla_group;
+  for (const i of BAN.banned) if (cards[i]) e.push(`${nm(i)}は禁止カード`);
+  for (const [i, n] of Object.entries(BAN.restricted)) if ((cards[i] || 0) > n) e.push(`${nm(i)}は${n}枚まで（${cards[i]}枚）`);
+  for (const [a, b] of BAN.banned_pairs) if (cards[a] && cards[b]) e.push(`${nm(a)}と${nm(b)}は同時に使えない`);
+  const v = Object.keys(cards).filter((i) => cards[i] && BY[i] && (g.listed.includes(i) || (BY[i].type === "unit" && BY[i].level === g.level && BY[i].cost === g.cost && BY[i].ap === g.ap && BY[i].hp === g.hp && !(BY[i].text || "").replace("-", "").trim())));
+  if (v.length > 1) e.push(`${v.map(nm).join("・")}は同時に使えない`);
+  return e;
+}
+const banNote = () => (BAN ? `禁止 ${BAN.banned.length}種・制限 ${Object.keys(BAN.restricted).length}種・禁止ペア ${BAN.banned_pairs.length + 1}組（公式 ${BAN.changed || BAN.listed_date} 版、${BAN.checked} 確認）` : "");
 function renderDeckErr() {
   const e = lastErrs;
-  $("#derr").innerHTML = e == null ? "" : e.length ? e.map((x) => `<div class="err">・${esc(x)}</div>`).join("") : '<div class="ok">大会ルールに適合しています（50枚・2色以内・禁止制限）。</div>';
+  $("#derr").innerHTML = e == null ? "" : e.length ? e.map((x) => `<div class="err">・${esc(x)}</div>`).join("") : '<div class="ok">大会ルールに適合しています（50枚・2色以内・禁止制限）。</div>' + `<div class="muted">${esc(banNote())}</div>`;
 }
 function renderDeck() {
   const ids = Object.keys(deck).sort((a, b) => (BY[a].type === "unit" ? 0 : 1) - (BY[b].type === "unit" ? 0 : 1) || BY[a].level - BY[b].level || (a < b ? -1 : 1));
@@ -701,18 +765,20 @@ async function replay(id, myai) {
     const w = workers.find((x) => true); await w.ready;
     const r = await w.call({ type: "replay", deck: { ...deck }, ai: myai, opp: R.o.cards, oppAi: R.ai, seed: rseed++, names: [deckName || "自分", R.o.arch] });
     $("#logmsg").innerHTML = `${esc(R.o.arch)}（${esc(R.o.event)}）との1試合。もう一度「棋譜」を押すと別の試合を表示します。`;
-    $("#logtxt").textContent = r.log;
+    $("#logtxt").textContent = JA.conv(r.log);
   } catch (e) { $("#logmsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 }
 
 // ---------------------------------------------------------------- 自分で対戦
 let PG = null;   // {st: 直近の応答, opp, sel, busy, log:[]}
 function showInfo() { $("#dlgbody").innerHTML = $("#infobox").innerHTML; $("#dlg").showModal(); }
-const IMG = (id) => `https://www.gundam-gcg.com/en/images/cards/card/${id}.webp`;
+const IMG = (id) => `https://www.gundam-gcg.com/jp/images/cards/card/${id}.webp`, IMGEN = (id) => IMG(id).replace("/jp/", "/en/");
 let HASIMG = false;   // 外部の画像を読み込める環境か（このチャット内のページでは読み込めない）
 (() => { const p = new Image(); p.onload = () => { HASIMG = true; document.body.classList.add("imgs"); renderBoard(); }; p.onerror = () => {}; p.src = IMG("GD01-001"); })();
-const imgTag = (id) => HASIMG ? `<img loading="lazy" alt="" src="${IMG(id)}" onerror="this.remove()">` : "";
-const KW = { blocker: "ブロッカー", breach: "ブリーチ", repair: "リペア", first_strike: "先制", high_maneuver: "高機動", support: "サポート", suppression: "制圧" };
+// 日本版の画像が無いカードは英語版、それも無ければ文字のカードのまま
+function imgFail(el) { if (!el.dataset.en) { el.dataset.en = 1; el.src = el.src.replace("/jp/", "/en/"); } else el.remove(); }
+const imgTag = (id, lazy = true) => HASIMG && /^[A-Z0-9]+-\d+$/.test(id) ? `<img ${lazy ? 'loading="lazy"' : ""} alt="" src="${IMG(id)}" onerror="imgFail(this)">` : "";
+const KW = JA.KW;
 function renderPlaySetup() {
   renderPopp();
   renderRecord(); renderDeckInfo();
@@ -724,93 +790,164 @@ function renderPopp() {
   $("#popp").innerHTML = `<optgroup label="大会優勝デッキ">${META.decks.map((d) => op(d, d.arch + "｜" + d.event)).join("")}</optgroup>` + (mine.length ? `<optgroup label="保存したデッキ">${mine.map((d) => op(d, d.arch)).join("")}</optgroup>` : "");
   if (L.some((d) => d.id === last)) $("#popp").value = last;
 }
-function renderDeckInfo() { const el = $("#pdeckinfo"); if (el) el.innerHTML = `自分のデッキ：<b>${esc(deckName || "（名前なし）")}</b> ${total()}/50枚　<span class="muted">「デッキ」で変更できます。効果の対象は自動で選ばれます。</span>`; }
+function renderDeckInfo() { const el = $("#pdeckinfo"); if (el) el.innerHTML = `自分のデッキ：<b>${esc(deckName || "（名前なし）")}</b> ${total()}/50枚　<span class="muted">「デッキ」で変更できます。</span>`; }
 function renderRecord() {
   const rec = store.get("gcg.record", {}), ks = Object.keys(rec);
   $("#precord").innerHTML = ks.length ? `<table><tr><th>自分のデッキ</th><th>相手</th><th class="n">勝</th><th class="n">敗</th><th class="n">勝率</th></tr>` + ks.map((k) => { const r = rec[k], [a, b] = k.split("｜"); return `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td class="n">${r.w}</td><td class="n">${r.l}</td><td class="n">${(r.w / (r.w + r.l) * 100).toFixed(0)}%</td></tr>`; }).join("") + "</table>" : '<div class="muted">まだ記録がありません。対戦が終わると、デッキと相手のタイプごとに勝敗が残ります。</div>';
 }
+// ---------------------------------------------------------------- 対戦の盤面
+const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function pcall(msg) {
   if (!workers.length) mkWorker();
-  PG.busy = true; renderBoard();
-  try { await workers[0].ready; const r = await workers[0].call(msg); PG.st = r; if (r.log) PG.log.push(...r.log); PG.sel = null; if (r.over) pfinish(r); }
-  catch (e) { PG.err = e.message; }
-  PG.busy = false; renderBoard();
+  const G = PG; G.busy = true; G.sel = null; renderBoard();
+  try {
+    await workers[0].ready; const r = await workers[0].call(msg); if (PG !== G) return;
+    const q = r.ask || r, fr = q.frames || [], fresh = fr.slice(G.shown || 0); G.shown = r.ask ? fr.length : 0;
+    await playFrames(G, fresh); if (PG !== G) return;
+    G.st = r; if (r.log) G.log.push(...r.log); G.film = null; if (r.over) pfinish(r);
+  } catch (e) { G.err = e.message; }
+  G.busy = false; if (PG === G) renderBoard();
+}
+// できごとを1つずつ盤面で見せる（画面を押すと早送り）
+async function playFrames(G, L) {
+  G.skip = false;
+  for (const f of L) {
+    if (PG !== G) return; const s = jlog(f.l); if (!s.t) continue;
+    G.film = { v: f.v, t: s.t, big: s.big, opp: s.opp }; renderBoard(); if (G.skip || reduced && G.skip) continue;
+    const ms = s.big ? 800 : s.opp ? 950 : 520; for (let k = 0; k < ms && !G.skip; k += 60) await wait(60);
+  }
+}
+// 経過の1行 → 読みやすい日本語
+function jlog(l) {
+  let t = l.replace(/^T\d+ /, ""); const who = /^相手:/.test(t) ? "相手" : "あなた"; t = t.replace(/^(相手|あなた): ?/, "").trim();
+  const h = t.match(/─ターン(\d+)：(.+?) ─/); if (h) return { t: `ターン${h[1]}　${h[2]}`, big: true, opp: who === "相手" };
+  t = t.replace(/\((\d+)\/(-?\d+)(?:\+[^()]*(?:\([^()]*\)[^()]*)*?)?(?:,R)?\)/g, "").replace(/ \[LINK\]/, "（リンク）").replace(/ -> /g, " → ").replace(/^攻撃 /, "アタック：").replace(/^配備 /, "配備：").replace(/^ペアリング /, "セット：").replace(/^コマンド /, "コマンド：").replace(/^ベース (?!破壊)/, "ベース配備：").replace(/^起動 /, "起動効果：").replace(/^ブロック /, "ブロック：").replace(/^破壊 /, "破壊：").replace(/^ベース破壊 /, "ベース破壊：").replace(/^手札に戻す /, "手札に戻す：").replace(/^シールド破壊 → (.+?) \(残(\d+)\)/, "シールド破壊：$1（残り$2枚）").replace(/^P0 が /, "あなたが ").replace(/^P1 が /, "相手が ").replace(/^P0 敗北.*/, "あなたの負け").replace(/^P1 敗北.*/, "あなたの勝ち");
+  const act = /^(アタック|配備|セット|コマンド|ベース配備|起動効果|バースト)/.test(t); return { t: JA.conv((act ? (who === "相手" ? "相手の" : "") : "") + t), opp: who === "相手" };
 }
 async function pstart() {
   if (total() === 0) return say("デッキが空です。「デッキ」タブで組むか、読み込んでください。");
   if (total() !== 50) say(`デッキが ${total()} 枚ですが、そのまま始めます。`);
   const opp = playOpps().find((d) => d.id === $("#popp").value) || META.decks[0]; store.set("gcg.popp", opp.id);
   const f = $("#pfirst").value, seed = Math.floor(Math.random() * 1e9);
-  PG = { opp, st: null, sel: null, busy: false, log: [], name: deckName || "（名前なし）" };
-  $("#board").style.display = ""; $("#psetup").style.display = "none";
+  PG = { opp, st: null, sel: null, busy: false, log: [], shown: 0, name: deckName || "（名前なし）" };
+  $("#board").hidden = false; document.body.classList.add("playing"); $("#bresult").hidden = true;
   await pcall({ type: "play_new", deck: { ...deck }, opp: opp.cards, oppAi: aiName(opp.ai, $("#plvl").value), seed, first: f === "r" ? seed % 2 : +f });
 }
+function pquit() { PG = null; $("#board").hidden = true; document.body.classList.remove("playing"); }
 function pfinish(r) {
   if (!r.result) return;
   const rec = store.get("gcg.record", {}), k = PG.name + "｜" + PG.opp.arch;
   rec[k] = rec[k] || { w: 0, l: 0 }; rec[k][r.result === "win" ? "w" : "l"]++; store.set("gcg.record", rec); renderRecord();
   if (r.played) csAdd("play", PG.name, [[r.played, r.result === "win" ? 1 : 0]]);
 }
-function tileUnit(u, i, mine, cls) {
-  return `<button class="tile unit k-${u.color} ${u.rested ? "rest" : ""} ${cls}" data-pu="${mine ? "m" : "o"}${i}">
-    <div class="face"><span class="ty">Lv${u.lv}${u.rested ? "・レスト" : ""}</span><span class="big">${u.ap}/${u.hp}</span>${imgTag(u.id)}</div>
-    <span class="st">${u.ap}/${u.hp}</span><div class="t1">${esc(u.name)}</div>
-    <div class="muted">${u.pilot ? "＋" + esc(u.pilot) : "パイロットなし"}${u.link ? "・LINK" : ""}</div>
-    <div>${u.kw.map((k) => `<span class="kwb">${KW[k]}</span>`).join("")}${u.new && !u.link ? '<span class="muted">出たばかり</span>' : ""}</div></button>`;
+const jn = (o) => (BY[o.id] ? BY[o.id].name : JA.word(o.name || ""));
+// カードの面：文字だけの面の上に、公式の画像を重ねる（画像が出なければ文字の面が見える）
+function face(o) {
+  const c = BY[o.id] || o, ty = c.type || o.type || "unit", s = ty === "unit" ? `${c.ap}/${c.hp}` : ty === "base" ? `HP${c.hp}` : ty === "pilot" ? `+${(c.pilot || {}).ap ?? c.ap ?? 0}/+${(c.pilot || {}).hp ?? c.hp ?? 0}` : TYP[ty];
+  return `<div class="cf"><div class="fh"><span>Lv${c.level ?? o.lv ?? "-"}</span><span>${c.cost != null ? "◆" + c.cost : ""}</span></div><div class="fn">${esc(jn(o))}</div><div class="fs">${s}</div>${imgTag(o.id, false)}</div>`;
 }
-function tileHand(c, i, cls) {
-  const st = c.type === "unit" ? `${c.ap}/${c.hp}` : c.type === "base" ? `HP${c.hp}` : c.type === "pilot" ? `+${c.ap}/+${c.hp}` : "効果";
-  return `<button class="tile k-${c.color} ${cls}" data-ph="${i}"><div class="face"><span class="ty">${TYP[c.type]} Lv${c.lv}</span><span class="big">${st}</span>${imgTag(c.id)}</div>
-    <span class="co">${c.cost}</span>${c.type === "unit" ? `<span class="st">${c.ap}/${c.hp}</span>` : ""}<div class="t1">${esc(c.name)}</div></button>`;
+const KS = { blocker: "ブロック", breach: "突破", repair: "リペア", first_strike: "先制", high_maneuver: "高機動", support: "援護", suppression: "制圧" };
+function unitEl(u, key, cls) {
+  const c = BY[u.id] || {}, pc = u.pilot_id && BY[u.pilot_id], kv = u.kwv || {}, d = (n, b) => (b == null || n === b ? "" : n > b ? "up" : "dn");
+  return `<div class="u ${u.rested ? "rs1" : ""} ${u.link ? "lk" : ""} ${cls}"><button class="cd k-${u.color}" data-k="${key}" aria-label="${esc(jn(u))} AP${u.ap} HP${u.hp}${u.rested ? " レスト" : ""}">${face(u)}</button><div class="ovl"><span class="kws">${u.kw.map((k) => `<span>${KS[k]}${["breach", "repair", "support"].includes(k) ? kv[k] || "" : ""}</span>`).join("")}</span>${u.new && !u.link ? '<span class="new">配備直後</span>' : ""}
+    ${u.pilot ? `<span class="pl" title="${esc(pc ? pc.name : JA.word(u.pilot))}">${esc((pc ? pc.name : JA.word(u.pilot)).slice(0, 2))}${pc ? imgTag(u.pilot_id, false) : ""}</span>` : ""}
+    <span class="pw"><span class="${d(u.ap, c.ap)}">${u.ap}</span><span class="${u.dmg > 0 ? "hurt" : d(u.hp, c.hp)}">${u.hp}</span></span></div></div>`;
 }
-function sideInfo(s, label) {
-  return `<b>${label}</b><span>シールド <b>${s.shields}</b></span><span>${s.base ? `ベース ${esc(s.base.name)}（HP${s.base.hp}）` : "ベースなし"}</span><span>Lv ${s.level}／使える ${s.avail}</span><span>手札 ${s.hand_n}</span><span>山札 ${s.deck}</span><span>トラッシュ ${s.trash}</span>`;
+const cardEl = (o, attr, cls = "") => `<button class="cd k-${(BY[o.id] || o).color || "none"} ${cls}" ${attr} aria-label="${esc(jn(o))}">${face(o)}</button>`;
+function shieldEl(s, side, tg) {
+  const b = s.base, base = !b ? '<div class="nob">ベース<br>なし</div>' : BY[b.id] ? `<button class="cd bs k-${BY[b.id].color} ${b.rested ? "rs1" : ""}" data-k="${side}b">${face(b)}<span class="pw"><span class="${b.dmg > 0 ? "hurt" : ""}" style="background:${b.dmg > 0 ? "" : "#2b3a46"}">${b.hp}</span></span></button>` : `<div class="exb" data-k="${side}b">${esc(/EX/.test(b.name) ? "EXベース" : JA.word(b.name))}<br>HP ${b.hp}</div>`;
+  const st = `<span class="n ${s.shields ? "" : "sh0"}">シールド ${s.shields}</span>`, bk = '<div class="bk"></div>'.repeat(s.shields);
+  return side === "o" ? `<button class="sh ${tg}" data-k="oP" aria-label="相手プレイヤー シールド${s.shields}枚">${st}${bk}</button>${""}<span class="${tg}">${base}</span>` : `${base}<div class="sh">${bk}${st}</div>`;
 }
+function deckEl(s, side) {
+  const top = s.trash_ids && s.trash_ids[s.trash_ids.length - 1];
+  return `<div class="bk dk" title="デッキ">${s.deck}</div><div class="tr" role="button" tabindex="0" data-trash="${side}" aria-label="トラッシュ ${s.trash}枚">${top ? `<div class="cd k-${(BY[top] || {}).color}">${face({ id: top })}</div>` : ""}<span class="ct">トラッシュ<br>${s.trash}</span></div>`;
+}
+function barEl(s, hand) {
+  const [a, r, x, xr] = s.res || [0, 0, 0, 0], p = (n, c) => `<i class="${c}"></i>`.repeat(n);
+  return `<span>Lv.<b>${s.level}</b></span><span class="rs" title="リソース">${p(a, "")}${p(x, "x")}${p(r, "r")}${p(xr || 0, "r")}</span><span>使える <b>${s.avail}</b></span>` + (hand ? `<span class="hb">${"<i></i>".repeat(Math.min(10, s.hand_n))}</span><span>手札 <b>${s.hand_n}</b></span>` : "");
+}
+// いま押せる場所 → 行動の番号（選んだカードのアタック先・セット先、質問の対象）
+function targetsOf(st, me) {
+  const T = {}, sel = PG.sel, A = st.actions || [], k = (r, m) => (r.s === m ? "m" : "o") + r.i;
+  if (st.ask) { st.ask.options.forEach((o, i) => { if (o.ref) T[k(o.ref, me)] = { ans: i, good: o.ref.s === me }; }); return T; }
+  if (sel) A.forEach((a, i) => {
+    if (sel.t === "u" && a.unit === sel.i && a.hand == null) { if (a.kind === "attack") T[a.target == null ? "oP" : "o" + a.target] = { act: i }; else if (a.kind === "support") T["m" + a.to] = { act: i, good: 1 }; }
+    if (sel.t === "h" && a.hand === sel.i && a.kind === "pilot") T["m" + a.unit] = { act: i, good: 1 };
+  });
+  return T;
+}
+function drawArrow(v) {
+  const el = $("#arrow"), a = v.atk; el.innerHTML = ""; if (!a || !a.from) return;
+  const M = $(".mat").getBoundingClientRect(), key = (r) => (r ? (r.s === v.me ? "m" : "o") + r.i : (a.from.s === v.me ? "oP" : "mP")), q = (k) => (k === "mP" ? $("#mshield") : $(`#board [data-k="${k}"]`)), f = q(key(a.from)), t = q(key(a.to)); if (!f || !t) return;
+  const c = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2 - M.left, r.top + r.height / 2 - M.top]; }, [x1, y1] = c(f), [x2, y2] = c(t);
+  const n = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / n, uy = (y2 - y1) / n, ex = x2 - ux * 10, ey = y2 - uy * 10;
+  el.innerHTML = `<g stroke="#ff6a5c" fill="#ff6a5c"><line x1="${x1}" y1="${y1}" x2="${ex - ux * 12}" y2="${ey - uy * 12}" stroke-width="6" stroke-linecap="round" opacity=".9"/><path stroke="none" d="M${ex + ux * 6} ${ey + uy * 6}L${ex - ux * 16 - uy * 12} ${ey - uy * 16 + ux * 12}L${ex - ux * 16 + uy * 12} ${ey - uy * 16 - ux * 12}Z"/></g>`;
+}
+const exText = (id) => { const c = BY[id]; return c ? JA.lines(c).join("\n") || "（効果なし）" : ""; };
 function renderBoard() {
   if (!PG) return;
-  const st = PG.st, P = $("#prompt");
-  if (PG.err) { P.innerHTML = `<span class="err">${esc(PG.err)}</span> <button class="g" id="pquit">設定に戻る</button>`; return; }
-  if (!st) { P.textContent = "対戦エンジンを準備中…（初回は少し時間がかかります）"; return; }
-  const v = st.ask ? st.ask.view : st.view, me = v.sides[v.me], op = v.sides[1 - v.me], acts = st.actions || [];
+  const G = PG, st = G.st, P = $("#prompt"), film = G.film, dis = G.busy ? "disabled" : "";
+  $("#bopp").textContent = "相手：" + G.opp.arch;
+  if (G.err) { P.innerHTML = `<div class="tl">${esc(G.err)}</div><div class="row"><button data-quit>やめる</button></div>`; return; }
+  if (!st && !film) { P.innerHTML = '<div class="tl"><span class="spin"></span>対戦の準備中…（初回は少し時間がかかります）</div>'; return; }
+  const ask = !film && st && st.ask, v = film ? film.v : ask ? ask.view : st.view, me = v.sides[v.me], op = v.sides[1 - v.me], live = !film && !G.busy, sel = live ? G.sel : null, acts = live && !ask && st.actions || [], T = live ? targetsOf(st, v.me) : {};
   const canH = new Set(acts.filter((a) => a.hand != null).map((a) => a.hand)), canU = new Set(acts.filter((a) => a.unit != null && a.hand == null).map((a) => a.unit));
-  const sel = PG.sel;
-  $("#oinfo").innerHTML = sideInfo(op, "相手：" + esc(PG.opp.arch));
-  $("#minfo").innerHTML = sideInfo(me, "あなた") + `<span class="muted">ターン ${v.turn}</span>`;
-  $("#ounits").innerHTML = op.units.map((u, i) => tileUnit(u, i, false, "")).join("") || '<span class="muted">ユニットなし</span>';
-  $("#munits").innerHTML = me.units.map((u, i) => tileUnit(u, i, true, (sel && sel.t === "u" && sel.i === i ? "sel " : "") + (canU.has(i) ? "can" : ""))).join("") || '<span class="muted">ユニットなし</span>';
-  $("#mhand").innerHTML = (me.hand || []).map((c, i) => tileHand(c, i, (sel && sel.t === "h" && sel.i === i ? "sel " : "") + (canH.has(i) ? "can" : st.ask || st.over ? "" : "dim"))).join("") || '<span class="muted">手札なし</span>';
-  const lines = PG.log.concat(st.ask ? st.ask.log || [] : []);
-  $("#plog").textContent = lines.slice(-80).map((l) => l.replace(/^T\d+ /, "")).join("\n"); $("#plog").scrollTop = 1e9;
-  const dis = PG.busy ? "disabled" : "";
-  if (st.over) {
-    P.innerHTML = `<b style="font-size:18px" class="${st.result === "win" ? "ok" : "err"}">${st.result === "win" ? "勝ち" : st.result === "lose" ? "負け" : "引き分け"}</b>　<span class="muted">${v.turn}ターン目</span>
-      <div class="row" style="margin-top:8px"><button class="b" id="pagain">同じ相手ともう一度</button><button class="g" id="pquit">設定に戻る</button></div>`;
-  } else if (st.ask) {
-    P.innerHTML = `<b>${esc(st.ask.text)}</b><div class="row" style="margin-top:8px">${st.ask.options.map((o, i) => `<button class="${i ? "g" : "b"}" data-pans="${i}" ${dis}>${esc(o.label)}</button>`).join("")}</div>`;
-  } else {
-    let body = '<span class="muted">手札か自分のユニットを選んでください（青枠が行動できるカード）。</span>', btns = "";
-    if (sel) {
-      const mine = acts.map((a, i) => [a, i]).filter(([a]) => sel.t === "h" ? a.hand === sel.i : (a.unit === sel.i && a.hand == null));
-      const c = sel.t === "h" ? me.hand[sel.i] : me.units[sel.i];
-      body = `<b>${esc(c.name)}</b> <button class="g" data-show="${c.id}">効果を見る</button>` + (mine.length ? "" : ' <span class="muted">いまは行動できません。</span>');
-      btns = mine.map(([a, i]) => `<button class="b" data-pact="${i}" ${dis}>${esc(a.label)}</button>`).join("");
-    }
-    const baseActs = acts.map((a, i) => [a, i]).filter(([a]) => a.base).map(([a, i]) => `<button class="g" data-pact="${i}" ${dis}>${esc(a.label)}</button>`).join("");
-    P.innerHTML = `${body}<div class="row" style="margin-top:8px">${btns}${baseActs}<button class="g" id="pend" ${dis}>ターン終了</button><button class="g" id="pquit" style="flex:0 0 auto">やめる</button></div>${PG.busy ? '<div class="muted" style="margin-top:6px"><span class="spin"></span>相手が考えています…</div>' : ""}`;
+  const tc = (k) => (T[k] ? "tgt " + (T[k].good ? "good" : "") : "");
+  $("#bturn").textContent = v.turn ? `ターン${v.turn}` : "開始前";
+  $("#obar").innerHTML = barEl(op, true); $("#mbar").innerHTML = barEl(me, false);
+  $("#ounits").innerHTML = op.units.map((u, i) => unitEl(u, "o" + i, tc("o" + i))).join("");
+  $("#munits").innerHTML = me.units.map((u, i) => unitEl(u, "m" + i, tc("m" + i) || (sel && sel.t === "u" && sel.i === i ? "sel" : canU.has(i) ? "can" : ""))).join("");
+  $("#oshield").innerHTML = shieldEl(op, "o", tc("oP") || tc("ob")); $("#mshield").innerHTML = shieldEl(me, "m", "");
+  const mb = $('#mshield [data-k="mb"]'); if (mb && (T.mb || acts.some((a) => a.base))) mb.classList.add(T.mb ? "tgt" : "can");
+  $("#odeck").innerHTML = deckEl(op, "o"); $("#mdeck").innerHTML = deckEl(me, "m");
+  const hand = me.hand || [], H = $("#mhand"), hopt = ask && ask.kind === "discard";
+  H.innerHTML = hand.map((c, i) => cardEl(c, `data-k="h${i}"`, (sel && sel.t === "h" && sel.i === i ? "sel " : "") + (canH.has(i) || hopt ? "can" : live && !ask ? "dim" : ""))).join("");
+  const cw = parseFloat(getComputedStyle(H.firstElementChild || H).width) || 60, room = H.clientWidth - 8; H.style.setProperty("--ov", hand.length > 1 ? Math.min(6, (room - cw * hand.length) / (hand.length - 1)) + "px" : "0px");
+  $("#ev").className = film && film.big ? "big" : ""; $("#ev").innerHTML = film ? esc(film.t) : G.busy ? '<span><span class="spin"></span>相手が考えています…</span>' : "";
+  drawArrow(v); G.view = v; G.T = T;
+  const R = $("#bresult"); R.hidden = !(live && st.over);
+  if (live && st.over) R.innerHTML = `<div><b class="${st.result === "win" ? "w" : "l"}">${st.result === "win" ? "勝利" : st.result === "lose" ? "敗北" : "引き分け"}</b><div class="row"><button class="p" id="pagain">同じ相手ともう一度</button><button data-quit>終わる</button></div></div>`;
+  // ---- 下の操作欄
+  if (!live) { P.innerHTML = `<div class="ex">${film && film.opp ? "相手の番です。" : ""}${film ? "画面を押すと早送りします。" : ""}</div><div class="row"><button data-skip ${film ? "" : "disabled"}>早送り</button></div>`; return; }
+  if (st.over) { P.innerHTML = ""; return; }
+  if (ask) {
+    const cards = ask.options.some((o) => o.card), src = ask.src && BY[ask.src], ref = ask.options.some((o) => o.ref);
+    P.innerHTML = `<div class="tl">${esc(JA.conv(ask.text))}</div>${ref ? '<div class="ex">光っているカードを押しても選べます。</div>' : ""}${src ? `<div class="ex">${esc(exText(ask.src))}</div>` : ""}` +
+      (cards && ask.kind !== "discard" ? `<div class="pick">${ask.options.map((o, i) => o.card ? cardEl({ id: o.card }, `data-pans="${i}"`, "can") : "").join("")}</div>` : "") +
+      `<div class="row">${ask.options.map((o, i) => (o.card ? "" : `<button class="${i || ref ? "" : "p"}" data-pans="${i}">${esc(JA.conv(o.label))}</button>`)).join("")}${ask.kind === "discard" ? '<span class="ex">手札のカードを押して選びます。</span>' : ""}</div>`;
+    return;
   }
+  const baseActs = acts.map((a, i) => [a, i]).filter(([a]) => a.base).map(([a, i]) => `<button data-pact="${i}">ベースの効果を使う</button>`).join("");
+  if (!sel) { P.innerHTML = `<div class="tl">あなたの番です</div><div class="ex">${canH.size || canU.size ? "青く光っているカードが使えます。押すと効果と行動が出ます。" : "使えるカードはもうありません。"}</div><div class="row">${baseActs}<button class="e" id="pend">ターン終了</button></div>`; return; }
+  const c = sel.t === "h" ? hand[sel.i] : me.units[sel.i], mine = acts.map((a, i) => [a, i]).filter(([a]) => sel.t === "h" ? a.hand === sel.i : (a.unit === sel.i && a.hand == null)), tn = mine.filter(([a]) => ["attack", "support", "pilot"].includes(a.kind)).length;
+  P.innerHTML = `<div class="tl">${esc(jn(c))}${sel.t === "u" && c.pilot ? `<span style="font-weight:400">＋${esc(JA.conv(c.pilot))}</span>` : ""}</div><div class="ex">${tn ? (sel.t === "h" ? "セットするユニットを押してください。" : "アタック先を押してください。") + "\n" : mine.length ? "" : "いまは使えません。\n"}${esc(exText(c.id))}</div>
+    <div class="row">${mine.map(([a, i]) => `<button class="${a.kind === "attack" && a.target != null ? "" : "p"}" data-pact="${i}">${esc(JA.conv(a.label))}</button>`).join("")}<button class="s" data-show="${c.id}">拡大</button><button class="s" data-unsel>戻る</button></div>`;
+}
+function showList(title, ids) {
+  $("#dlgbody").innerHTML = `<b>${esc(title)}</b><div class="tlist" style="margin-top:8px">${ids.length ? ids.slice().reverse().map((i) => cardEl({ id: i }, `data-show="${i}"`)).join("") : '<span class="muted">カードはありません。</span>'}</div>`; if (!$("#dlg").open) $("#dlg").showModal();
 }
 document.addEventListener("click", (e) => {
   if (!PG) return;
   const t = e.target, q = (s) => t.closest(s);
-  if (q("#pquit")) { PG = null; $("#board").style.display = "none"; $("#psetup").style.display = ""; return; }
+  if (q("#dlg")) return;
+  if (q("#pquit") || q("[data-quit]")) return pquit();
   if (q("#pagain")) return pstart();
+  if (q("#blogb")) { const L = PG.log.concat(PG.st && PG.st.ask ? PG.st.ask.log || [] : []); $("#dlgbody").innerHTML = `<b>経過</b><pre style="margin-top:8px;max-height:60dvh;overflow:auto">${esc(L.slice(-120).map((l) => { const j = jlog(l); return j.big ? "\n■ " + j.t : j.t; }).join("\n").trim())}</pre>`; $("#dlg").showModal(); const p = $("#dlgbody pre"); p.scrollTop = 1e9; return; }
+  const tr = q("[data-trash]"); if (tr && PG.view) { const s = PG.view.sides[tr.dataset.trash === "m" ? PG.view.me : 1 - PG.view.me]; return showList((tr.dataset.trash === "m" ? "自分" : "相手") + "のトラッシュ", s.trash_ids || []); }
+  if (PG.film) { PG.skip = true; return; }
   if (PG.busy || !PG.st) return;
   if (q("#pend")) return pcall({ type: "play_do", kind: "end" });
+  if (q("[data-unsel]")) { PG.sel = null; return renderBoard(); }
   const a = q("[data-pact]"); if (a) return pcall({ type: "play_do", kind: "act", arg: +a.dataset.pact });
   const n = q("[data-pans]"); if (n) return pcall({ type: "play_do", kind: "answer", arg: PG.st.ask.options[+n.dataset.pans].v });
-  const hc = q("[data-ph]"); if (hc) { PG.sel = { t: "h", i: +hc.dataset.ph }; return renderBoard(); }
-  const u = q("[data-pu]"); if (u) { const d = u.dataset.pu, i = +d.slice(1), v = (PG.st.ask ? PG.st.ask.view : PG.st.view); if (d[0] === "m") { PG.sel = { t: "u", i }; renderBoard(); } else showCard(v.sides[1 - v.me].units[i].id); }
+  const el = q("[data-k]"); if (!el) return; const k = el.dataset.k, hit = PG.T[k] || (k === "ob" ? PG.T.oP : k === "oP" ? PG.T.ob : null), i = +k.slice(1), v = PG.view;
+  if (hit) return hit.act != null ? pcall({ type: "play_do", kind: "act", arg: hit.act }) : pcall({ type: "play_do", kind: "answer", arg: PG.st.ask.options[hit.ans].v });
+  if (k[0] === "h") { if (PG.st.ask) { const o = PG.st.ask.options.find((x) => x.hand === i); return o ? pcall({ type: "play_do", kind: "answer", arg: o.v }) : showCard(v.sides[v.me].hand[i].id); } PG.sel = PG.sel && PG.sel.t === "h" && PG.sel.i === i ? null : { t: "h", i }; return renderBoard(); }
+  if (k[0] === "m" && k !== "mb" && !PG.st.ask) { PG.sel = PG.sel && PG.sel.t === "u" && PG.sel.i === i ? null : { t: "u", i }; return renderBoard(); }
+  const s = v.sides[k[0] === "m" ? v.me : 1 - v.me], o = k[1] === "b" ? s.base : s.units[i]; if (o && BY[o.id]) showCard(o.id);
 });
+addEventListener("resize", () => PG && renderBoard());
 
 // ---------------------------------------------------------------- カード別の勝率
 const curName = () => deckName || "（名前なし）";
@@ -836,10 +973,9 @@ let BUSY = false;
 const pct = (x) => (x * 100).toFixed(1) + "%";
 function setAct(s, stop, opt) { if (s) TM.start(s, stop, opt); else TM.end(); }
 // 入れ替え候補にするカード：同じ色で、優勝デッキ・サンプル・保存デッキに使われているもの
-function swapPool(cards) {
-  const cols = [...new Set(Object.keys(cards).map((k) => BY[k].color))], pool = new Set(Object.keys(cards));
-  for (const src of [...META.decks, ...SAMPLES.decks, ...Object.values(saved).map((c) => ({ cards: c }))]) for (const id of Object.keys(src.cards || {})) if (BY[id] && cols.includes(BY[id].color)) pool.add(id);
-  return [...pool];
+function swapPool(cards) {        // 入れ替え候補：同じ色の全カード（禁止カードは除く）
+  const cols = [...new Set(Object.keys(cards).map((k) => BY[k].color))], ban = new Set(BAN ? BAN.banned : []);
+  return CARDS.filter((c) => cols.includes(c.color) && !ban.has(c.id) && !(c.unparsed && c.unparsed.length)).map((c) => c.id);
 }
 // ---- スタイル（アグロ／ミッドレンジ／コントロール）
 const STYLES = { aggro: "アグロ", mid: "ミッドレンジ", control: "コントロール" };
@@ -894,12 +1030,18 @@ function autoStarts(style) {
   for (const d of META.decks) out.push({ name: `${d.arch}（${d.event.split(" ").slice(-2).join(" ")}）`, cards: d.cards, ai: baseOf(d.ai), style: styleOf(d) });
   for (const d of SAMPLES.decks) out.push({ name: d.label, cards: d.cards, ai: baseOf(d.ai || "default"), style: styleOf(d) });
   for (const [k, c] of Object.entries(saved)) if (Object.values(c).reduce((x, y) => x + y, 0) === 50) out.push({ name: k, cards: c, ai: (smeta[k] || {}).ai || "", style: styleOf({ cards: c }) });
-  const u = new Set(); return out.filter((d) => { const k = JSON.stringify(Object.entries(d.cards).sort()); return u.has(k) ? false : u.add(k); }).filter((d) => d.style === style && Object.keys(d.cards).every((i) => BY[i])).map((d) => ({ ...d, ai: d.ai || STYLE_AI[style][0] }));
+  const u = new Set(); return out.filter((d) => { const k = JSON.stringify(Object.entries(d.cards).sort()); return u.has(k) ? false : u.add(k); }).filter((d) => d.style === style && Object.keys(d.cards).every((i) => BY[i]) && !banErrs(d.cards).length).map((d) => ({ ...d, ai: d.ai || STYLE_AI[style][0] }));
+}
+// おためしは、全アーキタイプから1件ずつ選び、残りを環境に多い順で足した12件だけと戦う
+function autoOpps(lv) {
+  if (lv !== "q" || META.decks.length <= 12) return META.decks;
+  const seen = new Set(), L = META.decks.slice().sort((a, b) => b.weight - a.weight), one = L.filter((d) => !seen.has(d.arch) && seen.add(d.arch));
+  return [...one, ...L.filter((d) => !one.includes(d))].slice(0, 12);
 }
 const autoStyles = () => { const v = $("#astart").value; return v === "all3" ? Object.keys(STYLES) : [v]; };
 function autoInfo() {
   const p = APRE[$("#alevel").value], v = $("#astart").value;
-  $("#ainfo").textContent = `出発点：${v === "cur" ? "今のデッキ" : autoStyles().map((s) => `${STYLES[s]} ${autoStarts(s).length}件`).join("・")}（優勝デッキ・サンプル・保存したデッキ）／ 相手は最新の優勝デッキ ${META.decks.length}件（${META.updated || "-"}）／ 上位${v === "cur" ? 1 : p.T}デッキを各${p.rounds}回調整`;
+  $("#ainfo").textContent = `出発点：${v === "cur" ? "今のデッキ" : autoStyles().map((s) => `${STYLES[s]} ${autoStarts(s).length}件`).join("・")}（優勝デッキ・サンプル・保存したデッキ）／ 相手は最新の優勝デッキ ${autoOpps($("#alevel").value).length}件（${META.updated || "-"}）／ 上位${v === "cur" ? 1 : p.T}デッキを各${p.rounds}回調整`;
 }
 function stepState(i, state, text) { if (state === "run" && text) TM.step(`手順${i}/4：` + text.replace(/<[^>]+>/g, "")); const el = $("#as" + i); el.className = "step " + state; if (text != null) $("#as" + i + "d").innerHTML = text; el.querySelector(".no").textContent = state === "done" ? "✓" : i; }
 function rankTable(rows, opps) {
@@ -913,6 +1055,7 @@ function bestCard(s, x) {
     <div class="big">${pct(x.wr)} <span class="muted" style="font-size:14px">±${x.ci}</span></div>
     <div><b>${esc(x.name)}</b>${x.tag ? ` <span class="chip">${x.tag}</span>` : ""} <span class="chip">AI：${LNAME[x.ai] || x.ai}</span></div>
     <div class="muted" style="margin-top:4px">${x.before != null ? `同じ条件で元のデッキは ${pct(x.before)}。` : ""}一番苦手な相手デッキには ${(x.min * 100).toFixed(0)}%。</div>
+    ${x.gate ? `<div class="muted" style="margin-top:4px">旧バージョンとの直接対戦：${x.gate.map((g) => `${esc(g[0])}に ${pct(g[1])}`).join("、")}</div>` : ""}
     <div style="margin-top:6px">${Object.entries(x.arch).map(([a, v]) => `<span class="chip">${esc(a)} ${(v[0] / v[1] * 100).toFixed(0)}%</span>`).join("")}</div>
     ${diff.length ? `<div style="margin-top:8px"><b>元のデッキから入れ替えたカード</b><table>${diff.map((d) => `<tr><td><span class="dot c-${(BY[d.id] || {}).color}"></span><span class="nm" data-show="${d.id}">${esc((BY[d.id] || { name: d.id }).name)}</span></td><td class="n ${d.to > d.from ? "pos" : "neg"}">${d.from}枚 → ${d.to}枚</td></tr>`).join("")}</table></div>` : ""}
     <details style="margin-top:8px"><summary class="muted">デッキリスト（50枚）</summary><table>${ids.map((i) => `<tr><td class="n">${x.cards[i]}</td><td><span class="dot c-${BY[i].color}"></span><span class="nm" data-show="${i}">${esc(BY[i].name)}</span></td><td class="muted">${i}</td></tr>`).join("")}</table></details>
@@ -929,10 +1072,11 @@ function renderBest() {
   for (const s of Object.keys(STYLES)) if (B[s]) t += bestCard(s, B[s]);
   el.innerHTML = t ? t + '<div class="muted">AIは人間ほど上手くないので、勝率は実戦の値ではありません。デッキ同士の比較として見てください。作ったデッキは「デッキ」タブの保存リストに自動で入り、次に最大化するときの出発点にも入ります。</div>' : "";
 }
+const key4 = (d) => JSON.stringify(Object.entries(d).sort());
 async function autoBuild() {
   if (BUSY || running) return say("ほかの計算が動いています。終わってから実行してください。");
   const styles = autoStyles(); if (!styles.some((s) => autoStarts(s).length)) return say("出発点のデッキがありません。50枚のデッキを用意してください。");
-  const p = APRE[$("#alevel").value], opps = META.decks, stop = () => AUTO.stop, L = [], log = (s) => { L.push(s); $("#alog").textContent = L.join("\n"); };
+  const p = APRE[$("#alevel").value], opps = autoOpps($("#alevel").value), stop = () => AUTO.stop, L = [], log = (s) => { L.push(s); $("#alog").textContent = L.join("\n"); };
   BUSY = true; AUTO = { stop: false }; $("#arun").disabled = true; $("#astop").disabled = false; $("#atab").innerHTML = ""; $("#alog").textContent = "";
   setAct("勝率を最大化中", () => { AUTO.stop = true; }); const chk = () => { if (stop()) throw new Error("途中で止めました。終わったスタイルの結果は残っています。"); };
   let done = 0;
@@ -970,13 +1114,20 @@ async function autoBuild() {
       stepState(3, "done", `相手ごと${p.n3}試合で比べ直しました（下の表）。`);
       // 4. 結果
       log("比べ直し：" + order.map((x) => `${x.name}（${x.tag}）${pct(x.wr)}`).join("、"));
-      const orig = order.find((x) => x.tag === "調整前"); let w = order[0], bf = null, kept = "", n = p.n3, next = null;
+      const orig = order.find((x) => x.tag === "調整前"); let w = order[0], bf = null, kept = "", n = p.n3, next = null, gate = null, passed = true;
       if (w !== orig) {   // もう一度別の乱数で確認。表示する値は、選ぶのに使っていないこの再試合の値
         const s4 = 1 + Math.floor(Math.random() * 1e8), cf = []; for (const x of [w, orig]) { say2(4, `最後の確認：${esc(x.name)}（${x.tag}）`); cf.push(await evalDeck(x.cards, aiName(x.ai, "s"), opps, p.n3, s4, "s", stop)); chk(); }
         const win = clearly((w.wr + cf[0].wr) / 2, (orig.wr + cf[1].wr) / 2, opps, p.n3 * 2); log(`最後の確認：${w.tag} ${pct(cf[0].wr)}、調整前 ${pct(cf[1].wr)} → ${win ? "採用" : "差がはっきりしないので元のデッキ"}`);
-        if (win) { w = { ...w, ...cf[0] }; bf = cf[1].wr; } else { if (w.wr + cf[0].wr > orig.wr + cf[1].wr) next = { name: w.name, ai: w.ai, cards: w.cards, base: w.base || orig.cards }; w = { ...orig, ...cf[1] }; kept = next ? "差はわずか。途中の案は次回に引き継ぎ" : "調整しても差が出ず、元のまま"; }
+        // 正式採用の前に、入れ替え前のデッキと、これまでの版すべてに直接対戦で50%以上かを確かめる（対戦AIはこの間ずっと固定）
+        if (win) {
+          const seen = new Set([key4(w.cards)]), olds = [{ name: "入れ替え前", cards: orig.cards, ai: orig.ai }, ...((bestOf()[s] || {}).vers || []).map((v, i) => ({ ...v, name: `第${i + 1}版` }))].filter((v) => { const k = key4(v.cards); return seen.has(k) || banErrs(v.cards).length || !Object.keys(v.cards).every((i) => BY[i]) ? false : seen.add(k); });
+          say2(4, `旧バージョン ${olds.length}件と直接対戦しています`); const g = await evalDeck(w.cards, aiName(w.ai, "s"), olds.map((v, i) => ({ id: "v" + i, arch: v.name, cards: v.cards, ai: v.ai, weight: 1 })), Math.max(40, p.n3 * 2), 1 + Math.floor(Math.random() * 1e8), "s", stop); chk();
+          gate = Object.entries(g.arch).map(([a, v]) => [a, v[0] / v[1], v[1]]); passed = gate.every((x) => x[1] >= 0.5); log(`旧バージョンとの直接対戦：${gate.map((x) => `${x[0]} ${pct(x[1])}`).join("、")} → ${passed ? "すべて50%以上なので正式な新版" : "50%未満があるので不採用"}`);
+        }
+        if (win && passed) { w = { ...w, ...cf[0] }; bf = cf[1].wr; } else { if (w.wr + cf[0].wr > orig.wr + cf[1].wr) next = { name: w.name, ai: w.ai, cards: w.cards, base: w.base || orig.cards }; w = { ...orig, ...cf[1] }; kept = win ? "旧バージョンとの直接対戦で50%未満があり、元のまま" : next ? "差はわずか。途中の案は次回に引き継ぎ" : "調整しても差が出ず、元のまま"; }
       } else kept = fin.length > 1 ? "調整しても差が出ず、元のまま" : "元のまま（良くなる入れ替えなし）";
-      const rec = { name: w.name, tag: kept || w.tag, cards: w.cards, base: kept ? null : w.base || null, next, ai: w.ai, wr: w.wr, before: bf, min: w.min, arch: w.arch, ci: Math.max(1, 196 * seOf(w.wr, opps, n)).toFixed(0), date: new Date().toLocaleDateString("ja-JP"), meta: META.updated };
+      const vers = ((bestOf()[s] || {}).vers || []).slice(); if (!kept && !vers.some((v) => key4(v.cards) === key4(w.cards))) vers.push({ name: w.name, cards: w.cards, ai: w.ai, date: new Date().toLocaleDateString("ja-JP") });
+      const rec = { vers, gate: kept ? null : gate, name: w.name, tag: kept || w.tag, cards: w.cards, base: kept ? null : w.base || null, next, ai: w.ai, wr: w.wr, before: bf, min: w.min, arch: w.arch, ci: Math.max(1, 196 * seOf(w.wr, opps, n)).toFixed(0), date: new Date().toLocaleDateString("ja-JP"), meta: META.updated };
       autoSave(s, rec);
       if (s === "cur") CURBEST = rec; else { const B = bestOf(); B[s] = rec; store.set("gcg.best", B); }
       stepState(4, "done", `${esc(nm)}：${esc(w.name)}（${rec.tag}）${pct(w.wr)}`); log(`結果：${w.name}（${rec.tag}）${pct(w.wr)}${bf != null ? `、調整前 ${pct(bf)}` : ""}\n`); renderBest(); renderDeck(); renderPopp(); done++;
@@ -1007,10 +1158,17 @@ function trainLogit(X, Y) {
   return { mu, sd, w: Array.from(w), b, auc, states: n };
 }
 let LRN = { stop: false };
+async function renderVers() {
+  try {
+    const V = await (await fetch("data/ai_versions.json?" + (VER.built || ""))).json();
+    $("#lvers").innerHTML = "<tr><th>バージョン</th><th>内容</th><th>旧バージョンへの勝率</th><th>結果</th></tr>" + V.map((v) => `<tr><td><b>${esc(v.name)}</b></td><td class="muted">${esc(v.desc)}</td><td>${Object.entries(v.vs).map(([k, x]) => `${esc(k)}に ${x[0]}% ±${x[1]}`).join("<br>") || "-"}</td><td>${v.status === "正式" ? '<span class="ok">正式</span>' : "不採用"}</td></tr>`).join("");
+  } catch (e) { $("#lvers").innerHTML = '<tr><td class="muted">記録を読めませんでした。</td></tr>'; }
+}
 function renderLearn() {
+  if (!$("#lvers").innerHTML) renderVers();
   const hist = store.get("gcg.learnlog", []);
   $("#lcur").innerHTML = `<table><tr><th>AIの性格</th><th>使っているデッキ</th><th>状態</th></tr>` + LBASES.filter((b) => META.decks.some((d) => baseOf(d.ai) === b) || MODELS[b]).map((b) => `<tr><td>${LNAME[b]}</td><td class="muted">${[...new Set(META.decks.filter((d) => baseOf(d.ai) === b).map((d) => d.arch))].join("、") || "-"}</td><td>${MODELS[b] ? `<span class="ok">${MODELS[b].w ? `学習版 第${MODELS[b].gen || 1}世代` : "初期の評価"}${(MODELS[b].pm || {}).s_depth ? "＋相手の番まで先読み" : ""}</span>` : "初期のまま"}</td></tr>`).join("") + "</table>";
-  $("#lhist").innerHTML = hist.length ? `<tr><th>日時</th><th>性格</th><th class="n">局面数</th><th class="n">予測の精度</th><th class="n">検証の勝率</th><th>結果</th></tr>` + hist.slice().reverse().map((e) => `<tr><td class="muted">${esc(e.t)}</td><td>${LNAME[e.base] || e.base}</td><td class="n">${e.states}</td><td class="n">${e.auc.toFixed(2)}</td><td class="n">${e.n ? (e.w / e.n * 100).toFixed(0) + "% (" + e.n + ")" : "-"}</td><td>${e.adopted ? '<span class="ok">採用</span>' : e.n ? "不採用" : '<span class="muted">局面不足</span>'}</td></tr>`).join("") : '<tr><td class="muted">まだ学習していません。</td></tr>';
+  $("#lhist").innerHTML = hist.length ? `<tr><th>日時</th><th>性格</th><th class="n">局面数</th><th class="n">予測の精度</th><th class="n">旧バージョンへの勝率</th><th>結果</th></tr>` + hist.slice().reverse().map((e) => `<tr><td class="muted">${esc(e.t)}</td><td>${LNAME[e.base] || e.base}</td><td class="n">${e.states}</td><td class="n">${e.auc.toFixed(2)}</td><td class="n">${e.vs ? e.vs.map((x, i) => `${i ? `第${i}世代` : "最初"} ${(x[0] / x[1] * 100).toFixed(0)}%`).join("<br>") : e.n ? (e.w / e.n * 100).toFixed(0) + "% (" + e.n + ")" : "-"}</td><td>${e.adopted ? '<span class="ok">採用</span>' : e.n ? "不採用" : '<span class="muted">局面不足</span>'}</td></tr>`).join("") : '<tr><td class="muted">まだ学習していません。</td></tr>';
 }
 async function learnRun() {
   if (BUSY) return say("ほかの計算が動いています。終わってから実行してください。");
@@ -1035,36 +1193,43 @@ async function learnRun() {
       ent[b] = { t: now, base: b, states: AY.length, auc: m.auc, w: 0, n: 0, adopted: false };
       cand[b] = { mu: m.mu, sd: m.sd, w: m.w, b: m.b, clip: 4, alpha: 0.3, pm: SHALLOW };
     }
-    await sendModels(cand, true);
-    const vj = []; for (const b of Object.keys(cand)) { const ds = META.decks.filter((d) => baseOf(d.ai) === b); for (let k = 0; k < V; k += 4) { const d = ds[(k / 4) % ds.length]; vj.push({ type: "batch", deck: d.cards, ai: b + "_C", opp: d.cards, oppAi: b + "_L", n: 4, seed: s0 + 7777 + k, _b: b }); } }
-    let vd = 0; await poolRun(vj, (r, m) => { ent[m._b].w += r.w; ent[m._b].n += r.n; vd++; bar(0.6 + vd / vj.length * 0.4); msg(`検証：学習したAI 対 今のAI　${vd * 4} / ${vj.length * 4} 試合`); }, stop);
-    if (LRN.stop) throw new Error("途中で止めました（採用は行っていません）。");
+    // 審査：最初のAI（配布版）から今の版まで、すべての旧バージョンと対戦し、全部に50%以上なら正式な新版にする
+    const VERS = store.get("gcg.modelvers", {}), oldsOf = (b) => [null, ...(VERS[b] || [])], rounds = Math.max(...Object.keys(cand).map((b) => oldsOf(b).length)); for (const b of Object.keys(cand)) ent[b].vs = [];
+    const total2 = Object.keys(cand).reduce((x, b) => x + oldsOf(b).length * V, 0); let vd = 0;
+    for (let k = 0; k < rounds; k++) {
+      const M = {}, vj = []; for (const b of Object.keys(cand)) { const o = oldsOf(b); if (k >= o.length) continue; M[b] = o[k] ? { alpha: 1, ...o[k], pm: (BUNDLED[b] || {}).pm || {} } : BUNDLED[b]; ent[b].vs[k] = [0, 0]; const ds = META.decks.filter((d) => baseOf(d.ai) === b); for (let q = 0; q < V; q += 4) { const d = ds[(q / 4) % ds.length]; vj.push({ type: "batch", deck: d.cards, ai: b + "_C", opp: d.cards, oppAi: b + "_L", n: 4, seed: s0 + 7777 + k * 100003 + q, _b: b }); } }
+      await sendModels(M, false); await sendModels(cand, true);
+      await poolRun(vj, (r, m) => { const e = ent[m._b]; e.w += r.w; e.n += r.n; e.vs[k][0] += r.w; e.vs[k][1] += r.n; vd += 4; bar(0.6 + vd / total2 * 0.4); msg(`審査：新しいAI 対 ${k ? `第${k}世代` : "最初のAI"}　${Math.min(vd, total2)} / ${total2} 試合`); }, stop);
+      if (LRN.stop) throw new Error("途中で止めました（採用は行っていません）。");
+    }
     const got = [];
-    for (const b of Object.keys(cand)) if (ent[b].n >= 40 && ent[b].w / ent[b].n >= 0.55) { LOCALM[b] = { ...cand[b], gen: ((MODELS[b] || {}).gen || 0) + 1 }; ent[b].adopted = true; got.push(LNAME[b]); }
-    store.set("gcg.models2", LOCALM); mergeModels(); store.set("gcg.learnlog", hist.concat(Object.values(ent)).slice(-60));
+    for (const b of Object.keys(cand)) if (ent[b].vs.every((x) => x[1] >= 40 && x[0] / x[1] >= 0.5)) { LOCALM[b] = { ...cand[b], gen: oldsOf(b).length }; VERS[b] = [...(VERS[b] || []), LOCALM[b]]; ent[b].adopted = true; got.push(LNAME[b]); }
+    store.set("gcg.modelvers", VERS);
+    store.set("gcg.models3", LOCALM); mergeModels(); store.set("gcg.learnlog", hist.concat(Object.values(ent)).slice(-60));
     await sendModels(MODELS, false); bar(1);
-    msg(got.length ? `完了：${got.join("、")} のAIを学習版に更新しました。` : "完了：今回は今のAIを上回るものがなく、採用はありません。もう一度まわすか、自己対戦の試合数を増やしてください。");
+    msg(got.length ? `完了：${got.join("、")} のAIを学習版に更新しました。` : "完了：旧バージョンのどれかに50%未満だったため、採用はありません。もう一度まわすか、自己対戦の試合数を増やしてください。");
   } catch (e) { $("#lmsg").innerHTML = `<span class="${LRN.stop ? "muted" : "err"}">${esc(e.message)}</span>`; await sendModels(MODELS, false); }
   BUSY = false; setAct(""); $("#lrun").disabled = false; $("#lstop").disabled = true; renderLearn();
 }
 
 // ---------------------------------------------------------------- 情報
 function renderInfo() {
-  const un = CARDS.filter((c) => c.unparsed && c.unparsed.length).length, hand = CARDS.filter((c) => !c.auto).length;
+  const un = CARDS.filter((c) => c.unparsed && c.unparsed.length).length;
   $("#infobox").innerHTML = `<b>このサイトについて</b>
   <p>ガンダムカードゲームのデッキを組み、大会優勝デッキを使うAIと自分で対戦したり、AI同士で自動対戦させて勝率を調べたりできる非公式ツールです。対戦はすべてこの端末のブラウザ内で計算します。</p>
   <b>「対戦」での操作</b>
-  <ul><li>自分で決めるもの：引き直し、カードのプレイ、ペアリング先、攻撃と攻撃対象、起動効果、ブロック、捨てるカード、任意効果を使うか。</li>
-  <li>自動で決まるもの：効果の対象（「敵ユニット1体を選ぶ」など）、バトル中・ターン終了時のアクションステップでのコマンド使用。</li></ul>
+  <ul><li>自分で決めるもの：引き直し、カードのプレイ、ペアリング先、攻撃と攻撃対象、起動効果、ブロック、捨てるカード、任意効果を使うか、効果の対象、サポート。</li>
+  <li>自動で決まるもの：バトル中・ターン終了時のアクションステップでのコマンド使用。</li></ul>
   <b>データ</b>
   <table><tr><td>バージョン</td><td>v${APP_VERSION}（build ${esc((VER.built || "local").slice(0, 7))}）</td></tr>
   <tr><td>カード</td><td>${CARDS.length}種${SYNCINFO.when ? `（${esc(new Date(SYNCINFO.when).toLocaleString("ja-JP"))} に公式データと照合）` : `（${esc(VER.cards_updated || "-")} 時点）`}${SYNCINFO.err ? `<br><span class="warn">起動時の照合に失敗：${esc(SYNCINFO.err)}</span>` : ""}<br><span class="muted">起動時に公式カードリスト（yzRobo/gcg-api 経由）と照合し、新しいカードを取り込みます（端末ごとに6時間に1回）。</span></td></tr>
   <tr><td>優勝デッキ</td><td>${META.decks.length}件（${esc(META.updated || "-")} 更新）<br><span class="muted">${esc(META.source || "")}。起動時に、毎日の自動更新が保存した最新版を読み込みます。</span></td></tr>
-  <tr><td>効果の再現</td><td>調整済 ${hand}種 ／ 自動変換 ${CARDS.length - hand - un}種 ／ 一部未対応 ${un}種</td></tr></table>
+  <tr><td>効果の再現</td><td>全文を実装 ${CARDS.length - un}種 ／ 一部未対応 ${un}種<br><span class="muted">公式テキストを実行形式に変換しています。言い回しが新しいカードは「一部未対応」と表示します。</span></td></tr>
+  <tr><td>禁止・制限</td><td>${esc(banNote())}<br><span class="muted">公式の現行リストを6時間ごとに確認します。デッキの自動作成・調整も、このルールの範囲で行います。</span></td></tr></table>
   <b>結果の読み方（重要）</b>
-  <ul><li>AIは人間ほど上手くありません。特にMFと青白ブロッカーは実際より弱く、アグロの勝率が高めに出ます。</li>
+  <ul><li>AIは人間ほど上手くありません。アグロの勝率は高めに出やすい傾向があります。</li>
   <li>勝率の絶対値ではなく、デッキ同士・構築同士の比較に使ってください。</li>
-  <li>「一部未対応」のカードは、再現できていない効果を無いものとして対戦します。新弾のカードは、追加直後はこの状態になります。</li>
+  <li>「一部未対応」のカードは、再現できていない効果を無いものとして対戦します。</li>
   <li>20試合では±20ポイントほどぶれます。差を見たいときは試合数を増やしてください。</li></ul>
   <p class="muted">本サイトは非公式のファンツールです。カード名・画像の権利は各権利者に帰属します。</p>`;
 }
@@ -1118,7 +1283,7 @@ document.addEventListener("click", (e) => {
   const da = e.target.closest("[data-dact]"); if (da) deckAct(da.dataset.dact, da.dataset.dref);
 });
 $("#lrun").onclick = learnRun; $("#lstop").onclick = () => { LRN.stop = true; };
-$("#lreset").onclick = () => { if (sure("lreset", "学習したAIと記録を消します。")) { LOCALM = {}; mergeModels(); store.set("gcg.models2", {}); store.set("gcg.learnlog", []); sendModels(MODELS, false); renderLearn(); } };
+$("#lreset").onclick = () => { if (sure("lreset", "学習したAIと記録を消します。")) { LOCALM = {}; mergeModels(); store.set("gcg.models3", {}); store.set("gcg.modelvers", {}); store.set("gcg.learnlog", []); sendModels(MODELS, false); renderLearn(); } };
 $("#csmode").oninput = renderCS;
 $("#csclear").onclick = () => { const m = $("#csmode").value; if (sure("cs" + m, "このデッキのカード別勝率を消します。")) { const all = store.get("gcg.cardstats", {}); if (all[m]) delete all[m][curName()]; store.set("gcg.cardstats", all); renderCS(); } };
 $("#help").onclick = showInfo;

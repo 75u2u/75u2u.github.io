@@ -10,6 +10,7 @@ def _cu(u, owner):
     for s in _USLOTS:
         setattr(n, s, getattr(u, s))
     n.flags = set(u.flags)
+    n.mods = u.mods[:]
     n.owner = owner
     return n
 
@@ -52,6 +53,10 @@ def clone(g: Game) -> Game:
             else:
                 d[k] = v
         ps.append(q)
+    for q in ps:                      # 肩代わり先（Unit への参照）を差し替える
+        for u in q.units if q.base is None else q.units + [q.base]:
+            if u.mods and any(m[0] == "guard" for m in u.mods):
+                u.mods = [("guard", um.get(id(m[1]), m[1]), m[2]) if m[0] == "guard" else m for m in u.mods]
     hd = h.__dict__
     for k, v in g.__dict__.items():
         if k == "players": hd[k] = ps

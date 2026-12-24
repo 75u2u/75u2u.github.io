@@ -1,13 +1,14 @@
 """デッキNNの提案を実際の対戦で確かめ、結果を学習データにも残す: dv.py seed games out.json data.pkl [sizes]"""
+import os
 import sys,json,random,pickle,time,multiprocessing as mp
 import gen
 def ini():
     global Q,ME,SA
     gen.init(); import deck_nn as Q
-    gen.ai_nn.load(json.load(open("data/ai_nn.json"))); Q.load(json.load(open("nn_work/deck_nn.json")))
+    gen.ai_nn.load(json.load(open("data/ai_nn.json"))); Q.load(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"")+"deck_nn.json")))
     ME=[{**d,"ai":d["ai"].replace("_s","")} for d in json.load(open("data/meta_decks.json"))["decks"]]; SA={d["id"]:d for d in json.load(open("data/sample_decks.json"))["decks"]}
 def prop(j):
-    nm,d,ai,style,sizes,seed=j; P=gen.sim._POOL; cols={P[i].color for i in d}; pool=sorted({i for m in gen.M for i in m[0] if P[i].color in cols})
+    nm,d,ai,style,sizes,seed=j; P=gen.sim._POOL; cols={P[i].color for i in d}; pool=[i for i,c in P.items() if c.color in cols]
     J=Q.Judge(ME); ai=max(ai,key=lambda a:J.rate(d,a)[0]); return nm,style,ai,d,J.rate(d,ai)[0],Q.propose(d,ai,ME,pool,style,sizes,2500,seed)
 def play(j):
     k,d,ai,oi,seed=j; o=ME[oi]; g=gen.engine.Game(gen.cards(d),gen.cards(o["cards"]),gen.make_ai(ai+"_K"),gen.make_ai(o["ai"]+"_K"),seed=seed,first=seed%2); g.run(); return k,oi,1 if g.winner==0 else 0,(d,ai,o["cards"],o["ai"],seed%2,1 if g.winner==0 else 0)

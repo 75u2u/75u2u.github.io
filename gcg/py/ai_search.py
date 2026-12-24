@@ -114,9 +114,7 @@ class _SearchMixin:
             kind, c, u = pl
             if kind == "activate":
                 au, ac, ai_, ae = c
-                if au not in p.units:
-                    continue
-                out.append(("activate", (p.units.index(au), ac.id, ai_), None))
+                out.append(("activate", (p.units.index(au) if au in p.units else -1, ac.id, ai_), None))
             else:
                 out.append((kind, c.id, p.units.index(u) if u is not None else None))
         opp = g.opp(p)
@@ -153,14 +151,16 @@ class _SearchMixin:
                 h.attack(p, u, t)
             elif kind == "activate":
                 ui, cid, ei = a
-                u = p.units[ui]
+                u = p.units[ui] if ui >= 0 else p.base
+                if u is None or not any(x[0] is u and x[1].id == cid and x[2] == ei for x in h.list_activations(p, "activate_main")):
+                    return False
                 src = u.card if u.card.id == cid else (u.pilot if u.pilot is not None and u.pilot.id == cid else None)
                 if src is None:
                     return False
                 h.activate(p, u, src.effects[ei], src, ei)
             else:
                 c = next(x for x in p.hand if x.id == a)
-                if not h.can_pay(p, c):
+                if not h.can_pay(p, c, p.units[b] if kind == "pilot" else None):
                     return False
                 if kind == "unit":
                     h.play_unit(p, c)

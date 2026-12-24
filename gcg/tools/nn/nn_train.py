@@ -1,5 +1,6 @@
 """専用NNの学習（numpy だけの自作）。順伝播・逆伝播・Adam をすべてここに書く。
 報酬と罰は REW にまとめ、棋譜から後付けで計算する（配点を変えても対戦をやり直さなくてよい）。"""
+import os
 import sys,os,json,pickle,time
 import numpy as np
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0,R+"/py")
@@ -26,11 +27,21 @@ def prep(files,rew=REW):
     def ix(cid,st):
         if cid is None: return 0
         if cid not in ids:
-            ids[cid]=len(S); S.append(np.array(nn.static(sim._POOL[cid]) if cid in sim._POOL else st))
+            ids[cid]=len(S); S.append(np.array(nn.static(sim._POOL[cid]) if cid in sim._POOL else st if len(st)==nn.NS else list(st[:10+len(nn.KWS)])+[0.0]*(nn.NS-11-len(nn.KWS))+[1.0]))   # 旧形式のトークンは基本性能だけ使う
         return ids[cid]
-    X=[];H=[];UM=[];Z=[];RW=[];GI=[];LEFT=[]
-    gi=0
-    for f in files:
+    X=[];H=[];UM=[];Z=[];RW=[];GI=[];LEFT=[];PARTS=[]
+    def flush():
+        n=len(X)
+        if not n: return
+        h=np.zeros((n,12),np.int16); uc=np.zeros((n,2,6),np.int16); up=np.zeros((n,2,6),np.int16); ud=np.zeros((n,2,6,nn.ND),np.float32)
+        for i in range(n):
+            h[i,:len(H[i])]=H[i]
+            for s in (0,1):
+                for j,(a,b,d) in enumerate(UM[i][s]): uc[i,s,j]=a; up[i,s,j]=b; ud[i,s,j]=d
+        PARTS.append(dict(X=np.array(X,np.float32),h=h,uc=uc,up=up,ud=ud,z=np.array(Z,np.float32),r=np.array(RW,np.float32),gi=np.array(GI),left=np.array(LEFT),fr=np.array(FR)))
+        for L in (X,H,UM,Z,RW,GI,LEFT,FR): L.clear()
+    gi=0; FR=[]
+    for fi,f in enumerate(files):
         for win,rec in pickle.load(open(f,"rb")):
             gi+=1
             for me in (0,1):
@@ -52,13 +63,10 @@ def prep(files,rew=REW):
                 for t in range(n):
                     e=r[t][0]; X.append(e[0]); H.append([ix(c,None) for c in e[1]][:12])
                     UM.append([[(ix(u[0],u[3]),ix(u[1],None),u[2]) for u in s[:6]] for s in e[2:4]])
-                    Z.append(1.0 if win==me else 0.0); RW.append(rt[t]); GI.append(gi); LEFT.append(n-1-t)
-    n=len(X); h=np.zeros((n,12),np.int32); uc=np.zeros((n,2,6),np.int32); up=np.zeros((n,2,6),np.int32); ud=np.zeros((n,2,6,nn.ND),np.float32)
-    for i in range(n):
-        h[i,:len(H[i])]=H[i]
-        for s in (0,1):
-            for j,(a,b,d) in enumerate(UM[i][s]): uc[i,s,j]=a; up[i,s,j]=b; ud[i,s,j]=d
-    return dict(X=np.array(X,np.float32),h=h,uc=uc,up=up,ud=ud,z=np.array(Z,np.float32),r=np.array(RW,np.float32),gi=np.array(GI),left=np.array(LEFT),S=np.array(S,np.float32))
+                    Z.append(1.0 if win==me else 0.0); RW.append(rt[t]); GI.append(gi); LEFT.append(n-1-t); FR.append(fi)
+        flush()
+    Q={k:np.concatenate([p.pop(k) for p in PARTS]) for k in list(PARTS[0])}
+    return dict(**Q,S=np.array(S,np.float32),ids=ids)
 class Net:
     def __init__(s,ng,ns,nd,hs=16,us=16,h1=40,h2=16,seed=0):
         q=np.random.default_rng(seed); I=lambda a,b,g=1.4:(q.normal(size=(a,b))*g/np.sqrt(b)).astype(np.float32)

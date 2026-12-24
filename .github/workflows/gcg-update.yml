@@ -21,10 +21,20 @@ jobs:
           python-version: "3.12"
       - name: カードリストを取り込む
         run: python tools/import_cards.py
+      - name: 新しいカードの日本語名を取り込む
+        run: |
+          python tools/update_names.py GD01-001 || true
+          python tools/update_names.py || true
+      - name: 禁止・制限を確認する
+        run: python tools/update_banlist.py || echo "::warning::禁止・制限の確認に失敗（既存のリストを維持）"
       - name: 優勝デッキを取り込む
         run: python tools/update_meta.py || echo "優勝デッキの取り込みに失敗（既存データを維持）"
       - name: 動作確認（優勝デッキ同士を対戦させる）
         run: python tools/selftest.py
+      - name: カード効果の検証
+        run: python tools/test_cards.py
+      - name: カードの文章と実装の突き合わせ
+        run: python tools/audit.py
       - name: 版情報を更新
         run: python tools/stamp.py
       - name: 変更があれば保存

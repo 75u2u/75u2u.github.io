@@ -1,4 +1,5 @@
 """自己対戦の棋譜づくり: gen.py N seed out.pkl suffix_mode   各ターン終了時の局面を保存"""
+import os
 import sys,os,json,random,pickle,time,multiprocessing as mp
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.argv=[os.path.abspath(a) if a.endswith((".pkl",".json")) else a for a in sys.argv]; os.chdir(R); sys.path.insert(0,R+"/py")
 def init(net=None):
@@ -11,24 +12,26 @@ def init(net=None):
     M=[]
     for d in json.load(open("data/meta_decks.json"))["decks"]+json.load(open("data/sample_decks.json"))["decks"]:
         a=d["ai"].replace("_s",""); M.append((d["cards"],a if a in B else "default",d.get("weight",1),d.get("style")=="control"))
-    PL=sorted({i for m in M for i in m[0]})
+    PL=sorted({i for m in M for i in m[0]}); bad=[m[0] for m in M if sim.validate(m[0],sim._POOL)]; assert not bad and sim.banlist()['restricted'],bad
+    global AL; AL=[i for i,c in sim._POOL.items() if c.color!='none']
 def perturb(c,rng,k):
     """デッキを k 回入れ替える（同じ色の、大会で使われたカードから）"""
     d=dict(c); cols={sim._POOL[i].color for i in d}
-    pl=[i for i in PL if sim._POOL[i].color in cols]
+    pl=[i for i in PL if sim._POOL[i].color in cols]; al=[i for i in AL if sim._POOL[i].color in cols]
     for _ in range(k):
-        o=rng.choice(list(d)); i=rng.choice(pl); n=min(d[o],rng.randint(1,2))
+        o=rng.choice(list(d)); i=rng.choice(pl if rng.random()<.6 else al); n=min(d[o],rng.randint(1,2))
         if i==o or d.get(i,0)+n>4: continue
         e=dict(d); e[o]-=n
         if not e[o]: del e[o]
         e[i]=e.get(i,0)+n
         if not sim.validate(e,sim._POOL): d=e
     return d
+MIX=os.environ.get("MIX")=="1"
 def cards(d): return [sim._POOL[x] for x in sim.expand(d)]
 def pick(rng):
     c,a,w,_=rng.choice(M)
     if a in("g_def","g_def_kd","trade_kd") and rng.random()<.3: a="default"
-    return (perturb(c,rng,rng.randint(1,6)) if rng.random()<.5 else c),a
+    return (perturb(c,rng,rng.randint(1,10)) if MIX and rng.random()<.6 else c),a     # 既定はデッキ固定（学習とカード入れ替えを同時にしない）
 def enc(g,me,he):
     p,o=g.players[me],g.players[1-me]
     f=lambda us:[(u.card.id,u.pilot.id if u.pilot else None,ai_nn.dyn(u),ai_nn.static(u.card) if u.card.id not in sim._POOL else None) for u in us]

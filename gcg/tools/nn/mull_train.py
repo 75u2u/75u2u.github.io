@@ -1,6 +1,8 @@
+
+import os
 import pickle,json,numpy as np,gen
 gen.init(); P=gen.sim._POOL; lk=gen.engine.link_ok
-R=pickle.load(open("nn_work/m1.pkl","rb"))
+R=pickle.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"")+"m1.pkl","rb"))
 BA=["aggro2","default","mf","trade","g_def","g_def_kd","trade_kd"]
 def feat(hand,first,name,deck):
     """手札5枚の数値: Lvごとのユニット枚数・リンクできる組・重さ・デッキ平均との差"""
@@ -30,4 +32,4 @@ def pol(a):           # 検証データだけで、その方針どおりに動�
     k=va&(M==a); return Y[k].mean(),k.sum()
 for nm,a in (("NN",(adv<0)*1.),("従来",S),("常に残す",S*0),("常に引き直す",S*0+1)): print(nm,"勝率 %.4f (%d)"%pol(a),"引き直し率",round(a[va].mean(),3))
 d=va&((adv<0)!=(S>0)); print("判断が違う手札",d[va].mean(),"NN側",Y[d&(M==(adv<0))].mean(),"従来側",Y[d&(M==S)].mean())
-json.dump({"mu":mu.round(4).tolist(),"sd":sd.round(4).tolist(),"nets":[{k:np.round(v,4).tolist() for k,v in W.items()} for W in Ws]},open("nn_work/mull.json","w"))
+json.dump({"mu":mu.round(4).tolist(),"sd":sd.round(4).tolist(),"nets":[{k:np.round(v,4).tolist() for k,v in W.items()} for W in Ws]},open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"")+"mull.json","w"))

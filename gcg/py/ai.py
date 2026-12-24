@@ -8,7 +8,8 @@ import os
 import copy
 import math
 
-from engine import link_ok, EX_BASE, CardDef, Game, Player, Unit, trash_fuel
+from engine import link_ok, EX_BASE, CardDef, Game, Player, Unit
+import fx
 
 
 class HeuristicAI:
@@ -262,7 +263,7 @@ class HeuristicAI:
             elif c.type == "pilot" or (c.type == "command" and c.pilot_name):
                 cand = []
                 for u in p.units:
-                    if u.pilot is not None or u.kw("no_pair"):
+                    if u.pilot is not None or u.kw("no_pair") or "cost" in c.st_self and not g.can_pay(p, c, u):
                         continue
                     s = c.pilot_ap + c.pilot_hp + 0.5
                     will_link = link_ok(u.card, c)
@@ -309,13 +310,7 @@ class HeuristicAI:
                 if s > 0 and (best_key is None or key > best_key):
                     best, best_key = play, key
         for u, c, i, e in g.list_activations(p, "activate_main"):
-            if e["action"] == "exile_trash_damage" and len(trash_fuel(p, e)) < e.get("exile", 3):
-                continue
-            if e["action"] == "exile_trash_damage":
-                v = self.effect_value(g, p, {**e, "action": "damage", "amount": e.get("amount", 2)}) \
-                    - 0.3 * e.get("exile", 3)
-            else:
-                v = self.activation_value(g, p, u, e)
+            v = fx.value(g, p, e, c, u) - self._cost_penalty(g, p, u, e)
             if v < self.activate_min:
                 continue          # 実質的な価値がない起動（削るだけ・コストに見合わない）は使わない
             v += self.prio_activate
@@ -328,11 +323,13 @@ class HeuristicAI:
         v = 0.0
         for card in (unit_card, pilot):
             for e in card.effects:
-                if e.get("trigger") == "linked" and (not e.get("if_unit_trait")
-                                                     or set(e["if_unit_trait"]) & set(unit_card.traits)):
+                if e.get("trigger") == "linked":
                     v += max(1.5, self.effect_value(g, p, e))
-                elif e.get("if_link"):
+                elif any(q[0] == "link" for q in e.get("if", ())):
                     v += 1.5 if e.get("trigger") in ("attack", "activate_main", "activate_action") else 0.8
+            for s in card.static:
+                if any(q[0] == "link" for q in s.get("if", ())):
+                    v += 1.0
         return v
 
     def _cost_penalty(self, g: Game, p: Player, u: Unit, e: dict):
@@ -343,26 +340,6 @@ class HeuristicAI:
         if e.get("destroy_self"):
             pen += u.value()
         return pen
-
-    def activation_value(self, g: Game, p: Player, u: Unit, e: dict):
-        steps = e.get("steps") if e.get("action") == "multi" else [e]
-        v = 0.0
-        for st in steps:
-            if st["action"] == "set_active":
-                t = u if st.get("target") == "self" else None
-                v += (1.5 if (t is None or t.kw("blocker")) else 0.5) + (0 if st.get("no_attack") else 1.0)
-            elif st["action"] == "pair_from_trash":
-                if u.pilot is None:
-                    tr, lim = set(st.get("traits", [])), st.get("max_level", 99)
-                    cand = [x for x in p.trash if x.type == "pilot" and x.level <= lim and (not tr or tr & set(x.traits))]
-                    if cand:
-                        best = max(cand, key=lambda x: (link_ok(u.card, x), x.pilot_ap + x.pilot_hp))
-                        v += best.pilot_ap + best.pilot_hp + (self.prio_link if link_ok(u.card, best) else 0)
-            elif st["action"] in ("buff",):
-                v += 0.5 * st.get("amount", 1) if any(g.can_attack(x) for x in p.units) else 0
-            else:
-                v += self.effect_value(g, p, st)
-        return v - self._cost_penalty(g, p, u, e)
 
     def _action_now(self, g: Game, p: Player, c: CardDef, s: float):
         """【アクション】でも、メインで撃った方がよい場面か。
@@ -407,6 +384,12 @@ class HeuristicAI:
     def _cond_ok(e: dict, unit: Unit | None = None, pilot: CardDef | None = None):
         """効果の条件（パイロットの特徴・Lv・色、リンク中、ダメージ状態など）を満たすか。"""
         pl = pilot if pilot is not None else (unit.pilot if unit is not None else None)
+        for q in e.get("if", ()):
+            if q[0] == "link" and not (unit is not None and pl is not None and link_ok(unit.card, pl)):
+                return False
+            if q[0] == "paired" and not (pl is not None and fx.cmatch(q[1], pl)):
+                return False
+        return True
         if "if_pilot_trait" in e and not (pl is not None and set(e["if_pilot_trait"]) & set(pl.traits)):
             return False
         if "if_pilot_level" in e and not (pl is not None and pl.level >= e["if_pilot_level"]):
@@ -425,17 +408,12 @@ class HeuristicAI:
 
     def effects_value(self, g: Game, p: Player, c: CardDef, trigger: str, unit: Unit | None = None,
                       pilot: CardDef | None = None):
-        from engine import _dmg_bonus
-        self._self_dmg_bonus = max([e.get("amount", 1) for e in c.effects
-                                    if e.get("action") == "trait_dmg_bonus" and e.get("trait") in c.traits] + [0])
-        self._board_dmg_bonus = _dmg_bonus(g, p, c)
+        self._fxc = (c, unit)
         try:
             return sum(self.effect_value(g, p, e) for e in c.effects
-                       if e.get("trigger") == trigger and self._cond_ok(e, unit, pilot)
-                       and not ("if_named_unit" in e and not any(e["if_named_unit"] in x.card.name for x in p.units)))
+                       if e.get("trigger") == trigger and self._cond_ok(e, unit, pilot))
         finally:
-            self._self_dmg_bonus = 0
-            self._board_dmg_bonus = 0
+            self._fxc = (None, None)
 
     def accept_optional(self, g: Game, p: Player, kind, target, cost):
         """任意コスト効果を使うか。バウンスは相手ユニットの価値が捨てる枚数に見合う時だけ。"""
@@ -444,104 +422,9 @@ class HeuristicAI:
         return True
 
     def effect_value(self, g: Game, p: Player, e: dict):
-        opp = g.opp(p)
-        v = 0.0
-        if True:
-            a = e["action"]
-            ts = opp.units
-            if e.get("rested_only"):
-                ts = [t for t in ts if t.rested]
-            if "max_level" in e:
-                ts = [t for t in ts if t.card.level <= e["max_level"]]
-            if a == "draw":
-                v += 1.5 * e.get("n", 1)
-            elif a == "damage":
-                amt = e["amount"] + max(getattr(self, "_self_dmg_bonus", 0), getattr(self, "_board_dmg_bonus", 0))
-                kill = [t.value() for t in ts if t.hp <= max(0, amt - t.kw("effect_dr"))]
-                if kill:
-                    v += max(kill)
-                elif ts:
-                    ready = [x for x in p.units if g.can_attack(x)] if g.active == p.idx else []
-                    fin = [t for t in ts if t.rested and any(self.atk_ap(x) >= t.hp - amt for x in ready)]
-                    v += 0.3 * amt if fin else 0.0
-            elif a == "destroy":
-                kill = [t.value() for t in ts if t.hp <= e.get("max_hp", 99)]
-                v += max(kill) if kill else 0
-            elif a == "rest":
-                act = [t for t in ts if not t.rested and t.hp <= e.get("max_hp", 99)]
-                ready = [u for u in p.units if g.can_attack(u)]
-                killable = [t.value() for t in act if any(self.atk_ap(u) >= t.hp for u in ready)]
-                if killable:
-                    v += max(killable) * 0.8          # レストさせて攻撃で倒す
-                elif act:
-                    # 倒せなくても、相手の次のターンの攻撃を1回減らせる（レスト中は攻撃・ブロック不可）
-                    v += 0.5 + 0.25 * max(t.ap for t in act)
-                elif any(t.kw("blocker") for t in act):
-                    v += 3
-                elif act:
-                    v += 0.5
-            elif a == "recover":
-                v += min(e["amount"], max([u.damage for u in p.units] + [0]))
-            elif a == "buff":
-                ready = [u for u in p.units if g.can_attack(u)]
-                n = len(ready) if e.get("target") == "all" else min(1, len(ready))
-                v += 0.8 * e["amount"] * n
-            elif a == "shield_damage":
-                v += 2
-            elif a == "ping_both":
-                if p.units and opp.units:
-                    kill = [t.value() for t in opp.units if t.hp <= e.get("amount", 1)]
-                    v += (max(kill) if kill else 0.5)
-            elif a == "wipe":
-                lv = e.get("max_level", 4)
-                v += sum(t.value() for t in opp.units if t.card.level <= lv) \
-                    - sum(t.value() for t in p.units if t.card.level <= lv) - 4
-            elif a == "shield_to_hand":
-                n = e.get("n", 1)
-                # カード1枚を得る価値（1.2）。シールドが減る不利は、相手の攻め手が多いほど大きい
-                threat = sum(1 for x in opp.units if x.ap > 0)
-                v += n * (1.2 - (0.5 if len(p.shields) <= 3 else 0.2) * max(1, threat) * 0.5)
-            elif a == "damage_all":
-                from engine import _enemy_targets
-                amt = e.get("amount", 1) + max(getattr(self, "_self_dmg_bonus", 0), getattr(self, "_board_dmg_bonus", 0))
-                _, hit = _enemy_targets(g, p, e)
-                v += sum(t.value() if t.hp <= amt else 0.4 * amt for t in hit)
-                if e.get("both"):          # 自軍も巻き込む効果は、失うユニットの価値を差し引く
-                    own = [t for t in p.units if t.card.level <= e.get("max_level", 99)
-                           and not (e.get("blocker_only") and not t.kw("blocker"))
-                           and not (e.get("exclude_link") and t.is_link)]
-                    v -= sum(t.value() for t in own if t.hp <= max(0, amt - t.kw("effect_dr")))
-            elif a == "bounce_hand":
-                ok = [t.value() for t in ts if t.hp <= e.get("max_hp", 99) and t.card.level <= e.get("max_level", 99)]
-                v += sum(sorted(ok, reverse=True)[:e.get("n", 1)]) * 0.7
-            elif a == "ping_enemies":
-                v += 1.0 * min(len(opp.units), e.get("n", 2))
-            elif a == "base_token":
-                v += 3.0 if p.avail >= e.get("cost", 2) and len(p.units) < g.cfg["max_units"] else 0
-            elif a == "base_buff":
-                tr = e.get("need_link_trait")
-                ok = not tr or any(x.is_link and tr in x.card.traits for x in p.units)
-                ready = [x for x in p.units if g.can_attack(x)]
-                v += 2.0 if ok and ready else 0
-            elif a == "deploy_token":
-                v += e.get("n", 1) * (e["ap"] + e["hp"]) * 0.6
-            elif a in ("draw_discard", "discard_draw"):
-                v += 1.2
-            elif a == "debuff_ap":
-                v += 0.8 if opp.units else 0
-            elif a == "grant_flag":
-                v += 0.5
-            elif a == "dig":
-                v += 0.8 + 0.15 * e.get("n", 3)
-            elif a == "scry":
-                v += 0.3
-            elif a == "ex_resource":
-                v += 1.5
-            elif a == "exile_trash_battle":
-                v += 2 if opp.units else 0
-            elif a == "mark_draw_on_destroy":
-                v += 0.5 * sum(1 for u in p.units if g.can_attack(u))
-        return v
+        """この効果を今使うと、どれくらい得か（見込みの得点）"""
+        c, u = getattr(self, "_fxc", None) or (None, None)
+        return fx.value(g, p, e, c, u)
 
     # ------------------------------------------------ 攻撃
     def _support(self, g: Game, p: Player):
@@ -551,8 +434,7 @@ class HeuristicAI:
                 continue
             ready = [u for u in p.units if u is not s and g.can_attack(u)]
             if ready:
-                s.rested = True
-                max(ready, key=lambda u: u.ap).temp_ap += s.kw("support")
+                g.support(p, s, max(ready, key=lambda u: u.ap))
 
     def attack_priority(self, g: Game, p: Player, u: Unit, opp: Player):
         """キーワードを活かせるユニットから動かすための優先度。"""
@@ -587,7 +469,7 @@ class HeuristicAI:
             acted = False
             for u in ready:
                 tgt = self._pick_unit_target(u, opp, g)
-                face = self._should_hit_player(g, p, u, opp)
+                face = self._should_hit_player(g, p, u, opp) and not g.rush_only(u) and not u.kw("no_face")
                 if tgt is not None and face and self.prio_keyword:
                     # <制圧>や<高機動>はプレイヤーを殴る方が価値が高い場面がある
                     face_gain = 0.0
@@ -712,74 +594,13 @@ class HeuristicAI:
             return None
         best, best_v = None, self.action_min
         for choice, effects, pen in cands:
-            v = self._action_effects_value(g, p, effects, attacker, target) - pen
+            cu = (choice[2], choice[1]) if isinstance(choice, tuple) else (choice, None)
+            v = sum(fx.battle_value(g, p, e, *cu) for e in effects) - pen
             if v > 0:
                 v += self.prio_action
             if v > best_v:
                 best, best_v = choice, v
         return best
-
-    def _action_effects_value(self, g, p, effects, attacker, target):
-        defending = attacker is not None and attacker not in p.units
-        opp = g.opp(p)
-        v = 0.0
-        for e in effects:
-            a = e["action"]
-            if attacker is None:                          # エンドフェイズ
-                v += self.effect_value(g, p, e)
-                continue
-            if a == "damage":
-                amt = e["amount"]
-                if defending and attacker.hp <= amt:
-                    v += attacker.value() + (3 if target is None else 2)   # 攻撃ユニットを除去 → 攻撃を止める
-                elif not defending and target is not None and target.hp <= amt:
-                    v += target.value() + 1                                # ブロッカー/攻撃対象を除去
-                elif not defending and target is not None and target.hp <= amt + attacker.ap:
-                    v += 1.5
-                else:
-                    v += 0.3 * self.effect_value(g, p, e)
-            elif a == "rest":
-                # レストは「これから攻撃してくる敵」にしか意味がない（攻撃中の敵は止められない）
-                act = [t for t in opp.units if not t.rested and t is not attacker
-                       and t.max_hp <= e.get("max_hp", 99)]
-                if defending and act:
-                    v += 0.3 + 0.35 * max(t.ap for t in act)   # 後続の攻撃を1回減らす
-                elif not defending and act:
-                    v += 0.2 * max(t.ap for t in act)          # 相手ターンのブロッカーを減らす
-            elif a in ("draw", "draw_discard"):
-                v += 0.5 * e.get("n", 1)
-            elif a == "bounce_hand":
-                ok = lambda t: t.hp <= e.get("max_hp", 99) and t.card.level <= e.get("max_level", 99)
-                if defending and ok(attacker):
-                    v += attacker.value() + 2                 # 攻撃してきたユニットを戻す → 攻撃が止まり、相手は出し直し
-                elif not defending and target is not None and ok(target) and target.ap >= attacker.hp and target.hp > attacker.ap:
-                    v += 0.6 * attacker.value()               # 自分の攻撃役が一方的に負けるときだけ、相手を戻して守る（攻撃は空振り）
-                elif defending:
-                    v += 0.8 * sum(1 for t in opp.units if ok(t) and not t.rested)
-                # 自分の攻撃中に攻撃対象を戻すと攻撃が空振りするので、それ以外では使わない
-            elif a == "buff":
-                amt = e.get("amount", 1)
-                if not defending and target is not None and attacker.ap < target.hp <= attacker.ap + amt:
-                    v += target.value()                    # AP+で倒せるようになる
-                elif defending and target is not None and target.ap < attacker.hp <= target.ap + amt:
-                    v += attacker.value() * 0.8            # ブロッカー側が相打ち以上に
-                else:
-                    v += 0.2 * amt
-            elif a == "debuff_ap":
-                amt = e.get("amount", 1)
-                if defending and target is not None and attacker.ap >= target.hp > attacker.ap - amt:
-                    v += target.value()                    # 攻撃されたユニットが生き残る
-                elif defending:
-                    v += 0.4 * amt
-            elif a in ("recover", "recover_self"):
-                hurt = [x for x in p.units if x.damage > 0]
-                v += 0.6 * min(e.get("amount", 1), max((x.damage for x in hurt), default=0))
-            elif a == "grant_flag" and not defending and e.get("flag") == "first_strike":
-                if target is not None and any(e.get("name_contains", "") in attacker.card.name for _ in [0]):
-                    v += 2 if target.ap >= attacker.hp and attacker.ap >= target.hp else 0.5
-            else:
-                v += 0.3 * self.effect_value(g, p, e)
-        return v
 
     def choose_end_action(self, g: Game, p: Player):
         """エンドフェイズのアクションステップ。相手ターンの終わりは、残ったリソースで【アクション】を積極的に使う
@@ -796,7 +617,8 @@ class HeuristicAI:
             cands.append((("activate", u, c, i, e), steps, self._cost_penalty(g, p, u, e)))
         best, best_v = None, self.action_min
         for choice, effects, pen in cands:
-            v = self._action_effects_value(g, p, effects, None, None) - pen
+            cu = (choice[2], choice[1]) if isinstance(choice, tuple) else (choice, None)
+            v = sum(fx.value(g, p, e, *cu) for e in effects) - pen
             if v > 0:
                 v += self.prio_action
             if v > best_v:
@@ -995,11 +817,8 @@ class ControlAI(HeuristicAI):
         if e.get("action") in ("destroy", "damage", "damage_all", "bounce_hand", "wipe",
                                "ping_enemies", "exile_trash_battle"):
             opp = g.opp(p)
-            if e.get("action") == "damage":
-                from engine import _enemy_targets
-                amt = e.get("amount", 0)
-                if not [t for t in _enemy_targets(g, p, e)[1] if t.hp <= max(0, amt - t.kw("effect_dr"))]:
-                    return v
+            if v < 3:          # 倒せる・外せる相手がいないなら加点しない
+                return v
             if opp.units:
                 v += self.removal_bonus * (0.5 + 0.5 * min(1.0, len(opp.units) / 3))
         return v

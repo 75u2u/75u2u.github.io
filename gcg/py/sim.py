@@ -39,7 +39,9 @@ def load_pool(paths):
 
 
 # ------------------------------------------------------------ 禁止・制限（大会用レギュレーション）
-BANLIST_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "banlist.json")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+BANLIST_PATH = next((q for q in (os.path.join(_HERE, "data", "banlist.json"), os.path.join(_HERE, "..", "data", "banlist.json"))
+                     if os.path.exists(q)), os.path.join(_HERE, "data", "banlist.json"))
 USE_BANLIST = True
 _BANLIST = None
 
@@ -47,11 +49,11 @@ _BANLIST = None
 def banlist():
     global _BANLIST
     if _BANLIST is None:
-        try:
-            with open(BANLIST_PATH, encoding="utf-8") as f:
-                _BANLIST = json.load(f)
-        except OSError:
-            _BANLIST = {}
+        # 見つからないまま「制限なし」で動くと違反デッキを作ってしまうので、読めなければ止める
+        with open(BANLIST_PATH, encoding="utf-8") as f:
+            _BANLIST = json.load(f)
+        if not _BANLIST.get("restricted") and not _BANLIST.get("banned"):
+            raise ValueError("禁止・制限リストが空です")
     return _BANLIST
 
 
