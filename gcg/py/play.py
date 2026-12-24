@@ -180,8 +180,46 @@ def view(g, sess):
     return out
 
 
+def enc(g, me, ev):
+    """学習用に記録する局面: [数値, 手札, 自分の場, 相手の場]（tools/nn/gen.py の enc と同じ形）"""
+    import ai_nn
+    p, o = g.players[me], g.players[1 - me]
+    f = lambda us: [[u.card.id, u.pilot.id if u.pilot else None, [round(x, 3) for x in ai_nn.dyn(u)],
+                     None if u.card.id in sim._POOL else [round(x, 3) for x in ai_nn.static(u.card)]] for u in us]
+    return [[round(x, 3) for x in ai_nn.glob(g, me, ev.s_eval(g, me))], [c.id for c in p.hand], f(p.units), f(o.units)]
+
+
+ALT_AIS = ("aggro2", "default", "trade", "g_def")
+
+
+def alternatives(g0, me, ev, human, opp_ai):
+    """人のターン開始時の局面から AI に同じターンを指させ、違う結果になったターン終了時の局面を集める。
+    「人が選んだ終わり方 ＞ AI の終わり方」という比べ方の教材にする"""
+    out, seen = [], {json.dumps(human)}
+    for nm in ALT_AIS:
+        try:
+            h = fastclone.clone(g0)
+            h.logs, h.verbose, h._fr = [], False, None
+            ais = [None, None]; ais[me], ais[1 - me] = make_ai(nm), make_ai(opp_ai)
+            h.ais = ais
+            p = h.players[me]
+            ais[me].main_phase(h, p)
+            if h.winner is None: h.end_phase(p)
+            if h.winner is not None: continue
+            e = enc(h, me, ev); k = json.dumps(e)
+        except Exception:   # noqa: BLE001  教材作りの失敗で対戦を止めない
+            continue
+        if k not in seen:
+            seen.add(k); out.append(e)
+    return out
+
+
 class Session:
-    def __init__(self, deck, opp, opp_ai, seed, first):
+    def __init__(self, deck, opp, opp_ai, seed, first, my_ai="default"):
+        base = lambda n: n.rsplit("_", 1)[0] if n.rsplit("_", 1)[-1] in ("s", "N", "K", "X", "L", "C") else n
+        self.ev = make_ai((base(my_ai) if base(my_ai) + "_s" in PROFILES else "default") + "_s")     # 局面の数値化に使う評価
+        self.opp_base = base(opp_ai) if base(opp_ai) in PROFILES else "default"
+        self.rec, self._new, self.turn0 = [], [], None        # 棋譜（学習用）: 確定分・この区間の分・人のターン開始時の局面
         self.me = 0
         self.A = [sim._POOL[x] for x in sim.expand(deck)]
         self.B = [sim._POOL[x] for x in sim.expand(opp)]
@@ -221,7 +259,7 @@ class Session:
 
     def _run(self, kind, act):
         """1区間を進める。人の判断が要るなら質問を返し、局面は元のまま。"""
-        self.pending = (kind, act)
+        self.pending, self._new = (kind, act), []
         try:
             if kind == "setup":
                 h = Game(list(self.A), list(self.B), self.human, self._prep(make_ai(self.opp_ai)), seed=self.seed, first=self.first, verbose=True)
@@ -236,15 +274,32 @@ class Session:
             else:   # end
                 h = self._fork()
                 p = h.players[self.me]
-                h.end_phase(p); h.active = 1 - h.active
+                h.end_phase(p); self._note(h, self.me); h.active = 1 - h.active
                 if h.winner is None:
                     self._opp_turn(h)
                 if h.winner is None:
                     self._my_start(h)
         except Need as n:
             return {"ask": n.q}
+        for t in self._new:
+            if t["who"] == self.me and self.turn0 is not None:
+                t["alt"] = alternatives(self.turn0, self.me, self.ev, t["s"], self.opp_base)
+        self.rec += self._new
+        if kind != "act":
+            self.turn0 = fastclone.clone(h) if h.winner is None else None
         self.g, self.pending, self.answers, self.memo, self.skip = h, None, [], [], self.human.skip
         return self._state()
+
+    def _note(self, h, who):
+        """ターン終了時の局面を、両者の側から記録する"""
+        if h.winner is None:
+            self._new.append({"t": h.turn, "who": who, "s": enc(h, self.me, self.ev), "o": enc(h, 1 - self.me, self.ev)})
+
+    def _kifu(self, g):
+        if g.winner is None or not self.rec:
+            return None
+        n = lambda L: {i: k for i, k in __import__("collections").Counter(c.id for c in L).items()}
+        return {"v": 1, "win": int(g.winner == self.me), "first": int(g.first == self.me), "turn": (g.turn + 1) // 2, "opp_ai": self.opp_ai, "deck": n(self.A), "opp": n(self.B), "turns": self.rec}
 
     def _opp_turn(self, h):
         h.turn += 1
@@ -255,6 +310,7 @@ class Session:
             h.ais[q.idx].main_phase(h, q)
         if h.winner is None:
             h.end_phase(q)
+        self._note(h, q.idx)
         h.active = 1 - h.active
 
     def _my_start(self, h):
@@ -363,15 +419,16 @@ class Session:
         fr = self._frames(g)
         return {"frames": fr, "view": view(g, self), "actions": [] if over else self.actions(), "log": self._newlog(g),
                 "over": over, "result": (None if g.winner is None else ("win" if g.winner == self.me else "lose")),
+                "kifu": self._kifu(g) if over else None,
                 "played": sorted(g.players[self.me].played) if over else None}
 
 
 _S = None
 
 
-def new_game(deck_json, opp_json, opp_ai, seed, first):
+def new_game(deck_json, opp_json, opp_ai, seed, first, my_ai="default"):
     global _S
-    _S = Session(json.loads(deck_json), json.loads(opp_json), opp_ai, seed, first)
+    _S = Session(json.loads(deck_json), json.loads(opp_json), opp_ai, seed, first, my_ai or "default")
     return json.dumps(_S.start(), ensure_ascii=False)
 
 

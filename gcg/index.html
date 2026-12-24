@@ -357,11 +357,12 @@ body.playing{overflow:hidden}body.playing header,body.playing #ver,body.playing 
 </section>
 
 <section id="learn">
-  <p class="lead">対戦AIは専用のニューラルネット（NN）で判断します。ここでは、最新の優勝デッキ同士の対戦から追加で学び、すべての旧バージョンに50%以上勝てた性格だけを「最強」に反映します。学習中はデッキを入れ替えません。</p>
+  <p class="lead">対戦AIは専用のニューラルネット（NN）で判断します。ここでは、最新の優勝デッキ同士の対戦と、<b>あなたがAIと対戦した棋譜</b>から追加で学び、すべての旧バージョンに50%以上勝てた性格だけを「最強」に反映します。学習中はデッキを入れ替えません。</p>
   <details class="panel"><summary><b>専用NNのしくみと、報酬・罰</b></summary>
     <table style="margin-top:6px"><tr><th>NNの役割</th><th>内容</th></tr>
       <tr><td>局面を読む</td><td>場のユニットと手札を1枚ずつ読み、勝つ確率を出します。手を選ぶとき、相手の番と自分の次の番まで進めた局面を採点します。</td></tr>
       <tr><td>ブロックする</td><td>「受ける」「誰でブロックするか」を実際に進めて比べます。</td></tr>
+      <tr><td>人の手に学ぶ</td><td>人との対戦の棋譜から、人が選んだターンの終わり方を高く評価するように直します。</td></tr>
       <tr><td>手札を引き直す</td><td>残した場合と引き直した場合の勝ちやすさを比べます。</td></tr></table>
     <table style="margin-top:10px"><tr><th>報酬（学習時の加点）</th><th>罰（学習時の減点）</th></tr>
       <tr><td>勝つ（早いほど大きい）</td><td>負ける（早いほど重い）</td></tr>
@@ -378,6 +379,11 @@ body.playing{overflow:hidden}body.playing header,body.playing #ver,body.playing 
     <div class="meter" style="margin-top:6px"><i id="lprog" style="width:0"></i></div>
     <div id="lcur" style="margin-top:10px"></div>
   </div>
+  <div class="panel"><b>人との対戦の棋譜</b> <span class="muted" id="kfn"></span>
+    <p class="muted" style="margin:6px 0">「対戦」を最後まで遊ぶと、自動でこの端末に保存します。上の「学習を1世代まわす」で、強いお手本として重みを上げて学びます。</p>
+    <div class="row"><label><input type="checkbox" id="kfuse" checked> 学習に使う</label><button class="g" id="kfout">棋譜を書き出す</button><button class="g" id="kfin">棋譜を読み込む</button><button class="g" id="kfclr">すべて消す</button><input type="file" id="kffile" accept=".json,application/json" hidden></div>
+    <div style="overflow-x:auto;margin-top:8px;max-height:340px;overflow-y:auto"><table id="kflist" style="min-width:560px"></table></div>
+    <details style="margin-top:8px"><summary>何を学ぶのか</summary><ul><li><b>局面と勝敗</b>：両者のターン終了時の局面と、最後にどちらが勝ったか。</li><li><b>あなたの選び方</b>：同じターンをAIにも指させ、「あなたの終わり方」を「AIの終わり方」より高く評価するように直します。あなたが勝った試合ほど重く扱います。</li><li>自己対戦の棋譜と必ず混ぜて学びます。棋譜が少ないうちは控えめに、増えるほど強く反映します（15試合で上限）。新しいAIは、これまでどおり旧バージョンすべてに50%以上勝てたときだけ採用します。</li></ul></details></div>
   <details class="panel" open><summary><b>対戦AIのバージョン審査</b> <span class="muted">すべての旧バージョンに50%以上で正式版</span></summary>
     <div style="overflow-x:auto;margin-top:6px"><table id="lvers"></table></div></details>
   <details class="panel"><summary><b>学習の記録</b> <span class="muted">すべての旧バージョンに勝率50%以上で採用</span></summary>
@@ -410,7 +416,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境では無視 */ } },
 };
 
-const APP_VERSION = "3.2.0";
+const APP_VERSION = "3.3.0";
 const REPO_RAW = "https://raw.githubusercontent.com/75u2u/75u2u.github.io/master/gcg/";   // 毎日の自動更新が書き込む場所
 const UPSTREAM_CARDS = "https://raw.githubusercontent.com/yzRobo/gcg-api/main/data/cards.json";
 // 実行中の処理を見える化するパネル
@@ -798,9 +804,9 @@ function renderPopp() {
 // 対戦で自分が使うデッキ：編集中のデッキ、保存したデッキ、最強デッキ、サンプル、優勝デッキから選ぶ（編集中のデッキは変わらない）
 function playMine() {
   const cur = { id: "cur", name: deckName || "（名前なし）", cards: deck, g: "編集中のデッキ" }, ok = (c) => Object.keys(c).every((i) => BY[i]), B = bestOf();
-  return [cur, ...Object.keys(saved).reverse().filter((k) => ok(saved[k])).map((k) => ({ id: "s:" + k, name: k, cards: saved[k], g: "保存したデッキ" })),
-    ...Object.keys(B).filter((k) => B[k] && B[k].cards && ok(B[k].cards) && !Object.values(saved).some((c) => sameDeck(c, B[k].cards))).map((k) => ({ id: "b:" + k, name: B[k].saved || B[k].name || k, cards: B[k].cards, g: "最強デッキ" })),
-    ...SAMPLES.decks.filter((d) => ok(d.cards)).map((d) => ({ id: "p:" + d.id, name: d.label, cards: d.cards, g: "サンプル" })), ...META.decks.filter((d) => ok(d.cards)).map((d) => ({ id: "m:" + d.id, name: d.arch + "（" + d.event + "）", cards: d.cards, g: "大会優勝デッキ" }))];
+  return [cur, ...Object.keys(saved).reverse().filter((k) => ok(saved[k])).map((k) => ({ id: "s:" + k, name: k, cards: saved[k], ai: (smeta[k] || {}).ai, g: "保存したデッキ" })),
+    ...Object.keys(B).filter((k) => B[k] && B[k].cards && ok(B[k].cards) && !Object.values(saved).some((c) => sameDeck(c, B[k].cards))).map((k) => ({ id: "b:" + k, name: B[k].saved || B[k].name || k, cards: B[k].cards, ai: B[k].ai, g: "最強デッキ" })),
+    ...SAMPLES.decks.filter((d) => ok(d.cards)).map((d) => ({ id: "p:" + d.id, name: d.label, cards: d.cards, ai: d.ai, g: "サンプル" })), ...META.decks.filter((d) => ok(d.cards)).map((d) => ({ id: "m:" + d.id, name: d.arch + "（" + d.event + "）", cards: d.cards, ai: d.ai, g: "大会優勝デッキ" }))];
 }
 const myPlayDeck = () => { const L = playMine(); return L.find((d) => d.id === $("#pmine").value) || L[0]; };
 function renderDeckInfo() {
@@ -856,14 +862,46 @@ async function pstart() {
   const f = $("#pfirst").value, seed = Math.floor(Math.random() * 1e9);
   PG = { opp, st: null, sel: null, busy: false, log: [], shown: 0, name: mine.name };
   $("#board").hidden = false; document.body.classList.add("playing"); $("#bresult").hidden = true;
-  await pcall({ type: "play_new", deck: { ...mine.cards }, opp: opp.cards, oppAi: aiName(opp.ai, $("#plvl").value), seed, first: f === "r" ? seed % 2 : +f });
+  await pcall({ type: "play_new", deck: { ...mine.cards }, opp: opp.cards, oppAi: aiName(opp.ai, $("#plvl").value), seed, first: f === "r" ? seed % 2 : +f, myAi: mine.ai || STYLE_AI[styleOf({ cards: mine.cards })][0] });
 }
 function pquit() { PG = null; $("#board").hidden = true; document.body.classList.remove("playing"); }
 function pfinish(r) {
   if (!r.result) return;
+  if (r.kifu) KF.put({ ...r.kifu, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), date: new Date().toISOString(), mine: PG.name, arch: PG.opp.arch, log: PG.log.slice() }).then(() => renderKifu()).catch(() => say("棋譜を保存できませんでした。"));
   const rec = store.get("gcg.record", {}), k = PG.name + "｜" + PG.opp.arch;
   rec[k] = rec[k] || { w: 0, l: 0 }; rec[k][r.result === "win" ? "w" : "l"]++; store.set("gcg.record", rec); renderRecord();
   if (r.played) csAdd("play", PG.name, [[r.played, r.result === "win" ? 1 : 0]]);
+}
+// ---- 人との対戦の棋譜（端末の IndexedDB に保存。使えない環境では、開いている間だけ覚える）
+const KF = {
+  mem: new Map(), db: null,
+  open() { return this.db = this.db || new Promise((res) => { try { const q = indexedDB.open("gcg-kifu", 1); q.onupgradeneeded = () => q.result.createObjectStore("g", { keyPath: "id" }); q.onsuccess = () => res(q.result); q.onerror = q.onblocked = () => res(null); } catch (e) { res(null); } }); },
+  async tx(mode, f) { const d = await this.open(); if (!d) return null; return new Promise((res, rej) => { const t = d.transaction("g", mode), q = f(t.objectStore("g")); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); },
+  async all() { const L = await this.tx("readonly", (s) => s.getAll()).catch(() => null); return (L || [...this.mem.values()]).sort((a, b) => (a.date < b.date ? 1 : -1)); },
+  async put(k) { if (!(await this.open())) { this.mem.set(k.id, k); return; } await this.tx("readwrite", (s) => s.put(k)); },
+  async del(id) { this.mem.delete(id); await this.tx("readwrite", (s) => s.delete(id)); },
+  async clear() { this.mem.clear(); await this.tx("readwrite", (s) => s.clear()); },
+};
+// 読み込んだ棋譜の形を確かめる（壊れた棋譜で学習が狂わないように）
+function kfOk(k) {
+  const num = (x) => typeof x === "number" && isFinite(x), str = (x) => typeof x === "string" && x.length < 200, us = (L) => Array.isArray(L) && L.length <= 6 && L.every((u) => Array.isArray(u) && str(u[0]) && Array.isArray(u[2]) && u[2].every(num)), e = (x) => Array.isArray(x) && x.length === 4 && Array.isArray(x[0]) && x[0].length === 63 && x[0].every(num) && Array.isArray(x[1]) && x[1].every(str) && us(x[2]) && us(x[3]);
+  return !!k && k.v === 1 && (k.win === 0 || k.win === 1) && Array.isArray(k.turns) && k.turns.length > 0 && k.turns.every((t) => (t.who === 0 || t.who === 1) && e(t.s) && e(t.o) && (t.alt || []).every(e));
+}
+async function renderKifu() {
+  const L = await KF.all(), w = L.filter((k) => k.win).length, nw = L.filter((k) => !k.used).length;
+  $("#kfn").textContent = L.length ? `${L.length}試合（あなたの${w}勝${L.length - w}敗）${nw ? `・まだ学習していない棋譜 ${nw}件` : "・すべて学習済み"}` : "まだありません";
+  $("#kflist").innerHTML = L.length ? "<tr><th>日時</th><th>あなたのデッキ</th><th>相手</th><th>結果</th><th class=\"n\">局面</th><th></th></tr>" + L.slice(0, 100).map((k) => `<tr><td class="muted">${esc(new Date(k.date || 0).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</td><td>${esc(k.mine || "-")}</td><td>${esc(k.arch || "-")}</td><td>${k.win ? '<span class="ok">勝ち</span>' : "負け"}</td><td class="n">${k.turns.length}</td><td style="white-space:nowrap">${k.log ? `<button class="g" data-kfv="${esc(k.id)}">見る</button> ` : ""}<button class="g" data-kfd="${esc(k.id)}">消す</button></td></tr>`).join("") : "";
+}
+const logText = (L) => L.map((l) => { const j = jlog(l); return j.big ? "\n■ " + j.t : j.t; }).join("\n").trim();
+// 学習用の行に直す。hold=true の棋譜は学習に使わず、人の手をどれだけ上に見られるかの確認に使う
+function kfRows(L, d) {
+  const tr = { X: [], Y: [], P: [] }, te = [], n = L.length;
+  L.forEach((k, i) => { const hold = n >= 5 && i % 5 === 0;
+    for (const t of k.turns) {
+      if (!hold) { tr.X.push((t.who === 0 ? t.s : t.o)[0].slice(0, d)); tr.Y.push(t.who === 0 ? k.win : 1 - k.win); }
+      const A = t.who === 0 ? t.alt || [] : []; for (const a of A) (hold ? te : tr.P).push([t.s[0].slice(0, d), a[0].slice(0, d), (k.win ? 1 : 0.3) / A.length]);
+    } });
+  return { tr, te, n };
 }
 const jn = (o) => (BY[o.id] ? BY[o.id].name : JA.word(o.name || ""));
 // カードの面：文字だけの面の上に、公式の画像を重ねる（画像が出なければ文字の面が見える）
@@ -976,7 +1014,7 @@ document.addEventListener("click", (e) => {
   if (q("#dlg")) return;
   if (q("#pquit") || q("[data-quit]")) return pquit();
   if (q("#pagain")) return pstart();
-  if (q("#blogb")) { const L = PG.log.concat(PG.st && PG.st.ask ? PG.st.ask.log || [] : []); $("#dlgbody").innerHTML = `<b>経過</b><pre style="margin-top:8px;max-height:60dvh;overflow:auto">${esc(L.slice(-120).map((l) => { const j = jlog(l); return j.big ? "\n■ " + j.t : j.t; }).join("\n").trim())}</pre>`; $("#dlg").showModal(); const p = $("#dlgbody pre"); p.scrollTop = 1e9; return; }
+  if (q("#blogb")) { const L = PG.log.concat(PG.st && PG.st.ask ? PG.st.ask.log || [] : []); $("#dlgbody").innerHTML = `<b>経過</b><pre style="margin-top:8px;max-height:60dvh;overflow:auto">${esc(logText(L.slice(-120)))}</pre>`; $("#dlg").showModal(); const p = $("#dlgbody pre"); p.scrollTop = 1e9; return; }
   const tr = q("[data-trash]"); if (tr && PG.view) { const s = PG.view.sides[tr.dataset.trash === "m" ? PG.view.me : 1 - PG.view.me]; return showList((tr.dataset.trash === "m" ? "自分" : "相手") + "のトラッシュ", s.trash_ids || []); }
   if (PG.film) { PG.skip = true; return; }
   if (PG.busy || !PG.st) return;
@@ -1186,7 +1224,8 @@ async function autoBuild() {
 }
 
 // ---------------------------------------------------------------- AI学習（自己対戦 → 学習 → 検証 → 採用）
-function trainLogit(X, Y) {
+// H: 人との対戦の棋譜 { tr: { X, Y, P: [人の終わり方, AIの終わり方, 重み] }, te }
+function trainLogit(X, Y, H) {
   const n = X.length, d = X[0].length, idx = [...Array(n).keys()];
   for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
   const nt = Math.floor(n * 0.85), mu = new Array(d).fill(0), sd = new Array(d).fill(0);
@@ -1194,16 +1233,22 @@ function trainLogit(X, Y) {
   for (let a = 0; a < nt; a++) for (let j = 0; j < d; j++) sd[j] += (X[idx[a]][j] - mu[j]) ** 2 / nt;
   for (let j = 0; j < d; j++) sd[j] = Math.max(Math.sqrt(sd[j]), 0.2);   // まれにしか動かない特徴量が暴れないよう下限を置く
   const Z = new Float64Array(n * d); for (let a = 0; a < n; a++) for (let j = 0; j < d; j++) Z[a * d + j] = Math.max(-4, Math.min(4, (X[idx[a]][j] - mu[j]) / sd[j]));
-  const w = new Float64Array(d), g = new Float64Array(d); let b = 0;
+  const nz = (x) => Float64Array.from(x, (v, j) => Math.max(-4, Math.min(4, (v - mu[j]) / sd[j]))), HX = H ? H.tr.X.map(nz) : [], HP = H ? H.tr.P.map(([p, q, c]) => { const a = nz(p), e = nz(q); return [a.map((v, j) => v - e[j]), c]; }) : [], pw = HP.reduce((a, x) => a + x[1], 0), hs = H ? Math.min(0.15, 0.01 * H.n) : 0;   // 棋譜が少ないうちは控えめに、増えるほど強く学ぶ（1試合1%、上限15%）
+  const w = new Float64Array(d), g = new Float64Array(d); let b = 0; const dot = (z) => { let t = 0; for (let j = 0; j < d; j++) t += w[j] * z[j]; return t; };
   for (let it = 0; it < 250; it++) {
     g.fill(0); let gb = 0;
     for (let a = 0; a < nt; a++) { let z = b; const o = a * d; for (let j = 0; j < d; j++) z += w[j] * Z[o + j]; const e = 1 / (1 + Math.exp(-z)) - Y[idx[a]]; gb += e; for (let j = 0; j < d; j++) g[j] += e * Z[o + j]; }
-    for (let j = 0; j < d; j++) w[j] -= 0.3 * (g[j] / nt + 0.02 * w[j]); b -= 0.3 * gb / nt;
+    for (let j = 0; j < d; j++) g[j] /= nt; gb /= nt;
+    // 人の棋譜：局面と勝敗、人の終わり方 ＞ AIの終わり方。それぞれ自己対戦の hs 倍の強さ
+    HX.forEach((z, i) => { const e = (1 / (1 + Math.exp(-dot(z) - b)) - H.tr.Y[i]) * hs / HX.length; gb += e; for (let j = 0; j < d; j++) g[j] += e * z[j]; });
+    for (const [z, c] of HP) { const e = (1 / (1 + Math.exp(-dot(z))) - 1) * hs * c / pw; for (let j = 0; j < d; j++) g[j] += e * z[j]; }
+    for (let j = 0; j < d; j++) w[j] -= 0.3 * (g[j] + 0.02 * w[j]); b -= 0.3 * gb;
   }
   const sc = []; for (let a = nt; a < n; a++) { let z = b; for (let j = 0; j < d; j++) z += w[j] * Z[a * d + j]; sc.push([z, Y[idx[a]]]); }
   sc.sort((p, q) => p[0] - q[0]); let pos = 0, rank = 0; sc.forEach(([, y], i) => { if (y) { pos++; rank += i + 1; } });
   const neg = sc.length - pos, auc = pos && neg ? (rank - pos * (pos + 1) / 2) / (pos * neg) : 0.5;
-  return { mu, sd, w: Array.from(w), b, auc, states: n };
+  let ag = null; const T = H ? (H.te.length ? H.te : H.tr.P) : []; if (T.length) { let a = 0, t = 0; for (const [p, q, c] of T) { t += c; if (dot(nz(p)) > dot(nz(q))) a += c; } ag = a / t; }
+  return { mu, sd, w: Array.from(w), b, auc, states: n, ag };
 }
 let LRN = { stop: false };
 async function renderVers() {
@@ -1213,10 +1258,11 @@ async function renderVers() {
   } catch (e) { $("#lvers").innerHTML = '<tr><td class="muted">記録を読めませんでした。</td></tr>'; }
 }
 function renderLearn() {
+  renderKifu();
   if (!$("#lvers").innerHTML) renderVers();
   const hist = store.get("gcg.learnlog", []);
   $("#lcur").innerHTML = `<table><tr><th>AIの性格</th><th>使っているデッキ</th><th>状態</th></tr>` + LBASES.filter((b) => META.decks.some((d) => baseOf(d.ai) === b) || MODELS[b]).map((b) => `<tr><td>${LNAME[b]}</td><td class="muted">${[...new Set(META.decks.filter((d) => baseOf(d.ai) === b).map((d) => d.arch))].join("、") || "-"}</td><td>${MODELS[b] ? `<span class="ok">${MODELS[b].w ? `学習版 第${MODELS[b].gen || 1}世代` : "初期の評価"}${(MODELS[b].pm || {}).s_depth ? "＋相手の番まで先読み" : ""}</span>` : "初期のまま"}</td></tr>`).join("") + "</table>";
-  $("#lhist").innerHTML = hist.length ? `<tr><th>日時</th><th>性格</th><th class="n">局面数</th><th class="n">予測の精度</th><th class="n">旧バージョンへの勝率</th><th>結果</th></tr>` + hist.slice().reverse().map((e) => `<tr><td class="muted">${esc(e.t)}</td><td>${LNAME[e.base] || e.base}</td><td class="n">${e.states}</td><td class="n">${e.auc.toFixed(2)}</td><td class="n">${e.vs ? e.vs.map((x, i) => `${i ? `第${i}世代` : "最初"} ${(x[0] / x[1] * 100).toFixed(0)}%`).join("<br>") : e.n ? (e.w / e.n * 100).toFixed(0) + "% (" + e.n + ")" : "-"}</td><td>${e.adopted ? '<span class="ok">採用</span>' : e.n ? "不採用" : '<span class="muted">局面不足</span>'}</td></tr>`).join("") : '<tr><td class="muted">まだ学習していません。</td></tr>';
+  $("#lhist").innerHTML = hist.length ? `<tr><th>日時</th><th>性格</th><th class="n">局面数</th><th class="n">人の棋譜</th><th class="n">予測の精度</th><th class="n">旧バージョンへの勝率</th><th>結果</th></tr>` + hist.slice().reverse().map((e) => `<tr><td class="muted">${esc(e.t)}</td><td>${LNAME[e.base] || e.base}</td><td class="n">${e.states}</td><td class="n">${e.hu ? `${e.hu}試合${e.ag != null ? `<br><span class="muted">人の手と一致 ${(e.ag * 100).toFixed(0)}%</span>` : ""}` : "-"}</td><td class="n">${e.auc.toFixed(2)}</td><td class="n">${e.vs ? e.vs.map((x, i) => `${i ? `第${i}世代` : "最初"} ${(x[0] / x[1] * 100).toFixed(0)}%`).join("<br>") : e.n ? (e.w / e.n * 100).toFixed(0) + "% (" + e.n + ")" : "-"}</td><td>${e.adopted ? '<span class="ok">採用</span>' : e.n ? "不採用" : '<span class="muted">局面不足</span>'}</td></tr>`).join("") : '<tr><td class="muted">まだ学習していません。</td></tr>';
 }
 async function learnRun() {
   if (BUSY) return say("ほかの計算が動いています。終わってから実行してください。");
@@ -1235,10 +1281,12 @@ async function learnRun() {
     // 全性格の棋譜をまとめて1つのモデルを学習し、性格ごとに検証して勝ち越した性格だけ採用する
     const AX = [], AY = []; for (const d of Object.values(D)) { AX.push(...d.X); AY.push(...d.Y); }
     if (AY.length < 1500) throw new Error(`棋譜が足りません（${AY.length}局面）。自己対戦の試合数を増やしてください。`);
-    const m = trainLogit(AX, AY);
+    const KL = $("#kfuse").checked ? (await KF.all()).filter(kfOk) : [], HR = KL.length ? kfRows(KL, AX[0].length) : null;
+    if (KL.length) { msg(`自己対戦と、人との対戦の棋譜 ${KL.length}試合から学習しています…`); await new Promise((r) => setTimeout(r, 30)); }
+    const m = trainLogit(AX, AY, HR);
     for (const [b, d] of Object.entries(D)) {
       if (!LBASES.includes(b) || d.Y.length < 200) continue;
-      ent[b] = { t: now, base: b, states: AY.length, auc: m.auc, w: 0, n: 0, adopted: false };
+      ent[b] = { t: now, base: b, states: AY.length, auc: m.auc, hu: KL.length, ag: m.ag, w: 0, n: 0, adopted: false };
       cand[b] = { mu: m.mu, sd: m.sd, w: m.w, b: m.b, clip: 4, alpha: 0.3, pm: SHALLOW };
     }
     // 審査：最初のAI（配布版）から今の版まで、すべての旧バージョンと対戦し、全部に50%以上なら正式な新版にする
@@ -1252,7 +1300,7 @@ async function learnRun() {
     }
     const got = [];
     for (const b of Object.keys(cand)) if (ent[b].vs.every((x) => x[1] >= 40 && x[0] / x[1] >= 0.5)) { LOCALM[b] = { ...cand[b], gen: oldsOf(b).length }; VERS[b] = [...(VERS[b] || []), LOCALM[b]]; ent[b].adopted = true; got.push(LNAME[b]); }
-    store.set("gcg.modelvers", VERS);
+    store.set("gcg.modelvers", VERS); for (const k of KL) if (!k.used) { k.used = true; await KF.put(k); }
     store.set("gcg.models3", LOCALM); mergeModels(); store.set("gcg.learnlog", hist.concat(Object.values(ent)).slice(-60));
     await sendModels(MODELS, false); bar(1);
     msg(got.length ? `完了：${got.join("、")} のAIを学習版に更新しました。` : "完了：旧バージョンのどれかに50%未満だったため、採用はありません。もう一度まわすか、自己対戦の試合数を増やしてください。");
@@ -1266,8 +1314,7 @@ function renderInfo() {
   $("#infobox").innerHTML = `<b>このサイトについて</b>
   <p>ガンダムカードゲームのデッキを組み、大会優勝デッキを使うAIと自分で対戦したり、AI同士で自動対戦させて勝率を調べたりできる非公式ツールです。対戦はすべてこの端末のブラウザ内で計算します。</p>
   <b>「対戦」での操作</b>
-  <ul><li>自分で決めるもの：引き直し、カードのプレイ、ペアリング先、攻撃と攻撃対象、起動効果、ブロック、捨てるカード、任意効果を使うか、効果の対象、サポート。</li>
-  <li>自動で決まるもの：バトル中・ターン終了時のアクションステップでのコマンド使用。</li></ul>
+  <ul><li>カードのプレイ、アタック、ブロック、【アクション】、バースト、任意の効果、対象や捨て札の選択は、すべて自分で決めます。</li><li>自動で決まるもの：コストの支払い方（通常のリソースから使い、足りない分だけEXリソースを使います）。</li><li>最後まで遊んだ試合は、棋譜としてこの端末に保存し、AIの学習に使えます（「AI学習」）。</li></ul>
   <b>データ</b>
   <table><tr><td>バージョン</td><td>v${APP_VERSION}（build ${esc((VER.built || "local").slice(0, 7))}）</td></tr>
   <tr><td>カード</td><td>${CARDS.length}種${SYNCINFO.when ? `（${esc(new Date(SYNCINFO.when).toLocaleString("ja-JP"))} に公式データと照合）` : `（${esc(VER.cards_updated || "-")} 時点）`}${SYNCINFO.err ? `<br><span class="warn">起動時の照合に失敗：${esc(SYNCINFO.err)}</span>` : ""}<br><span class="muted">起動時に公式カードリスト（yzRobo/gcg-api 経由）と照合し、新しいカードを取り込みます（端末ごとに6時間に1回）。</span></td></tr>
@@ -1336,6 +1383,20 @@ document.addEventListener("click", (e) => {
 });
 $("#lrun").onclick = learnRun; $("#lstop").onclick = () => { LRN.stop = true; };
 $("#lreset").onclick = () => { if (sure("lreset", "学習したAIと記録を消します。")) { LOCALM = {}; mergeModels(); store.set("gcg.models3", {}); store.set("gcg.modelvers", {}); store.set("gcg.learnlog", []); sendModels(MODELS, false); renderLearn(); } };
+const saveFile = (name, text) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+$("#kfout").onclick = async () => { const L = await KF.all(); if (!L.length) return say("棋譜がまだありません。"); saveFile(`gcg-kifu-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ type: "gcg-kifu", app: APP_VERSION, games: L })); say(`${L.length}試合を書き出しました。`); };
+$("#kfin").onclick = () => $("#kffile").click();
+$("#kffile").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const j = JSON.parse(await f.text()), G = Array.isArray(j) ? j : j.games || [], have = new Set((await KF.all()).map((k) => k.id)); let n = 0, bad = 0, dup = 0; for (const k of G) { if (!kfOk(k)) { bad++; continue; } const id = typeof k.id === "string" ? k.id : Date.now().toString(36) + n + "i"; if (have.has(id)) { dup++; continue; } have.add(id); await KF.put({ ...k, id, used: false, log: Array.isArray(k.log) ? k.log.map(String) : undefined }); n++; } await renderKifu(); say(`${n}試合を読み込みました。${dup ? `登録済み ${dup}件。` : ""}${bad ? `形式が違う ${bad}件は飛ばしました。` : ""}`); }
+  catch (x) { say("棋譜のファイルとして読めませんでした。"); }
+};
+$("#kfclr").onclick = async () => { if (sure("kfclr", "人との対戦の棋譜をすべて消します。")) { await KF.clear(); renderKifu(); } };
+document.addEventListener("click", async (e) => {
+  const d = e.target.closest("[data-kfd]"); if (d) { if (sure("kfd" + d.dataset.kfd, "この棋譜を消します。")) { await KF.del(d.dataset.kfd); renderKifu(); } return; }
+  const v = e.target.closest("[data-kfv]"); if (!v) return; const k = (await KF.all()).find((x) => x.id === v.dataset.kfv); if (!k) return;
+  $("#dlgbody").innerHTML = `<b>${esc(k.mine || "")} 対 ${esc(k.arch || "")}</b><pre style="margin-top:8px;max-height:60dvh;overflow:auto">${esc(logText(k.log))}</pre>`; $("#dlg").showModal();
+});
 $("#csmode").oninput = renderCS;
 $("#csclear").onclick = () => { const m = $("#csmode").value; if (sure("cs" + m, "このデッキのカード別勝率を消します。")) { const all = store.get("gcg.cardstats", {}); if (all[m]) delete all[m][curName()]; store.set("gcg.cardstats", all); renderCS(); } };
 $("#help").onclick = showInfo;

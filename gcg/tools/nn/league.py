@@ -23,4 +23,5 @@ if __name__=="__main__":
     for k,o in enumerate(V):
         if o["status"]!="正式": continue
         mu,se,by=match(f,o["file"],n,(len(V)+1)*10**7+k*10**5); vs[o["name"]]=[round(mu*100,1),round(se*196,1),n*4,by]; print(nm,"対",o["name"],f"{mu*100:.1f}% ±{se*196:.1f}",by,flush=True)
+        if mu<.5: print("50%未満のため打ち切り",flush=True); break
     ok=all(x[0]>=50 for x in vs.values()); V.append({"name":nm,"file":f,"desc":desc,"date":datetime.date.today().isoformat(),"vs":vs,"status":"正式" if ok else "不採用"}); json.dump(V,open(L,"w"),ensure_ascii=False,indent=1); print(nm,"→",V[-1]["status"],flush=True)

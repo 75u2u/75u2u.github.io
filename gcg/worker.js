@@ -82,7 +82,7 @@ self.onmessage = async (ev) => {
       if (!deckNN) { api.set_deck_nn(txt(await getText("data/deck_nn.json"))); deckNN = true; }      // デッキ構築用NNは使うときに読む
       res = JSON.parse(api.propose(JSON.stringify(m)));
     } else if (m.type === "models") res = JSON.parse(api.set_models(JSON.stringify(m.models || {}), m.cand ? 1 : 0));
-    else if (m.type === "play_new") res = JSON.parse(play.new_game(JSON.stringify(m.deck), JSON.stringify(m.opp), m.oppAi, m.seed, m.first));
+    else if (m.type === "play_new") res = JSON.parse(play.new_game(JSON.stringify(m.deck), JSON.stringify(m.opp), m.oppAi, m.seed, m.first, m.myAi || "default"));
     else if (m.type === "play_do") res = JSON.parse(play.do(m.kind, JSON.stringify(m.arg ?? null)));
     postMessage({ id: m.id, ok: true, res });
   } catch (e) {
