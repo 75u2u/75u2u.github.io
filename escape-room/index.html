@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>密室からの脱出</title>
-<meta name="claude:search" content="A story-driven Japanese escape room game in five photoreal 3D-rendered rooms of an empty research facility: a white observation room, a long corridor, a file archive, a kitchenette and a dark control room. Best on a phone. The player taps objects, collects items, reads documents and solves puzzles between novel-style scenes, with ambient sound, vibration, sudden scares, checkpoints, a timer and a ranking.">
+<meta name="claude:search" content="A story-driven Japanese escape room game in five photoreal 3D-rendered rooms of an empty research facility: a white observation room, a long corridor, a file archive, a kitchenette and a dark control room. Best on a phone. The player taps objects, collects items, reads documents and solves puzzles and picks locks between novel-style scenes, with ambient sound, vibration, sudden scares, checkpoints, a timer and a way to share the clear time.">
+<meta property="og:title" content="密室からの脱出">
+<meta property="og:description" content="目が覚めると、白い部屋にいた。コーヒーはまだ温かい。誰もいない。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://75u2u.github.io/escape-room/">
+<meta property="og:image" content="https://75u2u.github.io/escape-room/pack/ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#050706">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -43,11 +49,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div class="mb">
     <button class="big" id="startBtn">はじめから</button>
     <button class="sub" id="contBtn" hidden>つづきから</button>
-    <button class="sub" id="rankBtn">ランキング</button>
     <button class="sub" id="menuSnd">サウンド：ON</button>
   </div>
   <p class="warn">スマホ推奨　／　イヤホン推奨<br>突然の大きな音・振動・暗転があります</p>
-  <div id="ver">Ver 5.1.0<br>2026.12.26</div>
+  <div id="ver">Ver 6.0.0<br>2026.12.26</div>
 </div>
 
 <style>
@@ -139,13 +144,8 @@ canvas{touch-action:none}
 #jump{position:fixed;inset:0;z-index:29;background:#000 center/cover;display:none}#jump{background-position:46% 40%;transform:scale(1.22);transform-origin:46% 46%;box-shadow:inset 0 0 160px 50px #000}#jump.on{display:block;animation:jm .16s}@keyframes jm{from{transform:scale(1.9)}}
 #end h2{font:600 clamp(34px,9vw,54px)/1.1 var(--ser);margin:0;letter-spacing:.08em}#end p{margin:0;color:#aeb8b1;font-family:var(--ser)}
 .res{font:26px var(--mono)!important;color:var(--ink)!important}
-.nm{display:flex;gap:8px;width:min(360px,100%)}.nm input{flex:1;min-height:48px;border:1px solid #3a4540;background:#0a0f0c;padding:0 12px;border-radius:2px;user-select:text;-webkit-user-select:text}
-.nm button{padding:0 18px;min-height:48px}
-#rk{width:min(420px,100%);text-align:left}#rk h3{font:400 18px var(--ser);text-align:center;margin:0 0 6px}
-#rk ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-#rk li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:9px 6px;border-bottom:1px solid var(--line)}#rk li.me{background:#16241d}
-#rk li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rk b,#rk em{font:16px/1.7 var(--mono)}
-#rk small{display:block;text-align:center;color:var(--mut);font-size:13px;margin-top:8px}
+.sh{display:grid;place-items:center;text-decoration:none;color:inherit}.big.sh{color:#0a0f0c}
+#pk{position:relative;width:100%;height:calc(var(--w)*1.12);touch-action:none;overflow:hidden;background:#0a0d0c}#cyw{position:absolute;inset:0 0 66.5%;overflow:hidden}#cyw img{width:100%;height:100%;object-fit:cover;object-position:52% 45%}#pc{position:absolute;inset:0;width:100%;height:100%}#tw{position:absolute;left:0;top:33.5%;width:25%;height:63.5%;touch-action:none;cursor:ns-resize}
 #hap{position:absolute;opacity:0;pointer-events:none;left:-99px}
 #ld{position:fixed;inset:auto 0 0;height:3px;z-index:40}#ld i{display:block;height:100%;width:0;background:#dfe5e0}
 </style>
@@ -157,7 +157,7 @@ canvas{touch-action:none}
 <label id="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
 <script>
 {
-const VERSION='5.1.0',HOT={"r1":{"locker":[0.0079,0.3609,0.2418,0.792],"terminal":[0.2075,0.2807,0.2905,0.5337],"window":[0.3367,0.3853,0.5902,0.5324],"desk":[0.3375,0.4982,0.6196,0.7271],"breaker":[0.5927,0.4254,0.6596,0.5086],"poster":[0.8449,0.3444,0.9123,0.4983],"kiosk":[0.808,0.484,0.9823,0.8016],"door":[0.6681,0.3595,0.83,0.6899],"table":[0.0701,0.5658,0.5087,0.9365],"hatch":[0.4735,0.7659,0.8385,0.8747],"clock":[0.4266,0.31,0.4988,0.3751]},"z_term0":{"b0":[0.3151,0.5161,0.3973,0.6228],"b1":[0.4105,0.5162,0.4905,0.6232],"b2":[0.5062,0.5164,0.5856,0.6235],"b3":[0.6002,0.5166,0.6819,0.6238],"screen":[0.3174,0.0901,0.6804,0.4348],"hatch":[0.3531,0.6724,0.6441,0.9478]},"r2a":{"d401":[0.1764,0.3477,0.3595,0.7582],"d402":[0.6103,0.3858,0.7292,0.6793],"sign":[0.363,0.4273,0.3941,0.527],"ext":[0.5611,0.5503,0.5945,0.6106]},"r2b":{"d403":[0.1056,0.3187,0.3369,0.8159],"chair":[0.398,0.528,0.4765,0.6207],"ext":[0.9307,0.958,1,1]},"r2c":{"d404":[0.7393,0.2264,1,1],"d405":[0.2252,0.3672,0.3773,0.7173],"d406":[0.5859,0.4072,0.6755,0.6338],"phone":[0.4832,0.4717,0.5168,0.5144]},"z_phone":{"k0":[0.4162,0.3354,0.4776,0.4056],"k1":[0.485,0.3359,0.5461,0.4068],"k2":[0.5548,0.3365,0.6163,0.408],"k3":[0.417,0.4235,0.4778,0.4945],"k4":[0.4851,0.4249,0.5457,0.4966],"k5":[0.5542,0.4264,0.6151,0.4987],"k6":[0.4179,0.51,0.4781,0.5817],"k7":[0.4853,0.5122,0.5453,0.5846],"k8":[0.5536,0.5144,0.6139,0.5875],"k9":[0.4187,0.5946,0.4783,0.667],"k10":[0.4854,0.5976,0.5448,0.6707],"k11":[0.553,0.6007,0.6128,0.6745],"hs":[0.2588,0.1252,0.3977,0.84],"scr":[0.4087,0.1614,0.628,0.2983]},"r3":{"shelf":[0.1639,0.3577,0.4924,0.6988],"topbox":[0.3566,0.3221,0.4424,0.3831],"reader":[0.5049,0.4947,0.6328,0.6186],"nameplate":[0.6005,0.5919,0.656,0.6235],"tel":[0.6355,0.5775,0.721,0.6265],"panel":[0.5554,0.4357,0.654,0.5098],"door3":[0.6525,0.3698,0.7979,0.6752]},"r3b":{"fallen":[0.2803,0.6778,0.4948,0.7961]},"z_shelf":{"C-1":[0.1316,0.713,0.3081,0.9939],"C-2":[0.2803,0.713,0.4341,0.9939],"C-3":[0.429,0.713,0.571,0.9939],"C-4":[0.5659,0.713,0.7197,0.9939],"C-5":[0.6919,0.713,0.8684,0.9939],"B-1":[0.1222,0.4292,0.304,0.6735],"B-2":[0.2747,0.4292,0.4327,0.6735],"B-3":[0.4272,0.4292,0.5728,0.6735],"B-4":[0.5673,0.4292,0.7253,0.6735],"B-5":[0.696,0.4292,0.8778,0.6735],"A-1":[0.1124,0.0825,0.2997,0.3475],"A-2":[0.2688,0.0825,0.4312,0.3475],"A-3":[0.4253,0.0825,0.5747,0.3475],"A-4":[0.5688,0.0825,0.7312,0.3475],"A-5":[0.7003,0.0825,0.8876,0.3475]},"z_reader":{"screen":[0.3315,0.2228,0.6685,0.5244]},"z_panel":{"L":[0.2364,0.4609,0.3999,0.6729],"R":[0.6001,0.4609,0.7636,0.6729]},"r5":{"window":[0.2135,0.3398,0.7865,0.5486],"seats":[0.0187,0.5745,0.9535,0.8338],"console":[0.7489,0.5501,0.864,0.5998]},"z_con":{"pad":[0.3803,0.3155,0.6197,0.5865]},"r4":{"kettle":[0.1152,0.4937,0.3904,0.5894],"wb":[0.2335,0.3499,0.4897,0.4878],"router":[0.5035,0.3172,0.6015,0.5632],"cal":[0.5034,0.4102,0.5814,0.4918],"fridge":[0.5757,0.4162,0.7522,0.7895],"door":[0.7159,0.3429,0.8853,0.7502],"sink":[0.3893,0.5004,0.5439,0.5931]},"z_wb":{"p":[0.065,0.1704,0.935,0.8296]},"z_lock":{"k0":[0.421,0.3184,0.4743,0.4036],"k1":[0.4811,0.3184,0.5339,0.4033],"k2":[0.5405,0.3184,0.5932,0.403],"k3":[0.4215,0.419,0.4745,0.5034],"k4":[0.4812,0.4187,0.5337,0.5028],"k5":[0.5403,0.4183,0.5926,0.5021],"k6":[0.4221,0.5183,0.4747,0.6018],"k7":[0.4813,0.5176,0.5335,0.6009],"k8":[0.54,0.5169,0.592,0.6],"k9":[0.4226,0.6162,0.4748,0.699],"k10":[0.4815,0.6152,0.5332,0.6977],"k11":[0.5398,0.6142,0.5914,0.6965],"scr":[0.4137,0.0551,0.6006,0.2822]}},REG={"r2d_405":[0.3085,0.4152,0.3793,0.5362],"r2d_open":[0.2032,0.3452,0.3993,0.7393],"r3_box2":[0.3146,0.2851,0.4844,0.46509999999999996],"r3_box3b":[0.2683,0.6658,0.5068,0.8081],"r1_lock":[0.0039,0.3569,0.2679,0.796],"r1_hatch":[0.4695,0.7619,0.8425,0.8787],"r1_drw":[0.5127,0.5867,0.6246,0.6552],"r1_post":[0.8409,0.3404,0.9163,0.5023],"r1_kiosk":[0.804,0.48,0.9863,0.8056],"r2d_404":[0.761,0.3758,0.8614,0.5608],"r2d_406":[0.5702,0.4283,0.6352,0.5281],"r3_box1":[0.3146,0.2851,0.4844,0.46509999999999996],"r3_box3a":[0.3146,0.2851,0.4844,0.46509999999999996],"r3_box3c":[0.2683,0.6658,0.5068,0.8081],"r3_cov":[0.5128,0.4317,0.658,0.5142],"r4_loc":[0.8258,0.4606,0.8768,0.5479],"r4_cut":[0.4995,0.3132,0.6055,0.5672]},SAVE='escape-save-v6',RKEY='escape-rank-v5',COL='scores5';
+const VERSION='6.0.0',HOT={"r1":{"locker":[0.0079,0.3609,0.2418,0.792],"terminal":[0.2075,0.2807,0.2905,0.5337],"window":[0.3367,0.3853,0.5902,0.5324],"desk":[0.3375,0.4982,0.6196,0.7271],"breaker":[0.5927,0.4254,0.6596,0.5086],"poster":[0.8449,0.3444,0.9123,0.4983],"kiosk":[0.808,0.484,0.9823,0.8016],"door":[0.6681,0.3595,0.83,0.6899],"table":[0.0701,0.5658,0.5087,0.9365],"hatch":[0.4735,0.7659,0.8385,0.8747],"clock":[0.4266,0.31,0.4988,0.3751]},"z_term0":{"b0":[0.3151,0.5161,0.3973,0.6228],"b1":[0.4105,0.5162,0.4905,0.6232],"b2":[0.5062,0.5164,0.5856,0.6235],"b3":[0.6002,0.5166,0.6819,0.6238],"screen":[0.3174,0.0901,0.6804,0.4348],"hatch":[0.3531,0.6724,0.6441,0.9478]},"r2a":{"d401":[0.1764,0.3477,0.3595,0.7582],"d402":[0.6103,0.3858,0.7292,0.6793],"sign":[0.363,0.4273,0.3941,0.527],"ext":[0.5611,0.5503,0.5945,0.6106]},"r2b":{"d403":[0.1056,0.3187,0.3369,0.8159],"chair":[0.398,0.528,0.4765,0.6207],"ext":[0.9307,0.958,1,1]},"r2c":{"d404":[0.7393,0.2264,1,1],"d405":[0.2252,0.3672,0.3773,0.7173],"d406":[0.5859,0.4072,0.6755,0.6338],"phone":[0.4832,0.4717,0.5168,0.5144]},"z_phone":{"k0":[0.4162,0.3354,0.4776,0.4056],"k1":[0.485,0.3359,0.5461,0.4068],"k2":[0.5548,0.3365,0.6163,0.408],"k3":[0.417,0.4235,0.4778,0.4945],"k4":[0.4851,0.4249,0.5457,0.4966],"k5":[0.5542,0.4264,0.6151,0.4987],"k6":[0.4179,0.51,0.4781,0.5817],"k7":[0.4853,0.5122,0.5453,0.5846],"k8":[0.5536,0.5144,0.6139,0.5875],"k9":[0.4187,0.5946,0.4783,0.667],"k10":[0.4854,0.5976,0.5448,0.6707],"k11":[0.553,0.6007,0.6128,0.6745],"hs":[0.2588,0.1252,0.3977,0.84],"scr":[0.4087,0.1614,0.628,0.2983]},"r3":{"shelf":[0.1639,0.3577,0.4924,0.6988],"topbox":[0.3566,0.3221,0.4424,0.3831],"reader":[0.5049,0.4947,0.6328,0.6186],"nameplate":[0.6005,0.5919,0.656,0.6235],"tel":[0.6355,0.5775,0.721,0.6265],"panel":[0.5554,0.4357,0.654,0.5098],"door3":[0.6525,0.3698,0.7979,0.6752]},"r3b":{"fallen":[0.2803,0.6778,0.4948,0.7961]},"z_shelf":{"C-1":[0.1316,0.713,0.3081,0.9939],"C-2":[0.2803,0.713,0.4341,0.9939],"C-3":[0.429,0.713,0.571,0.9939],"C-4":[0.5659,0.713,0.7197,0.9939],"C-5":[0.6919,0.713,0.8684,0.9939],"B-1":[0.1222,0.4292,0.304,0.6735],"B-2":[0.2747,0.4292,0.4327,0.6735],"B-3":[0.4272,0.4292,0.5728,0.6735],"B-4":[0.5673,0.4292,0.7253,0.6735],"B-5":[0.696,0.4292,0.8778,0.6735],"A-1":[0.1124,0.0825,0.2997,0.3475],"A-2":[0.2688,0.0825,0.4312,0.3475],"A-3":[0.4253,0.0825,0.5747,0.3475],"A-4":[0.5688,0.0825,0.7312,0.3475],"A-5":[0.7003,0.0825,0.8876,0.3475]},"z_reader":{"screen":[0.3315,0.2228,0.6685,0.5244]},"z_panel":{"L":[0.2364,0.4609,0.3999,0.6729],"R":[0.6001,0.4609,0.7636,0.6729]},"r5":{"window":[0.2135,0.3398,0.7865,0.5486],"seats":[0.0187,0.5745,0.9535,0.8338],"console":[0.7489,0.5501,0.864,0.5998]},"z_con":{"pad":[0.3803,0.3155,0.6197,0.5865]},"r4":{"kettle":[0.1152,0.4937,0.3904,0.5894],"wb":[0.2335,0.3499,0.4897,0.4878],"router":[0.5035,0.3172,0.6015,0.5632],"cal":[0.5034,0.4102,0.5814,0.4918],"fridge":[0.5757,0.4162,0.7522,0.7895],"door":[0.7159,0.3429,0.8853,0.7502],"sink":[0.3893,0.5004,0.5439,0.5931]},"z_wb":{"p":[0.065,0.1704,0.935,0.8296]},"z_lock":{"k0":[0.421,0.3184,0.4743,0.4036],"k1":[0.4811,0.3184,0.5339,0.4033],"k2":[0.5405,0.3184,0.5932,0.403],"k3":[0.4215,0.419,0.4745,0.5034],"k4":[0.4812,0.4187,0.5337,0.5028],"k5":[0.5403,0.4183,0.5926,0.5021],"k6":[0.4221,0.5183,0.4747,0.6018],"k7":[0.4813,0.5176,0.5335,0.6009],"k8":[0.54,0.5169,0.592,0.6],"k9":[0.4226,0.6162,0.4748,0.699],"k10":[0.4815,0.6152,0.5332,0.6977],"k11":[0.5398,0.6142,0.5914,0.6965],"scr":[0.4137,0.0551,0.6006,0.2822]}},REG={"r2d_405":[0.3085,0.4152,0.3793,0.5362],"r2d_open":[0.2032,0.3452,0.3993,0.7393],"r3_box2":[0.3146,0.2851,0.4844,0.46509999999999996],"r3_box3b":[0.2683,0.6658,0.5068,0.8081],"r1_lock":[0.0039,0.3569,0.2679,0.796],"r1_hatch":[0.4695,0.7619,0.8425,0.8787],"r1_drw":[0.5127,0.5867,0.6246,0.6552],"r1_post":[0.8409,0.3404,0.9163,0.5023],"r1_kiosk":[0.804,0.48,0.9863,0.8056],"r2d_404":[0.761,0.3758,0.8614,0.5608],"r2d_406":[0.5702,0.4283,0.6352,0.5281],"r3_box1":[0.3146,0.2851,0.4844,0.46509999999999996],"r3_box3a":[0.3146,0.2851,0.4844,0.46509999999999996],"r3_box3c":[0.2683,0.6658,0.5068,0.8081],"r3_cov":[0.5128,0.4317,0.658,0.5142],"r4_loc":[0.8258,0.4606,0.8768,0.5479],"r4_cut":[0.4995,0.3132,0.6055,0.5672]},SAVE='escape-save-v7',LINK='https://75u2u.github.io/escape-room/';
 const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,TOUCH=matchMedia('(pointer: coarse)').matches;
@@ -251,13 +251,14 @@ const ITEMS={
  card:{n:'入館カード',d:'「被験者 No.5」と印字されたカード。発行時刻は、ついさっきだ。'},
  ekey:{n:'非常扉の鍵',d:'赤いタグのついた、頑丈な鍵。'},
  pkey:{n:'予備キー',d:'青いタグに「操作盤カバー」とある。'},
- tmemo:{n:'高橋のメモ',doc:()=>paper('<p>12/24　16:10</p><p>床下の配線点検。<br>終わったので点検口はテープで封鎖。</p><p>……しまった。デスクの鍵（D-4）を床下に落とした。明日、テープを切って拾う。</p><p style="text-align:right">高橋</p>','memo')},
- log:{n:'観察記録',doc:()=>paper(`<h4>観察記録　被験者 No.5</h4><p>記憶を失った状態で、401号室に寝かせてある。自分の力で部屋を出られるかを見る。手は貸さないこと。</p><p>12/24　まだ目を覚まさない。窓の向こうの観察室から、見守りを続ける。</p><h4>退室時刻</h4><table><tr><td>田中</td><td>19:30</td></tr><tr><td>鈴木</td><td>18:02</td></tr><tr><td>佐藤</td><td>23:58</td></tr><tr><td>高橋</td><td>18:47</td></tr></table><h4>申し送り</h4><ul><li>退室処理は壁の端末で。退室した順に、自分の名札の色を押すこと。</li><li>鍵箱の番号は、観察室の側から、窓に夜光ペンで書いてある。部屋の明かりを落とし、斜めから覗けば読める。</li><li>鍵箱は「安全第一」の裏。</li><li>最後の者は、被験者のコーヒーを淹れてから帰ること。　佐藤</li></ul><p>&nbsp;</p><p class="ink" id="ink">端末の小扉は、誰かが見ているあいだは開かない。そう作られている。開けたければ、しばらく目を離すこと。　鈴木</p><p>&nbsp;</p><p style="font-size:13px;color:#8a8672">（この下、数行ぶんの余白。紙がわずかに毛羽立っている）</p>`)},
+ tmemo:{n:'高橋のメモ',doc:()=>paper('<p>12/24　16:10</p><p>床下の配線点検。<br>終わったので点検口はテープで封鎖。</p><p>……しまった。デスクの鍵（D-4）を床下に落とした。明日、テープを切って拾う。</p><p>みんなの腕時計がばらばらで困る。田中さんのは20分遅れ、鈴木さんのは1時間進み、自分のは35分進み。正しいのは佐藤さんだけ。</p><p style="text-align:right">高橋</p>','memo')},
+ log:{n:'観察記録',doc:()=>paper(`<h4>観察記録　被験者 No.5</h4><p>記憶を失った状態で、401号室に寝かせてある。自分の力で部屋を出られるかを見る。手は貸さないこと。</p><p>12/24　まだ目を覚まさない。窓の向こうの観察室から、見守りを続ける。</p><h4>退室時刻（各自の腕時計による）</h4><table><tr><td>田中</td><td>18:50</td></tr><tr><td>鈴木</td><td>19:05</td></tr><tr><td>佐藤</td><td>23:58</td></tr><tr><td>高橋</td><td>19:20</td></tr></table><h4>申し送り</h4><ul><li>退室処理は壁の端末で。退室した順に、自分の名札の色を押すこと。</li><li>鍵箱の番号は、観察室の側から、窓に夜光ペンで書いてある。部屋の明かりを落とし、斜めから覗けば読める。数字の下の印は、名札の色。四つの数字は、席の順に読むこと。ただし観察室から見て、左から。</li><li>鍵箱は「安全第一」の裏。</li><li>最後の者は、被験者のコーヒーを淹れてから帰ること。　佐藤</li></ul><p>&nbsp;</p><p class="ink" id="ink">端末の小扉は、誰かが見ているあいだは開かない。そう作られている。開けたければ、しばらく目を離すこと。　鈴木</p><p>&nbsp;</p><p style="font-size:13px;color:#8a8672">（この下、数行ぶんの余白。紙がわずかに毛羽立っている）</p>`)},
  file5:{n:'No.5のファイル',doc:()=>paper('<h4>被験者 No.5</h4><table><tr><td>氏名</td><td>（空欄）</td></tr><tr><td>観察開始</td><td>（空欄）</td></tr><tr><td>観察者</td><td>佐藤・鈴木・高橋・田中</td></tr></table><h4>運用</h4><ul><li>観察者は、全員もとは被験者である。</li><li>自分の力で観察室まで来た被験者を、次の観察者とし、前の観察者と交代する。</li><li>この先の扉は単独操作禁止。左右のボタンを二人で同時に押すこと。</li><li>ボタンのカバーの予備キーは、棚の上の箱。届かないので、棚ごと揺すって落としている（危ないのでやめてください　田中）。</li></ul>')},
- letter:{n:'佐藤の手紙',doc:()=>paper(`<p>No.5 へ</p><p>ここまで、ひとりで来られたね。</p><p>ここは、記憶をなくした人が、自分の力で立ち上がれるかを見守る施設だ。見守る側も、全員がもとは被験者だった。私もそうだ。</p><p>姿を見せてはいけない決まりなので、音で手伝った。</p><ul><li>窓を叩いたのは私だ。番号はここだ、と伝えたかった。</li><li>405から電話をかけ、内側から鍵を開けたのも私だ。</li><li>給湯室の扉を叩いたのは、あと少しだと知らせるため。</li></ul><p>驚かせて、すまなかった。</p><p>君がこれを読むころ、私はもう建物を出ている。私の役目は、これで終わりだ。</p><p>窓の向こうで、次の No.6 が眠っている。今度は、君が見守る番だ。端末に指を置けば、交代は終わる。</p><p>コーヒーを淹れておくこと。目を覚ましたとき、温かいものがあると、少し安心する。</p><p style="text-align:right">佐藤</p>`)}
+ letter:{n:'佐藤の手紙',doc:()=>paper(`<p>No.5 へ</p><p>ここまで、ひとりで来られたね。</p><p>ここは、記憶をなくした人が、自分の力で立ち上がれるかを見守る施設だ。見守る側も、全員がもとは被験者だった。私もそうだ。</p><p>姿を見せてはいけない決まりなので、音で手伝った。</p><ul><li>窓を叩いたのは私だ。番号はここだ、と伝えたかった。</li><li>405から電話をかけたのも私だ。鍵を開けてやることはできない決まりだから、扉の下から道具だけを渡した。</li><li>給湯室の扉を叩いたのは、あと少しだと知らせるため。</li></ul><p>驚かせて、すまなかった。</p><p>君がこれを読むころ、私はもう建物を出ている。私の役目は、これで終わりだ。</p><p>窓の向こうで、次の No.6 が眠っている。今度は、君が見守る番だ。端末に指を置けば、交代は終わる。</p><p>コーヒーを淹れておくこと。目を覚ましたとき、温かいものがあると、少し安心する。</p><p style="text-align:right">佐藤</p>`)}
 };
-const NOTES={me:'401号室の白い部屋で目を覚ました。名前も、ここに来た理由も思い出せない。',no5:'ここは、記憶を失った「被験者」を観察する施設。被験者 No.5 とは、自分のことだ。自力で部屋を出られるかを、窓の向こうから見られている。',hand:'誰かが、窓を向こう側から叩いた。',call:'誰かが405号室から電話をかけてきた。扉の鍵は、内側から開いた。',staff:'観察者の佐藤、鈴木、高橋、田中。四人とも、もとは被験者だった。',rule:'自力で観察室まで来た被験者は、次の観察者になる。観察室は、この先にある。',time:'自分が目を覚ます時刻は、3:47と予定されていた。今日は「交代」の日だ。',knock:'誰かが、観察室の側から扉を叩いた。',letter:'窓も、電話も、扉も、佐藤だった。姿を見せずに、ここまで導いてくれていた。'};
+const NOTES={me:'401号室の白い部屋で目を覚ました。名前も、ここに来た理由も思い出せない。',no5:'ここは、記憶を失った「被験者」を観察する施設。被験者 No.5 とは、自分のことだ。自力で部屋を出られるかを、窓の向こうから見られている。',hand:'誰かが、窓を向こう側から叩いた。',call:'誰かが405号室から電話をかけてきた。扉の下から、鍵を開ける道具を差し出した。',staff:'観察者の佐藤、鈴木、高橋、田中。四人とも、もとは被験者だった。',rule:'自力で観察室まで来た被験者は、次の観察者になる。観察室は、この先にある。',time:'四人は順番に自分を見守っていた。最後の番が終わる時刻に、目を覚ます予定だった。今日は「交代」の日だ。',knock:'誰かが、観察室の側から扉を叩いた。',letter:'窓も、電話も、扉も、佐藤だった。姿を見せずに、ここまで導いてくれていた。'};
 const note=k=>{if(!S.notes.includes(k)){S.notes.push(k);re($('noteBtn'),'nw2')}};
+ITEMS.pick={n:'ピッキング道具',d:'先の曲がった細い鋼と、錠を回すための薄い板。\n扉の下から、誰かが差し出してくれたものだ。'};
 ITEMS.note={n:'手帳',doc:()=>paper(`<h4>わかっていること</h4><ul>${S.notes.map(k=>`<li>${NOTES[k]}</li>`).join('')}</ul><h4>いま、すること</h4><p>${R.goal()}</p>`)};
 function renderInv(nw){$('inv').innerHTML=S.items.map(k=>`<button class="slot${S.sel===k?' sel':''}${nw===k?' new':''}" data-i="${k}" aria-label="${ITEMS[k].n}"><img src="${url('i_'+k)}" alt=""></button>`).join('')}
 function give(...ks){ks.forEach(k=>{if(!S.items.includes(k))S.items.push(k)});renderInv(ks[ks.length-1]);sfx('get')}
@@ -295,24 +296,73 @@ function closeV(silent){
  const v=S.view;if(!v&&silent)return;S.view=null;$('cl').classList.remove('on');$('pic').onclick=null;if(silent===true)return;sfx('tap');draw();
  if(v==='doc:log'&&!F.logS){F.logS=1;story(['「被験者 No.5」','記憶を失った状態で、401号室に寝かされている。','……自分のことだ。','あの窓の向こうに、観察室がある。','誰かが、ずっとこちらを見ていた。','ここを出て、その誰かに会う。理由を聞く。'],()=>say('四人の退室時刻。名札の色。壁の端末。\nまずは、記録に書かれた手順をたどってみよう。'),'z_win')}
  if(v==='doc:file5'&&!F.f5S){F.f5S=1;story(['観察者は、全員もとは被験者だった。','自力で観察室まで来た被験者が、次の観察者になる。','自分は、閉じ込められているのではない。','ここから出られるかどうかを、試されているのだ。'],()=>say('この先の扉は、二つのボタンで開く。\nカバーの予備キーは、棚の上の箱だ。'),'z_shelf')}
- if(v==='doc:letter'&&!F.ls){F.ls=1;story(['窓を叩いた音。','鳴り続けていた電話。','内側から開いた鍵。','誰もいないと思っていた。','ずっと、そばにいたのだ。'],()=>{say('端末に指を置けば、交代は終わる。');openV('console')},'z_con')}
+ if(v==='doc:letter'&&!F.ls){F.ls=1;story(['窓を叩いた音。','鳴り続けていた電話。','扉の下から、差し出された道具。','誰もいないと思っていた。','ずっと、そばにいたのだ。'],()=>{say('端末に指を置けば、交代は終わる。');openV('console')},'z_con')}
 }
 $('clx').onclick=()=>{if(!S.busy)closeV()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.view&&!S.busy)closeV()});
 const lockd=t=>{sfx('deny');vibe(25);say(t)};
 const use=(k,ok,no)=>{if(S.sel===k){ok()}else lockd(no)};
 
+/* ---- lock picking: one pin binds at a time, only while the plug is under tension ---- */
+let PK=null;
+function pickUI(){return`<div id="pk"><div id="cyw"><img src="${url('z_cyl')}" alt=""></div><canvas id="pc"></canvas><div id="tw" role="slider" tabindex="0" aria-label="錠を回す力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>`}
+function pickStart(o){ // o:{n,spool:[i],blind,done}
+ const cv=$('pc'),tw=$('tw'),box=$('pk'),r=box.getBoundingClientRect(),q=2;cv.width=r.width*q;cv.height=r.height*q;const c=cv.getContext('2d');c.scale(q,q);
+ const W=r.width,Hh=r.height,sh=Hh*.60,rest=Hh*.785,M=Hh*.085,x0=W*.36,dx=(W*.93-x0)/(o.n-1||1),mk=()=>{const od=[...Array(o.n).keys()];for(let i=od.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[od[i],od[j]]=[od[j],od[i]]}return od};
+ const P=PK={pins:[...Array(o.n)].map((_,i)=>({t:.36+Math.random()*.4,h:0,set:false,over:false,sp:o.spool.includes(i),fs:0})),order:mk(),ten:0,held:false,tip:null,rot:0,done:false,bind:-1,W,Hh,sh,rest,M,x0,dx};
+ const dim=t=>{say(t)};let last=Date.now(),rub=0,tension=v=>{P.ten=clamp(v,0,1);tw.setAttribute('aria-valuenow',Math.round(P.ten*100))};
+ const ty=e=>{const b=tw.getBoundingClientRect();tension((e.clientY-b.top)/b.height)};
+ tw.onpointerdown=e=>{e.preventDefault();P.held=true;try{tw.setPointerCapture(e.pointerId)}catch(x){}ty(e);sfx('dial')};tw.onpointermove=e=>{if(P.held)ty(e)};tw.onpointerup=tw.onpointercancel=()=>{P.held=false};
+ tw.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();tension(P.ten+.07)}if(e.key==='ArrowUp'){e.preventDefault();tension(P.ten-.07)}};
+ cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}mv(e)};const mv=e=>{const b=cv.getBoundingClientRect();P.tip={x:e.clientX-b.left,y:e.clientY-b.top-(e.pointerType==='touch'?38:0)}};
+ cv.onpointermove=e=>{if(e.pointerType==='mouse'||P.tip)mv(e)};cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerType!=='mouse')P.tip=null};box.oncontextmenu=e=>e.preventDefault();
+ const reset=t=>{P.pins.forEach(p=>{p.set=p.over=false;p.fs=0;p.h=0});if(t){sfx('rattle');vibe(30);dim(t)}};
+ const phys=dt=>{
+  if(TOUCH&&!P.held)tension(P.ten-dt*4);
+  const loose=P.ten<.14,hard=P.ten>.82;if(loose){if(P.pins.some(p=>p.set||p.over||p.fs))reset(P.pins.some(p=>p.over)?'力を抜くと、ピンがばらばらと落ちた。\nもう一度、はじめから。':'力を抜きすぎた。揃えたピンが、すべて落ちた。')}
+  P.bind=loose?-1:(P.order.find(i=>!P.pins[i].set)??-1);let k=-1,want=0;
+  if(P.tip){k=Math.round((P.tip.x-x0)/dx);if(k<0||k>=o.n||Math.abs(P.tip.x-x0-k*dx)>dx*.42)k=-1;want=clamp((rest-P.tip.y)/M,0,1)}
+  P.pins.forEach((p,i)=>{if(p.set)return;const w=i===k?want:0;
+   if(i!==P.bind||p.over){if(!p.over)p.h+=(w-p.h)*Math.min(1,dt*22);return}
+   if(w>p.h+.01){if(hard){if(Date.now()-rub>260){rub=Date.now();sfx('dial');dim('回す力が強すぎる。ピンが固まって、動かない。')}return}
+    if(p.fs===1){if(P.ten<.38){p.fs=2;sfx('rub');vibe(18)}else{if(Date.now()-rub>900){rub=Date.now();vibe(14);dim('揃ったはずなのに、開かない。\n……偽の手応えだ。わずかに力を緩めてみる。')}return}}
+    p.h=Math.min(w,p.h+dt*.55);if(Date.now()-rub>110){rub=Date.now();sfx('rub');vibe(7);P.jit=3}
+    if(p.sp&&p.fs===0&&p.h>p.t-.17){p.fs=1;p.h=p.t-.17;sfx('dial');vibe(22);return}
+    if(p.h>=p.t){if(w>p.t+.30){p.over=true;p.h=Math.min(1,p.t+.16);sfx('deny');vibe([40,30,40]);dim('押し上げすぎた。ピンが噛んでいる。\n一度、回す力を抜くしかない。')}
+     else{p.h=p.t;p.set=true;sfx('lock');vibe(45);const n=P.pins.filter(z=>z.set).length;if(n<o.n)dim(['カチ、と小さな手応え。筒がわずかに回った。','またひとつ。','まだ残っている。','あと少し。'][Math.min(3,n-1)])}}}});
+  const n=P.pins.filter(p=>p.set).length,fs=P.pins.some(p=>p.fs===1);const goal=n===o.n?90:loose?0:P.ten*2+n*1.6+(fs?5:0);P.rot+=(goal-P.rot)*Math.min(1,dt*9);
+  if(n===o.n&&!P.done){P.done=true;S.busy=true;sfx('relay');vibe([60,50,140]);say('すべてのピンが揃った。筒が、静かに回る。');setTimeout(()=>{S.busy=false;PK=null;o.done()},1700)}};
+ const met=(x,w,a,b,d)=>{const g=c.createLinearGradient(x-w/2,0,x+w/2,0);g.addColorStop(0,b);g.addColorStop(.3,a);g.addColorStop(.42,'#fff');g.addColorStop(.55,a);g.addColorStop(1,d||b);return g};
+ const paint=()=>{
+  c.clearRect(0,0,W,Hh);const top=Hh*.335,bot=Hh*.97,pw=Math.min(dx*.42,24),off=Math.min(7,P.rot*.45);
+  let g=c.createLinearGradient(0,top,0,sh);g.addColorStop(0,'#5b4a22');g.addColorStop(.5,'#8f7434');g.addColorStop(1,'#5e4c22');c.fillStyle=g;c.fillRect(W*.25,top,W*.75,sh-top);
+  g=c.createLinearGradient(0,sh,0,bot);g.addColorStop(0,'#c49d4b');g.addColorStop(.25,'#e2c274');g.addColorStop(1,'#7e6127');c.fillStyle=g;c.fillRect(W*.25+off,sh,W*.75-off,bot-sh);
+  c.fillStyle='#0a0805';c.fillRect(W*.25+off,Hh*.755,W*.75-off,Hh*.105);c.fillStyle='#fff2';c.fillRect(W*.25+off,Hh*.86,W*.75-off,1.5);
+  P.pins.forEach((p,i)=>{const x=x0+i*dx,y=rest-p.h*M,L=(rest-sh)-p.t*M,kt=y-L,dl=Hh*.075;
+   c.fillStyle='#120d06';c.fillRect(x-pw/2-1.5,top+6,pw+3,sh-top-6);c.fillRect(x-pw/2-1.5+off*.0,sh,pw+3,Hh*.755-sh);
+   c.fillStyle=met(x,pw,'#d9ab4a','#5d4313');c.beginPath();c.moveTo(x-pw/2,kt);c.lineTo(x+pw/2,kt);c.lineTo(x+pw/2,y-pw*.38);c.lineTo(x+2,y);c.lineTo(x-2,y);c.lineTo(x-pw/2,y-pw*.38);c.fill();
+   const db=p.set?sh-1:kt-1,dt_=db-dl;c.fillStyle=met(x,pw,'#aab3b1','#3d4543');if(p.sp){c.fillRect(x-pw/2,dt_,pw,dl*.22);c.fillRect(x-pw*.3,dt_,pw*.6,dl);c.fillRect(x-pw/2,db-dl*.22,pw,dl*.22)}else c.fillRect(x-pw/2,dt_,pw,dl);
+   c.strokeStyle='#b9c4c0';c.lineWidth=1.6;c.beginPath();const n=7,a=top+9,h=dt_-a;for(let j=0;j<=n*2;j++)c.lineTo(x+(j%2?1:-1)*pw*.36,a+h*j/(n*2));c.stroke()});
+  if(o.blind){g=c.createLinearGradient(0,top,0,sh+Hh*.12);g.addColorStop(0,'#343a37');g.addColorStop(.5,'#59615c');g.addColorStop(.98,'#2b302d');c.fillStyle=g;c.fillRect(W*.25,top,W*.75,Hh*.735-top);c.fillStyle='#0004';for(let i=0;i<40;i++)c.fillRect(W*.25,top+i*4.1,W*.75,.8)}
+  else{c.strokeStyle='#0009';c.lineWidth=1.5;c.beginPath();c.moveTo(W*.25,sh);c.lineTo(W,sh);c.stroke()}
+  const t=P.tip||{x:W*.30,y:Hh*.835},j=P.jit>0?(Math.random()-.5)*2.4:0;P.jit=Math.max(0,(P.jit||0)-1);let kx=clamp(t.x,W*.26,W*.99),ky=clamp(t.y,rest-M*1.02,Hh*.845)+j;
+  c.lineCap='round';c.lineJoin='round';for(const[w,s]of[[6,'#1d2321'],[4,'#aeb9b5'],[1.3,'#fff']]){c.lineWidth=w;c.strokeStyle=s;c.beginPath();c.moveTo(0,Hh*.90);c.lineTo(W*.25,Hh*.853);c.lineTo(Math.max(W*.25,kx-16),Hh*.848);c.quadraticCurveTo(kx-2,Hh*.848,kx,ky);c.stroke()}
+  // tension wrench on the left
+  c.fillStyle='#0c100e';c.fillRect(0,top,W*.25,bot-top);const a=-.55+P.ten*1.05,cx=W*.235,cy=Hh*.66;c.save();c.translate(cx,cy);c.rotate(-a*.9);for(const[w,s]of[[11,'#161b19'],[8,'#8d9793'],[2.2,'#f1f6f3']]){c.lineWidth=w;c.strokeStyle=s;c.beginPath();c.moveTo(0,0);c.lineTo(-W*.2,0);c.stroke()}c.restore();
+  g=c.createRadialGradient(cx,cy,1,cx,cy,12);g.addColorStop(0,'#e9d093');g.addColorStop(1,'#6e5522');c.fillStyle=g;c.beginPath();c.arc(cx,cy,11,0,7);c.fill()};
+ const cyi=box.querySelector('img');cyi.style.transformOrigin='51% 47%';
+ (function lp(){if(PK!==P&&!P.done)return;if(!$('pc')||$('pc')!==cv||!$('cl').classList.contains('on')){if(PK===P)PK=null;return}const n=Date.now(),dt=Math.min(.05,(n-last)/1000);last=n;phys(dt);paint();cyi.style.transform=`rotate(${P.rot*.35}deg) scale(1.6)`;requestAnimationFrame(lp)})()}
 /* ================= rooms ================= */
 const H=(r,o)=>Object.entries(o).map(([k,[l,fn,mw,mh]])=>[k,HOT[r][k],l,fn,mw,mh]);
 const ROOMS={};
 /* ---- 1 ---- */
 const TB=[0,1,2,3].map(i=>HOT.z_term0['b'+i]),TK=['red','blue','green','white'];
-ROOMS.r1={goal:()=>!F.lock&&!F.logRead?'部屋を調べて、出る方法を探す。':!F.logRead?'ここにいた人たちが残した記録を探す。':!F.led&&!has('card')?'記録の手順をたどり、扉を開けるカードを手に入れる。':!has('ekey')&&!F.led||F.led&&!has('ekey')?'窓に書かれた番号を読み、鍵箱から扉の鍵を出す。':'カードと鍵で、扉を開ける。',n:1,ch:'一　白い部屋',next:'r2',
+ROOMS.r1={goal:()=>!F.lock&&!F.logRead?'部屋を調べて、出る方法を探す。':!F.logRead?'ここにいた人たちが残した記録を探す。':!F.led&&!has('card')?'記録の手順をたどり、扉を開けるカードを手に入れる。':!has('ekey')&&!F.led||F.led&&!has('ekey')?'鍵箱を開ける番号を突き止める。':'カードと鍵で、扉を開ける。',n:1,ch:'一　白い部屋',next:'r2',
  init(){Object.assign(F,{hat:0,term:0,dials:[0,0,0,0]})},say:'白い部屋。蛍光灯の音。\n椅子はきちんと並び、コーヒーからは湯気が立っている。',
  base:()=>F.dark?'r1d':'r1',
  patch:()=>F.dark?[]:[F.lock&&'r1_lock',F.hat>1&&'r1_hatch',F.drw&&'r1_drw',F.post&&'r1_post',F.kio&&'r1_kiosk'].filter(Boolean),
  hots:()=>H('r1',{locker:['ロッカー'],terminal:['壁の端末'],window:['窓'],desk:['机'],breaker:['配電盤'],poster:['ポスター'],kiosk:['受付機'],door:['扉'],table:['テーブル'],hatch:['床の点検口'],clock:['時計',()=>say('時計は 0:00 で止まっている。\n'+hm()+'。今の時刻だけが、なぜかはっきりとわかる。')]}),
- hints:()=>[[!F.lock,'「空き」のロッカー。本当に空いているのだろうか。'],[!has('tmemo'),'ロッカーの中に、まだ何か残っている。'],[F.hat===0,'高橋は、床の点検口をテープで塞いだ。切る物なら、ある。'],[F.hat<3,'鍵は床下に落とした、と書いてあった。'],[!F.drw,'D-4。机の引き出しに、同じ札があった。'],[!has('log'),'引き出しの中を、まだちゃんと見ていない。'],[!F.logRead,'観察記録を読んでみよう。'],[F.term===0,'四人が部屋を出た順番。それぞれの名札の色。端末のボタンも、同じ四色だった。'],[F.term===1&&!F.ink,'記録の最後の余白。何も書かれていないのに、紙が毛羽立っていた。そこだけ、指で選り分けるように確かめたい。'],[F.term===1,'誰かが見ているあいだは、開かない。……見ているのは、自分だ。ここから離れて、何も見ずに、少しだけ待てばいい。',()=>F.eyes=1],[!has('card')&&!F.led,'ヒューズを抜かれた機械が、この部屋にある。'],[!F.brk,'黄色いタグの鍵。配電盤。'],[!F.winRead&&!F.dark,'番号は、明かりを落とさないと見えない。'],[!F.winRead,'暗い窓。正面からでは光ってしまう。端のほうから、斜めに覗けば。'],[!F.post,'「安全第一」の裏。'],[!F.kb,'向こう側から書かれた数字。こちらからは、裏返しに見えている。'],[!has('ekey'),'鍵箱の中に、鍵がある。'],[!F.led,'扉の脇に、カードをかざす場所がある。'],[1,'あとは、赤いタグの鍵だけだ。']],
+ hints:()=>[[!F.lock,'「空き」のロッカー。本当に空いているのだろうか。'],[!has('tmemo'),'ロッカーの中に、まだ何か残っている。'],[F.hat===0,'高橋は、床の点検口をテープで塞いだ。切る物なら、ある。'],[F.hat<3,'鍵は床下に落とした、と書いてあった。'],[!F.drw,'D-4。机の引き出しに、同じ札があった。'],[!has('log'),'引き出しの中を、まだちゃんと見ていない。'],[!F.logRead,'観察記録を読んでみよう。'],[F.term===0,['四人が部屋を出た順番を、端末に入れる。名札の色が、ボタンの色だ。','記録の時刻は、腕時計のもの。高橋のメモに、時計のずれが書いてあった。','遅れている時計には足し、進んでいる時計からは引く。鈴木がいちばん先で、佐藤が最後だ。']],[F.term===1&&!F.ink,'記録の最後の余白。何も書かれていないのに、紙が毛羽立っていた。そこだけ、指で選り分けるように確かめたい。'],[F.term===1,'誰かが見ているあいだは、開かない。……見ているのは、自分だ。ここから離れて、何も見ずに、少しだけ待てばいい。',()=>F.eyes=1],[!has('card')&&!F.led,'ヒューズを抜かれた機械が、この部屋にある。'],[!F.brk,'黄色いタグの鍵。配電盤。'],[!F.winRead&&!F.dark,'番号は、明かりを落とさないと見えない。'],[!F.winRead,'暗い窓。正面からでは光ってしまう。端のほうから、斜めに覗けば。'],[!F.post,'「安全第一」の裏。'],[!F.kb,['数字の印は、名札の色。席の順に読む、と記録にあった。','こちらから見た席の順と、観察室から見た席の順は、左右が逆になる。','左から、田中、高橋、鈴木、佐藤。緑、赤、白、青の順だ。']],[!has('ekey'),'鍵箱の中に、鍵がある。'],[!F.led,'扉の脇に、カードをかざす場所がある。'],[1,'あとは、赤いタグの鍵だけだ。']],
  V:{
  clock:()=>({}),
  locker:()=>({img:F.lock?(has('tmemo')?'z_locker2':'z_locker1'):'z_locker0',m:F.lock?(has('tmemo')?'白衣の胸に「高橋」の名札。ハンガーに掛けたまま帰ったらしい。':'「空き」のはずなのに、白衣が残っている。棚に何かある。'):'スチールのロッカー。左の札は「空き」、右は「保管中」。',
@@ -325,9 +375,9 @@ ROOMS.r1={goal:()=>!F.lock&&!F.logRead?'部屋を調べて、出る方法を探�
    if(!F.drw)use('skey',()=>{F.drw=1;drop('skey');sfx('lock');setTimeout(()=>sfx('metal'),250);reV('鍵が回った。青いファイルと、黄色い札の鍵。')},'鍵がかかっている。');else if(!has('log')){give('bkey','log');reV('観察記録。表紙に「No.5」とある。')}else say('もう何も入っていない。')}]]}),
  breaker:()=>({img:F.brk?(F.dark?'z_brk2':'z_brk1'):'z_brk0',m:F.brk?'「照明 4F-401」':'配電盤。小さな鍵穴がある。',
   tap(){if(!F.brk)use('bkey',()=>{F.brk=1;drop('bkey');sfx('lock');reV('扉が開いた。緑のレバーに「照明 4F-401」とある。')},'鍵がかかっている。');else{F.dark=!F.dark;sfx('relay');vibe(60);humSet(F.dark?0:1);reV(F.dark?'ガチン。\n唸っていた音が、いっせいに止んだ。':'光が戻った。部屋は、さっきと何も変わっていない。')}}}),
- window:()=>F.dark?({img:'z_wind',over:`<div class="ov" id="num" style="left:22%;top:27%;width:56%;height:34%;display:grid;place-content:center;transform:scaleX(-1) rotate(2deg);font:600 17vw/1 var(--mono);font-size:calc(var(--w)*.19);color:#a5ffd0;text-shadow:0 0 14px #37e58a,0 0 40px #14a35a;opacity:0;letter-spacing:.04em">1572</div><div class="ov" id="gla" style="inset:8% 6% 14%;background:linear-gradient(100deg,#0000 20%,#bfe9d066 48%,#e8fff388 52%,#0000 80%)"></div>${F.hand?hand():''}`,m:F.winRead?'裏返しの数字が、ぼんやりと光っている。':'真っ黒な窓。\n表面が光って、向こうがよく見えない。',on:glass})
+ window:()=>F.dark?({img:'z_wind',over:`<div class="ov" id="num" style="left:22%;top:27%;width:56%;height:34%;display:grid;place-content:center;transform:scaleX(-1) rotate(2deg);font:600 17vw/1 var(--mono);font-size:calc(var(--w)*.19);color:#a5ffd0;text-shadow:0 0 14px #37e58a,0 0 40px #14a35a;opacity:0;letter-spacing:.04em"><div style="display:flex;gap:.18em">${[[7,'#f4f6f2'],[2,'#3f86ff'],[1,'#25c468'],[5,'#ff4a3d']].map(([n,c])=>`<span style="display:grid;justify-items:center">${n}<i style="width:.26em;height:.26em;border-radius:50%;background:${c};box-shadow:0 0 12px ${c}"></i></span>`).join('')}</div></div><div class="ov" id="gla" style="inset:8% 6% 14%;background:linear-gradient(100deg,#0000 20%,#bfe9d066 48%,#e8fff388 52%,#0000 80%)"></div>${F.hand?hand():''}`,m:F.winRead?'裏返しの数字が四つ、ぼんやりと光っている。\n白、青、緑、赤。それぞれに、色の印。':'真っ黒な窓。\n表面が光って、向こうがよく見えない。',on:glass})
   :({img:'z_win',over:F.hand?hand(1):'',m:F.hand?'ガラスに、手の跡が残っている。\n拭いてみたが、消えない。跡は、向こう側についている。':F.logRead?'部屋が、鏡のように映っている。\nこの向こうが観察室だ。こちらの明かりを落とせば、透けて見えるかもしれない。':'大きな窓。外は見えず、この部屋が鏡のように映っている。\n明るい側からは鏡になり、暗い側からは透けて見える。そういうガラスだ。'}),
- table:()=>({img:'z_table',m:'名札が四つ。佐藤は青、鈴木は白、高橋は赤、田中は緑。\n五つ目の席はない。'}),
+ table:()=>({img:'z_table',m:'窓に向かって並ぶ、四つの席。\nこちらから見て左から、佐藤、鈴木、高橋、田中。名札には、それぞれ色の帯がある。'}),
  terminal:()=>{const s=HOT.z_term0.screen,t=[null,'全員 退室済\n\n監視中\n小扉 閉','全員 退室済\n\n監視なし\n小扉 開'][F.term];
   return{img:F.term<2?'z_term0':has('fuse')||F.kio?'z_term2':'z_term1',over:t?`<div class="ov scrt" style="${rc(s)};font-size:calc(var(--w)*.032)">${t}</div>`:'',ex:F.term===1&&(F.eyes||Date.now()-F.tAt>50000)?'<button class="latch" id="eye">目を閉じる</button>':'',
   m:F.term===0?'退室処理の端末。「在室 1名」と出ている。\n四色のボタンと、下に小さな扉。':F.term===1?'「監視中」\n小さな扉は閉じたままだ。……誰が、見ているというのだろう。':'小さな扉が開いている。',
@@ -354,14 +404,14 @@ function bindDials(){
  $('ltc').onclick=()=>{if(F.dials.join('')==='1572'){F.kb=1;sfx('lock');vibe(60);reV('手応えがあった。\n中に、鍵が一本だけ掛かっている。')}else lockd('動かない。')}}
 function glass(){
  const p=$('pic'),n=$('num'),g=$('gla');if(!n)return;
- const set=x=>{const v=Math.max(clamp((x-.70)/.2,0,1),clamp((.30-x)/.2,0,1));n.style.opacity=v;g.style.opacity=1-v;g.style.transform=`translateX(${(x-.5)*60}%)`;if(v>.92&&!F.winRead){F.winRead=1;sfx('reveal');say('斜めから覗くと、反射が消えた。\n向こう側から書かれた、裏返しの数字。');setTimeout(slam,3600)}};
+ const set=x=>{const v=Math.max(clamp((x-.70)/.2,0,1),clamp((.30-x)/.2,0,1));n.style.opacity=v;g.style.opacity=1-v;g.style.transform=`translateX(${(x-.5)*60}%)`;if(v>.92&&!F.winRead){F.winRead=1;sfx('reveal');say('斜めから覗くと、反射が消えた。\n向こう側から書かれた、裏返しの数字。下に、色のついた印がある。');setTimeout(slam,3600)}};
  p.onpointermove=p.onpointerdown=e=>{const r=p.getBoundingClientRect();set((e.clientX-r.left)/r.width)};set(F.winRead?.95:.5)}
 async function slam(){
  if(F.hand||S.room!=='r1')return;F.hand=1;note('hand');const inV=S.view==='window';
  sfx('slam');vibe([220,40,120]);shake(1);if(inV){openV('window',true)}
  say('――――！');await wait(1700);if(S.room!=='r1')return;sfx('breath');say(inV?'観察室の側から、ガラスを叩かれた。\n暗くて姿は見えない。手の跡だけが残っている。':'窓のほうで、大きな音がした。\n観察室に、誰かがいる。');}
 /* ---- 2 ---- */
-ROOMS.r2={goal:()=>!F.out?'廊下の奥へ進み、観察室を探す。':!F.ans?'鳴っている電話に出る。':!F.open?'電話が鳴っている、左の扉の前へ行く。':'開いた扉の中へ入る。',n:2,ch:'二　廊下',next:'r3',
+ROOMS.r2={goal:()=>!F.out?'廊下の奥へ進み、観察室を探す。':!F.ans?'鳴っている電話に出る。':!F.open?(!F.tools?'電話が鳴っている、左の扉の前へ行く。':'渡された道具で、左の扉の鍵を開ける。'):'開いた扉の中へ入る。',n:2,ch:'二　廊下',next:'r3',
  init(){Object.assign(F,{pos:'a',dial:''})},say:'長い廊下。明かりは手前だけで、奥は暗い。',
  base:()=>({a:'r2a',b:'r2b',c:F.out?'r2d':'r2c'})[F.pos],patch:()=>F.pos==='c'&&F.open?['r2d_open']:F.pos==='c'&&F.blink?['r2d_405']:[],
  back:()=>F.pos!=='a'&&!F.out,goBack(){if(F.out){say('振り返る。\n来た道の明かりは、もうひとつも残っていない。');return}F.pos=F.pos==='c'?'b':'a';step(2);draw();say('手前の明かりの下まで戻った。')},
@@ -369,7 +419,7 @@ ROOMS.r2={goal:()=>!F.out?'廊下の奥へ進み、観察室を探す。':!F.ans
   if(F.pos==='a')return[['go',go[0],go[1],()=>walk('b')],...H('r2a',{d401:['401号室'],d402:['402号室'],sign:['案内板'],ext:['消火器',()=>say('消火器。点検日は、今日だ。')]})];
   if(F.pos==='b')return[['go',go[0],go[1],()=>walk('c')],...H('r2b',{d403:['403号室'],chair:['椅子',()=>say('椅子がひとつ、壁のほうを向いて置かれている。')]})];
   return H('r2c',{d404:['右手前の扉'],d405:['左の扉',F.open?goIn:null,.34,.5],d406:['右奥の扉'],phone:['壁の電話',null,.18,.16]})},
- hints:()=>[[!F.out,'奥へ進んでみよう。'],[!F.ans,'突き当たりの電話が鳴っている。'],[!F.open,'左の扉。曇りガラスが、呼び出し音に合わせて光っている。'],[1,'左の扉が開いている。']],
+ hints:()=>[[!F.out,'奥へ進んでみよう。'],[!F.ans,'突き当たりの電話が鳴っている。'],[!F.tools,'左の扉。曇りガラスが、呼び出し音に合わせて光っている。'],[!F.open,PICKH],[1,'左の扉が開いている。']],
  V:{
  sign:()=>({img:'z_sign',m:'4階の案内板。\n403より先は、白いテープで隠されている。'}),
  d401:()=>({img:'z_401',m:'401。さっきまでいた部屋。',tap(){lockd('もう開かない。内側から、鍵がかかっている。')}}),
@@ -389,28 +439,30 @@ async function blackout(){
  F.ringing=1;sfx('ring',2.2);vibe([500,120,500]);shake(1);await wait(1500);w.style.filter='';draw();black(false);ambSet(1);S.busy=false;say('突き当たりの電話が鳴っている。');ringer()}
 async function ringer(){while(S.room==='r2'&&F.ringing&&!F.ans){await wait(2600);if(!F.ringing||F.ans||S.story)continue;const n=S.view==='phone';sfx('ring',n?1.3:.7,n?9000:2400);if(n)vibe([420,120,420])}}
 async function answer(){F.ringing=0;F.ans=1;S.busy=true;sfx('metal');reV('受話器を取った。');await wait(1200);sfx('line');say('……もしもし。');await wait(2000);say('返事はない。\nただ、すぐそばに誰かがいる気配がする。');await wait(2600);sfx('lock');say('電話は切れた。かけてきたのは、内線 405。\nこの廊下の、どこかの部屋だ。');await wait(2600);S.busy=false;if(S.view)closeV(true);F.call=1;note('call');draw();say('左の扉の向こうで、電話が鳴りはじめた。\n曇りガラスが、音に合わせて光っている。');caller()}
-async function caller(){while(S.room==='r2'&&F.call&&!F.open){const v=S.view,at=v==='d405';if(!S.story){sfx('ring',at?1.1:.45,at?1600:1000);vibe(at?[420,110,420]:[120]);F.blink=1;if(at)$('pic').firstChild.src=url('z_405l');else if(!v)draw();await wait(1300);F.blink=0;if(S.view==='d405')$('pic').firstChild.src=url('z_405');else if(!S.view)draw();if(at&&S.view==='d405')return picked()}for(let i=0;i<11&&(S.view==='d405')===at;i++)await wait(100)}}
-async function picked(){S.busy=true;await wait(500);say('呼び出し音が止んだ。\n……中で、誰かが受話器を取った。');await wait(2000);F.open=1;sfx('lock');vibe([60,80,140]);shake();await wait(500);sfx('creak');S.busy=false;reV('鍵が、内側から開いた。\n扉が少し開いている。中へ入れそうだ。')}
-const goIn=()=>{sfx('creak');story(['405号室には、誰もいなかった。','机の上で、電話の受話器が外れている。','たしかに、ここから電話がかかってきた。鍵も、内側から開いた。','かけてきた誰かは、部屋の奥の、もうひとつの扉から出ていったのだろう。','天井まで届く棚に、観察の記録が並んでいる。','自分の記録も、あるはずだ。','#三　記録'],()=>enter('r3'),'r2d')};
-const dr=n=>{const me=n==='405',op=me&&F.open;return{img:op?'z_405o':'z_'+n,m:op?'扉が少し開いている。中へ入れそうだ。':F.call?(me?'この部屋だ。すぐ向こうで、電話が鳴っている。':'音は、この部屋からではない。\n左の扉のほうから聞こえる。'):'部屋番号は、白いテープで隠されている。',tap(){if(op)goIn();else if(me&&F.call)say('中で、電話が鳴っている。');else lockd('鍵がかかっている。')}}};
+async function caller(){while(S.room==='r2'&&F.call&&!F.tools){const v=S.view,at=v==='d405';if(!S.story){sfx('ring',at?1.1:.45,at?1600:1000);vibe(at?[420,110,420]:[120]);F.blink=1;if(at)$('pic').firstChild.src=url('z_405l');else if(!v)draw();await wait(1300);F.blink=0;if(S.view==='d405')$('pic').firstChild.src=url('z_405');else if(!S.view)draw();if(at&&S.view==='d405')return picked()}for(let i=0;i<11&&(S.view==='d405')===at;i++)await wait(100)}}
+async function picked(){S.busy=true;await wait(500);say('呼び出し音が止んだ。\n……中で、誰かが受話器を取った。');await wait(2300);sfx('metal');vibe([30,60,50]);say('扉の下の隙間から、何かが滑り出てきた。');await wait(2200);F.tools=1;give('pick');S.busy=false;reV('細い金属の道具が、二本。\n……これで開けろ、ということだろうか。')}
+const PICKH=['左の一本で、錠を回す力をかけ続ける。右の一本で、ピンを下から押し上げる。二つを、同時に。','力がかかっているあいだ、引っかかるピンは一本だけ。軽く跳ね返るピンは後回しにして、重いピンを探す。','重いピンを、境目まで、ゆっくり押し上げる。上げすぎたら、一度力を抜いてやり直す。回す力は、弱すぎず、強すぎず。'];
+const goIn=()=>{sfx('creak');story(['405号室には、誰もいなかった。','机の上で、電話の受話器が外れている。','たしかに、ここから電話がかかってきた。','道具を差し出したのも、その人だ。開けてはくれず、開けさせた。','かけてきた誰かは、部屋の奥の、もうひとつの扉から出ていったのだろう。','天井まで届く棚に、観察の記録が並んでいる。','自分の記録も、あるはずだ。','#三　記録'],()=>enter('r3'),'r2d')};
+const dr=n=>{const me=n==='405',op=me&&F.open;return{img:op?'z_405o':'z_'+n,m:op?'鍵が開いた。中へ入れる。':me&&F.tools?'鍵穴がある。\n渡された道具を、差し込めそうだ。':F.call?(me?'この部屋だ。すぐ向こうで、電話が鳴っている。':F.tools?'道具は入らない。この鍵穴は、塞がれている。':'音は、この部屋からではない。\n左の扉のほうから聞こえる。'):'部屋番号は、白いテープで隠されている。',tap(){if(op)goIn();else if(me&&F.tools)openV('pick405');else if(me&&F.call)say('中で、電話が鳴っている。');else lockd('鍵がかかっている。')}}};
+ROOMS.r2.V.pick405=()=>({ex:pickUI(),m:'左の道具で、錠に回す力をかける。右の道具で、ピンを一本ずつ押し上げる。\n力を抜けば、すべて元に戻る。',on(){pickStart({n:4,spool:[],blind:false,done(){F.open=1;sfx('creak');openV('d405')}})}});
 /* ---- 3 ---- */
 const FILES={'A-2':'「No.1　佐藤」\n観察三年二か月。自分で目を覚まし、観察者へ。','B-5':'「No.2　鈴木」\n観察一年九か月。自分で目を覚まし、観察者へ。','B-3':'「No.3　高橋」\n観察二年。自分で目を覚まし、観察者へ。','C-1':'「No.4　田中」\n観察十一か月。自分で目を覚まし、観察者へ。'};
-ROOMS.r3={goal:()=>!F.f5?'自分の記録を探す。':!F.cov?'棚の上の箱を落として、予備キーを手に入れる。':'左右のボタンを同時に押し続けて、奥の扉を開ける。',n:3,ch:'三　記録',next:'r4',init(){Object.assign(F,{box:0,sh:0})},say:'405号室は、記録庫だった。\n奥に、もうひとつ扉がある。',
+ROOMS.r3={goal:()=>!F.f5?'自分の記録を探す。':!F.cov?'操作盤のカバーを開ける、予備キーを手に入れる。':'左右のボタンを同時に押し続けて、奥の扉を開ける。',n:3,ch:'三　記録',next:'r4',init(){Object.assign(F,{box:0,sh:0});S.items.push('pick')},say:'405号室は、記録庫だった。\n奥に、もうひとつ扉がある。',
  base:()=>'r3',patch:()=>[F.box===1&&'r3_box1',F.box===2&&'r3_box2',F.box===3&&'r3_box3a',F.box===3&&(has('pkey')||F.cov?'r3_box3c':'r3_box3b'),F.cov&&'r3_cov'].filter(Boolean),
  hots:()=>[...H('r3',{shelf:['記録の棚'],reader:['読取機'],nameplate:['名札',null,.07,.05],tel:['電話'],panel:['操作盤'],door3:['奥の扉']}),...(F.box<3?H('r3',{topbox:['棚の上の箱']}):H('r3b',{fallen:['落ちた箱']}))],
- hints:()=>[[!F.film,'読取機の画面。文字が小さすぎる。もっと、大きくできれば。'],[!F.f5&&!has('file5'),'No.5の箱は、C-4。'],[!F.f5,'自分のファイルを、読んでみよう。'],[F.box<3,'予備キーは、棚の上の箱の中。揺すって落としていた、と書いてある。もっと強く。'],[!has('pkey')&&!F.cov,'箱が落ちた。中を確かめよう。'],[!F.cov,'赤いカバーに、小さな鍵穴があった。'],[1,'左右のボタンを、同時に。離さずに。ひとりでも、手は二つある。']],
+ hints:()=>[[!F.film,'読取機の画面。文字が小さすぎる。もっと、大きくできれば。'],[!F.f5&&!has('file5'),['No.5の箱の場所は、置き方の決まりから割り出せる。','前の番号、田中と同じ段。ほかの四人が使った列は、使えない。','C の段で、2、5、3、1 ではない列。']],[!F.f5,'自分のファイルを、読んでみよう。'],[F.box<3,'予備キーは、棚の上の箱の中。揺すって落としていた、と書いてある。もっと強く。'],[!has('pkey')&&!F.cov,'箱が落ちた。中を確かめよう。'],[!F.cov,'赤いカバーに、小さな鍵穴があった。'],[1,'左右のボタンを、同時に。離さずに。ひとりでも、手は二つある。']],
  V:{
- reader:()=>({img:'z_reader',over:`<div class="ov" id="flm" style="${rc(HOT.z_reader.screen)};pointer-events:auto;overflow:hidden;background:#07160f;touch-action:none"><div id="flz" style="position:absolute;inset:0;transform-origin:50% 52%;display:grid;place-content:center;font:500 calc(var(--w)*.0118)/1.7 var(--mono);color:#8cf0bb;text-align:left;white-space:pre">${'被験者記録　所在\n\nNo.1 佐藤 … A-2\nNo.2 鈴木 … B-5\nNo.3 高橋 … B-3\nNo.4 田中 … C-1\nNo.5 ――― … C-4'}</div></div>`,m:F.film?'被験者記録の一覧。':'古い読取機に、フィルムが入ったままになっている。\n文字が、小さすぎる。',on:film}),
+ reader:()=>({img:'z_reader',over:`<div class="ov" id="flm" style="${rc(HOT.z_reader.screen)};pointer-events:auto;overflow:hidden;background:#07160f;touch-action:none"><div id="flz" style="position:absolute;inset:0;transform-origin:50% 52%;display:grid;place-content:center;font:500 calc(var(--w)*.0108)/1.5 var(--mono);color:#8cf0bb;text-align:left;white-space:pre">${'被験者記録　所在\n\nNo.1 佐藤 … A-2\nNo.2 鈴木 … B-5\nNo.3 高橋 … B-3\nNo.4 田中 … C-1\nNo.5 ――― … 未記入\n\nNo.5 の段は、前の番号に同じ\n列は、誰とも重ねないこと'}</div></div>`,m:F.film?'被験者記録の一覧。':'古い読取機に、フィルムが入ったままになっている。\n文字が、小さすぎる。',on:film}),
  shelf:()=>({img:F.c4?'z_shelf1':'z_shelf',ar:900/820,m:'被験者記録。箱に番号が振られている。',hs:Object.entries(HOT.z_shelf).map(([k,r])=>[r,k,()=>{sfx('metal');if(k==='C-4'){if(has('file5')){say('自分の箱だ。もう空になっている。');return}F.c4=1;give('file5');reV('C-4。青いファイルが、一冊だけ入っていた。\n「被験者 No.5」')}else if(FILES[k]){say(FILES[k]);F.seen=1}else say(k+'。\n空の箱だ。')}])}),
  topbox:()=>({img:'z_box'+F.box,m:'棚のいちばん上に「予備」の箱。\n手を伸ばしても、届かない。',tap(){jolt(.45)}}),
  fallen:()=>({img:has('pkey')||F.cov?'z_fall1':'z_fall0',m:'落ちた箱から、中身が散らばっている。',tap(){if(!has('pkey')&&!F.cov){give('pkey');reV('青いタグの鍵。「操作盤カバー」。')}else say('白紙の束だけが残っている。')}}),
  nameplate:()=>({img:'z_np',m:'名札が、ひとつ。\n五つ目の名札だ。名前は、まだ書かれていない。'}),
  tel:()=>({img:'z_np',m:'受話器に耳を当てる。\nもう切れている。廊下の電話にかけてきたのは、これだ。',on(){sfx('line')}}),
- panel:()=>!F.cov?({img:'z_panel0',m:'「単独操作禁止」\n赤いカバーに、鍵がかかっている。',tap(){use('pkey',()=>{F.cov=1;drop('pkey');sfx('lock');reV('カバーが開いた。左右に、赤いボタンがひとつずつ。')},'カバーが開かない。')}}):({img:'z_panel1',over:['L','R'].map((k,i)=>`<div class="hs" id="sw${k}" style="${rc(HOT.z_panel[k],.03)};touch-action:none;border-radius:50%;display:grid;place-content:center" role="button" aria-label="${i?'右':'左'}のボタン">${TOUCH?'':`<span class="lab">${i?'J':'F'}</span>`}</div>`).join(''),m:'左右のボタン。\n「必ず二人で、同時に押し続けること」',on:two}),
+ panel:()=>!F.cov?({img:'z_panel0',m:'「単独操作禁止」\n赤いカバーに、鍵がかかっている。',tap(){use('pkey',()=>{F.cov=1;drop('pkey');sfx('lock');reV('カバーが開いた。左右に、赤いボタンがひとつずつ。')},S.sel==='pick'?'この鍵穴は小さすぎて、道具が入らない。':'カバーが開かない。')}}):({img:'z_panel1',over:['L','R'].map((k,i)=>`<div class="hs" id="sw${k}" style="${rc(HOT.z_panel[k],.03)};touch-action:none;border-radius:50%;display:grid;place-content:center" role="button" aria-label="${i?'右':'左'}のボタン">${TOUCH?'':`<span class="lab">${i?'J':'F'}</span>`}</div>`).join(''),m:'左右のボタン。\n「必ず二人で、同時に押し続けること」',on:two}),
  door3:()=>({img:'z_door3',m:'取っ手のない扉。上に赤いランプ。\n脇の操作盤で開けるらしい。',tap(){lockd('押しても、動かない。')}})
  }};
 function film(){
- let sc=F.film?2.6:1,b0=1,d0=0;const p=new Map(),q=HOT.z_reader.screen,ap=()=>{const c=$('pic');c.style.transformOrigin=`${(q[0]+q[2])*50}% ${(q[1]+q[3])*50}%`;c.style.transform=`translate(${(.5-(q[0]+q[2])/2)*100*clamp((sc-1)/1.6,0,1)}%,0) scale(${sc})`;if(sc>2.1&&!F.film){F.film=1;sfx('reveal');say('観察者の四人にも、被験者の番号がついている。\n自分、No.5 の記録は C-4 の箱だ。');note('staff')}};ap();
+ let sc=F.film?2.6:1,b0=1,d0=0;const p=new Map(),q=HOT.z_reader.screen,ap=()=>{const c=$('pic');c.style.transformOrigin=`${(q[0]+q[2])*50}% ${(q[1]+q[3])*50}%`;c.style.transform=`translate(${(.5-(q[0]+q[2])/2)*100*clamp((sc-1)/1.6,0,1)}%,0) scale(${sc})`;if(sc>2.1&&!F.film){F.film=1;sfx('reveal');say('観察者の四人にも、被験者の番号がついている。\n自分、No.5 の場所は未記入だ。下に、置き場所の決まりが書いてある。');note('staff')}};ap();
  const D=()=>{const [x,y]=[...p.values()];return Math.hypot(x[0]-y[0],x[1]-y[1])||1};
  const pic=$('pic');pic.style.touchAction='none';
  pic.onpointerdown=e=>{p.set(e.pointerId,[e.clientX,e.clientY]);if(p.size===2){d0=D();b0=sc}};
@@ -433,31 +485,32 @@ function two(){
   if(a&&b){const n=Date.now();if(!t0){t0=n;say('何かが、壁の中で動きはじめた。')}if(n-lastB>330){lastB=n;sfx('thunk',.25);vibe(50)}if(n-t0>2200){twoOff();sfx('lock');vibe([80,60,160]);story(['二人用の扉を、ひとりで開けた。','先へ行った誰かの足音は、もう聞こえない。','観察室は、この先だ。','#四　切断'],()=>enter('r4'),'z_door3');return}}else t0=0;requestAnimationFrame(lp)})()}
 /* ---- 4 ---- */
 const offline=()=>!navigator.onLine||F.cut;
-ROOMS.r4={goal:()=>!F.wb?'観察室へ続く扉の番号を探す。':!offline()?'扉の「監視中」を切り、番号を入力できるようにする。':'自分が目を覚ます予定だった時刻を、扉に入力する。',n:4,ch:'四　切断',next:'r5',init(){Object.assign(F,{code:'',tug:0})},say:'給湯室。湯は沸いたばかりだ。\n右の扉の先に、観察室がある。',
+ROOMS.r4={goal:()=>!F.wb?'観察室へ続く扉の番号を探す。':!offline()?'扉の「監視中」を切り、番号を入力できるようにする。':!F.e2?'扉の番号を突き止める。':'もうひとつの鍵を、道具で開ける。',n:4,ch:'四　切断',next:'r5',init(){Object.assign(F,{code:'',tug:0});S.items.push('pick')},say:'給湯室。湯は沸いたばかりだ。\n右の扉の先に、観察室がある。',
  base:()=>'r4',patch:()=>[offline()&&'r4_loc',offline()&&'r4_cut'].filter(Boolean),
  hots(){const f=HOT.r4.fridge,y=f[1]+(f[3]-f[1])*.34;return[...H('r4',{kettle:['電気ポットとカップ'],wb:['ホワイトボード'],router:['通信機器'],cal:['カレンダー'],door:['扉'],sink:['流し',()=>say('蛇口から、一滴だけ水が落ちた。')]}),['photo',[f[0],f[1],f[2],y],'冷蔵庫の写真'],['fridge',[f[0],y,f[2],f[3]],'冷蔵庫']]},
- hints:()=>[[!F.wb,'消されたホワイトボード。強くこすれば、下の字が浮くかもしれない。'],[!F.ds,'扉の錠を調べよう。'],[!offline(),'見張られているあいだは、手で開けられない。電波を断てばいい。……それができないなら、線を引き抜くまでだ。',()=>F.tugOk=1],[1,'自分が目を覚ますはずだった時刻。それが番号だ。']],
+ hints:()=>[[!F.wb,'消されたホワイトボード。強くこすれば、下の字が浮くかもしれない。'],[!F.ds,'扉の錠を調べよう。'],[!offline(),'見張られているあいだは、手で開けられない。電波を断てばいい。……それができないなら、線を引き抜くまでだ。',()=>F.tugOk=1],[!F.e2,['番号は、目覚めの時刻。当番の時間を、順に足していけばいい。','0時ちょうどに始まって、1時間32分、48分、56分、31分。','ぜんぶで227分。時刻に直して、四桁で。']],[1,['重いピンから、一本ずつ。405の錠と同じだ。ただし、中は見えない。音と手応えだけが頼りになる。','筒が大きく回ったのに開かないなら、それは偽の手応えだ。押し上げたまま、回す力をわずかに緩める。','緩めすぎれば、すべて落ちる。引っかかりが戻ったら、もう少しだけ押し上げる。']]],
  V:{
  kettle:()=>({img:'z_kettle',over:'<i class="wisp" style="left:13%;top:0"></i><i class="wisp" style="left:16%;top:2%;animation-delay:1.7s"></i>',m:'98℃。\nカップには名前がある。五つ目にだけ、名前がない。コーヒーはもう注がれている。'}),
  fridge:()=>({img:'z_fridge',m:'プリンが五つ。四つには名前が書いてある。\n最後のひとつには、何も書かれていない。'}),
  photo:()=>({img:'z_photo',m:'観察チームの写真。顔だけが、光で飛んでいる。\n三人目と四人目のあいだが、ひとり分空いている。'}),
  cal:()=>({img:'z_cal',m:'24日に青い丸。25日に赤い丸。\n「交代」と書いてある。'}),
  router:()=>({img:offline()?'z_router1':'z_router0',m:offline()?'灯りが、すべて消えている。':'「監視NW」\n小さな灯りが、休みなく瞬いている。',tap(){if(offline()){say('もう、何も送っていない。');return}if(!F.tugOk&&!(F.ds&&Date.now()-F.dAt>45000)){lockd('青い線は、壁の金具に固定されている。');return}F.tug++;sfx('rattle');vibe(30);shake();if(F.tug<5)say('青い線を引く。金具が、少しずつ緩んでいく。');else{F.cut=1;sfx('relay');vibe(90);reV('線が抜けた。灯りが、いっせいに消えた。')}}}),
- wb:()=>({img:'z_wb',over:`<div class="ov" style="${rc(HOT.z_wb.p)};pointer-events:auto" id="wbx"><div class="ov" style="inset:0;color:#31485e;font:400 calc(var(--w)*.045)/1.9 var(--ser);padding:4% 7%;opacity:.78">佐藤 → 鈴木　引き継ぎ済<br><span style="font-size:1.55em;color:#1d4c98">No.5　覚醒予定　3:47</span><br>目を覚ましたら、窓のこちら側へ</div><canvas id="cv" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>`,m:F.wb?'消し残りの文字。':'きれいに消されたホワイトボード。\n光の加減で、うっすらと跡が見える。',on:scratch}),
- door:()=>{const o=offline();F.ds=1;F.dAt=F.dAt||Date.now();return{img:o?'z_lock1':'z_lock0',over:o&&F.code?`<div class="ov scrt" style="${rc(HOT.z_lock.scr)};font-size:calc(var(--w)*.05)">${F.code}</div>`:'',m:o?'「LOCAL　手動入力」\n見張りの目が、途切れている。':'「ONLINE　監視中」\nボタンを押しても反応しない。通信がつながっているあいだは、遠隔でしか開かないらしい。',
+ wb:()=>({img:'z_wb',over:`<div class="ov" style="${rc(HOT.z_wb.p)};pointer-events:auto" id="wbx"><div class="ov" style="inset:0;color:#31485e;font:400 calc(var(--w)*.037)/1.75 var(--ser);padding:4% 7%;opacity:.78">見守り当番　0:00 開始<br>佐藤 1時間32分　→　鈴木 48分<br>→　高橋 56分　→　田中 31分<br><span style="font-size:1.12em;color:#1d4c98">田中の番の終わり＝No.5 の目覚め</span><br><span style="font-size:1.12em;color:#a3231c">扉の番号＝目覚めの時刻</span></div><canvas id="cv" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>`,m:F.wb?'消し残りの文字。':'きれいに消されたホワイトボード。\n光の加減で、うっすらと跡が見える。',on:scratch}),
+ door:()=>{if(F.e2)return{img:'z_lock1',m:'電子錠は開いている。残るは、古い鍵穴だけだ。\n道具を差し込めそうだ。',tap(){openV('pick4')}};const o=offline();F.ds=1;F.dAt=F.dAt||Date.now();return{img:o?'z_lock1':'z_lock0',over:o&&F.code?`<div class="ov scrt" style="${rc(HOT.z_lock.scr)};font-size:calc(var(--w)*.05)">${F.code}</div>`:'',m:o?'「LOCAL　手動入力」\n見張りの目が、途切れている。':'「ONLINE　監視中」\nボタンを押しても反応しない。通信がつながっているあいだは、遠隔でしか開かないらしい。',
   hs:[...Array(12)].map((_,i)=>[HOT.z_lock['k'+i],['1','2','3','4','5','6','7','8','9','C','0','OK'][i],()=>pad(['1','2','3','4','5','6','7','8','9','C','0','OK'][i]),.004])}}
  }};
 async function pad(k){if(!offline()){lockd('反応しない。「監視中」の文字だけが光っている。');return}sfx('beep');vibe(12);
  if(!F.kn){F.kn=1;S.busy=true;await wait(900);sfx('knock');vibe([110,130,110,130,160]);shake(1);say('ドン、ドン、ドン。');await wait(2300);note('knock');say('観察室の側から、扉を叩かれた。\nすぐそこに、誰かがいる。');S.busy=false;return}
- if(k==='C')F.code='';else if(k==='OK'){if(+F.code===347){sfx('good');story(['錠が外れた。','さっき扉を叩いた誰かは、もういなかった。','ここが、観察室だ。','大きな窓の向こうに、白い部屋が見える。','自分が目を覚ました部屋と、同じ形の部屋が。','#五　交代'],()=>enter('r5'),'r5');return}sfx('bad');F.code='';reV('「番号が違います」');return}else if(F.code.length<4)F.code+=k;reV()}
+ if(k==='C')F.code='';else if(k==='OK'){if(+F.code===347){F.e2=1;F.code='';sfx('good');reV('電子錠が外れた。\nだが、扉は動かない。奥にもうひとつ、古い鍵がかかっている。');return}sfx('bad');F.code='';reV('「番号が違います」');return}else if(F.code.length<4)F.code+=k;reV()}
 function net(){if(S.room!=='r4'||!S.started||S.story)return;const o=offline();sfx('relay');vibe(50);if(!S.view)draw();else if(['door','router'].includes(S.view))openV(S.view,true);say(o?'部屋のどこかで、小さな音がした。\n灯りがひとつ、消えたようだ。':'また、灯りが瞬きはじめた。')}
 addEventListener('offline',net);addEventListener('online',net);
 function scratch(){
  const b=$('wbx'),cv=$('cv');if(F.wb){cv.remove();return}const r=b.getBoundingClientRect(),q=2;cv.width=r.width*q;cv.height=r.height*q;const c=cv.getContext('2d');c.scale(q,q);
  const g=c.createLinearGradient(0,0,r.width,r.height);g.addColorStop(0,'#d3d9d5');g.addColorStop(.5,'#dde2de');g.addColorStop(1,'#cbd1cd');c.fillStyle=g;c.fillRect(0,0,r.width,r.height);c.globalAlpha=.05;c.strokeStyle='#31485e';c.lineWidth=r.height*.11;c.lineCap='round';for(let i=0;i<5;i++){c.beginPath();c.moveTo(r.width*.08,r.height*(.16+i*.17));c.quadraticCurveTo(r.width*.5,r.height*(.05+i*.2),r.width*.92,r.height*(.18+i*.16));c.stroke()}
  c.globalAlpha=1;c.globalCompositeOperation='destination-out';c.lineWidth=r.height*.2;let dn=false,x0,y0,n=0;const P=e=>{const k=cv.getBoundingClientRect();return[e.clientX-k.left,e.clientY-k.top]};
- const ck=()=>{const d=c.getImageData(0,0,cv.width,cv.height).data;let a=0,t=0;for(let i=3;i<d.length;i+=164){t++;if(d[i]<60)a++}if(a/t>.45&&!F.wb){F.wb=1;sfx('reveal');cv.style.transition='opacity 1.2s';cv.style.opacity=0;note('time');say('消された文字が、浮かび上がってきた。\nNo.5 ……自分が目を覚ます時刻が、決められていた。')}};
+ const ck=()=>{const d=c.getImageData(0,0,cv.width,cv.height).data;let a=0,t=0;for(let i=3;i<d.length;i+=164){t++;if(d[i]<60)a++}if(a/t>.45&&!F.wb){F.wb=1;sfx('reveal');cv.style.transition='opacity 1.2s';cv.style.opacity=0;note('time');say('消された文字が、浮かび上がってきた。\nNo.5 ……自分が目を覚ます時刻は、決められていた。')}};
  cv.onpointerdown=e=>{dn=true;[x0,y0]=P(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}};cv.onpointermove=e=>{if(!dn)return;const[x,y]=P(e);c.beginPath();c.moveTo(x0,y0);c.lineTo(x,y);c.stroke();x0=x;y0=y;if(++n%7===0){sfx('rub');vibe(6);ck()}};cv.onpointerup=cv.onpointercancel=()=>{dn=false;ck()}}
+ROOMS.r4.V.pick4=()=>({ex:pickUI(),m:'今度の錠は、中が見えない。\n音と、指先の手応えだけが頼りだ。',on(){pickStart({n:5,spool:[1,3],blind:true,done(){story(['手のひらに、錠の外れる感触が残っている。','さっき扉を叩いた誰かは、もういなかった。','ここが、観察室だ。','大きな窓の向こうに、白い部屋が見える。','自分が目を覚ました部屋と、同じ形の部屋が。','#五　交代'],()=>enter('r5'),'r5')}})}});
 /* ---- 5 ---- */
 ROOMS.r5={goal:()=>!F.ls?'五つ目の席の封筒を読む。':'端末に指を置いて、交代を終える。',n:5,ch:'五　交代',init(){},say:'観察室。誰もいない。\n右端の、五つ目の席に封筒が置かれている。',base:()=>'r5',patch:()=>[],
  hots:()=>H('r5',{window:['窓'],seats:['席'],console:['五つ目の席の封筒と端末',null,.3,.2]}),
@@ -483,9 +536,10 @@ async function finale(){
  $('jump').style.backgroundImage=`url("${url('scare')}")`;$('jump').classList.add('on');black(false);sfx('slam');sfx('stinger');vibe([700,60,300,60,300]);if(!RM)re(document.body,'shk');await wait(1500);$('jump').classList.remove('on');black(true);await wait(2300);
  try{localStorage.removeItem(SAVE)}catch(e){}black(false);
  story(['No.6 が、目を覚ましていた。','ガラスに手をついて、こちらを見ている。','いや、見えてはいない。向こうからは、あの窓は鏡だ。','顔が空白に見えたのは、No.6 もまだ、自分が誰なのかを思い出せないからだろう。','少し前までの、自分と同じように。','佐藤は、ここから自分を見守っていた。','姿を見せずに、窓を叩き、電話をかけ、扉を開けて。','今度は、自分の番だ。','まずは、コーヒーを淹れよう。','#交代完了'],()=>{
-  const e=$('end');let nm='';try{nm=localStorage.getItem('escape-name')||''}catch(x){}
-  e.classList.remove('off');e.innerHTML=`<h2>交代完了</h2><p>部屋を出た被験者 No.5 は、<br>No.6 を見守る、次の観察者になった。</p><p class="res">${fmt(sec)}</p><form class="nm" id="nf"><input id="nmI" maxlength="12" placeholder="名札に書く名前" aria-label="名前"><button class="big">記す</button></form><button class="sub" id="skip" style="width:min(360px,100%)">書かずに記録を見る</button>`;
-  $('nmI').value=nm;$('nf').onsubmit=async ev=>{ev.preventDefault();const name=($('nmI').value.trim()||'名無し').slice(0,12);try{localStorage.setItem('escape-name',name)}catch(x){}const at=Date.now();$('nf').innerHTML='<p>……</p>';await submit({name,score:sec,hints:S.hint,at,ver:VERSION});ranking(at)};$('skip').onclick=()=>ranking()},'r5e')}
+  const e=$('end'),t=`密室からの脱出｜全5章を ${fmt(sec)} で脱出した（ヒント${S.hint}回）`,u=encodeURIComponent;
+  e.classList.remove('off');e.innerHTML=`<h2>交代完了</h2><p>部屋を出た被験者 No.5 は、<br>No.6 を見守る、次の観察者になった。</p><p class="res">${fmt(sec)}</p><p>ヒント ${S.hint}回</p><div class="mb"><a class="big sh" href="https://twitter.com/intent/tweet?text=${u(t+'\n#密室からの脱出')}&url=${u(LINK)}" target="_blank" rel="noopener">X で共有</a><a class="sub sh" href="https://social-plugins.line.me/lineit/share?url=${u(LINK)}&text=${u(t)}" target="_blank" rel="noopener">LINE で共有</a><button class="sub" id="nsh" hidden>ほかのアプリで共有</button><button class="sub" id="cpy">タイムとリンクをコピー</button><button class="sub" id="bk">メニューへ</button></div>`;
+  let top_=false;try{top_=window.top===window}catch(x){}if(top_&&navigator.share){$('nsh').hidden=false;$('nsh').onclick=()=>navigator.share({text:t+'\n#密室からの脱出',url:LINK}).catch(()=>{})}
+  $('cpy').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(t+'\n#密室からの脱出\n'+LINK)}catch(x){const a=document.createElement('textarea');a.value=t+'\n#密室からの脱出\n'+LINK;a.style.cssText='position:fixed;opacity:0;user-select:text;-webkit-user-select:text';document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(y){ok=false}a.remove()}$('cpy').textContent=ok?'コピーしました':'コピーできませんでした'};$('bk').onclick=()=>location.reload()},'r5e')}
 
 /* ---- looking away / hidden ink ---- */
 let hid=0;
@@ -507,7 +561,7 @@ async function enter(id){black(true);await loadRoom(id);black(false);R=ROOMS[id]
 function start(room,el){S.started=true;S.t0=Date.now()-el*1000;tick=setInterval(()=>{$('tm').textContent=fmt(elapsed());goal()},500);note('me');$('app').classList.add('on');ambStart();enter(room);sched()}
 const perm=()=>{for(const E of[window.DeviceMotionEvent,window.DeviceOrientationEvent])try{if(E&&E.requestPermission)E.requestPermission().catch(()=>{})}catch(e){}};
 async function begin(room,lines,bg,el){initAudio();perm();const ld=$('ld').firstChild;ld.style.transition='width 6s ease-out';ld.style.width='85%';const p=loadRoom(room);p.then(()=>{$('ld').hidden=true;$('sbg').style.backgroundImage=`url("${url(bg)}")`});story(lines,async()=>{black(true);await p;black(false);start(room,el)},null)}
-$('hintBtn').onclick=()=>{if(!S.started||S.win||S.busy)return;S.hint++;sfx('tap');const h=R.hints().find(x=>x[0]);if(h[2])h[2]();if(S.view==='terminal')openV('terminal',true);say(h[1])};
+$('hintBtn').onclick=()=>{if(!S.started||S.win||S.busy)return;S.hint++;sfx('tap');const h=R.hints().find(x=>x[0]);if(h[2])h[2]();if(S.view==='terminal')openV('terminal',true);const t=h[1];if(Array.isArray(t)){const k='h_'+t[0].slice(0,8),n=F[k]||0;F[k]=Math.min(t.length-1,n+1);say(t[n])}else say(t)};
 $('noteBtn').onclick=()=>{if(!S.started||S.win||S.busy||S.story)return;if(S.view==='doc:note')closeV();else openDoc('note')};
 const tg=()=>{initAudio();setMute(!muted);sfx('tap')};$('sndBtn').onclick=tg;$('menuSnd').onclick=tg;
 let sv=null;try{sv=JSON.parse(localStorage.getItem(SAVE)||'null')}catch(e){}
@@ -516,18 +570,8 @@ $('contBtn').onclick=()=>{$('menu').classList.add('off');S.hint=sv.hint||0;S.not
 $('startBtn').onclick=()=>{try{localStorage.removeItem(SAVE)}catch(e){}$('menu').classList.add('off');begin('r1',['蛍光灯の唸る音で、目が覚めた。','白い天井。白い壁。知らない部屋だ。','自分の名前が、思い出せない。どうしてここにいるのかも。','机の上のコーヒーは、まだ湯気を立てている。','誰かが、ついさっきまでここにいた。','その人を探せば、何かわかるかもしれない。','#一　白い部屋'],'r1',0)};
 $('menuBg').style.backgroundImage=`url("pack/menu.webp")`;
 
-/* ---- ranking ---- */
-let DB=null,UID=null;(async()=>{try{if(!(window.claude&&claude.use))return;const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(d&&u){UID=await u.id();if(UID)DB=d}}catch(e){}})();
-const lg=()=>{try{return JSON.parse(localStorage.getItem(RKEY)||'[]')}catch(e){return[]}},TO=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(0),ms))]);
-async function submit(r){const a=lg();a.push(r);a.sort((x,y)=>x.score-y.score);try{localStorage.setItem(RKEY,JSON.stringify(a.slice(0,10)))}catch(e){}if(DB)try{const f=DB.doc(COL+'/'+UID),s=await TO(f.get(),9000);if(!s.exists||!(s.data().score<=r.score))await TO(f.set(r),9000)}catch(e){}}
-async function ranking(me){
- const e=$('end');e.classList.remove('off');e.innerHTML='<h2>記録</h2><p>……</p>';let L=lg(),g=false;if(DB)try{const q=await TO(DB.collection(COL).orderBy('score').limit(10).get(),9000);L=q.docs.map(d=>({...d.data(),id:d.id}));g=true}catch(x){}
- L=L.filter(x=>x&&typeof x.score==='number').slice(0,10);
- e.innerHTML=`<h2>記録</h2><div id="rk"><h3>${g?'全員の記録':'この端末の記録'}</h3><ol>${L.length?L.map((x,i)=>`<li class="${me&&(g?x.id===UID:x.at===me)?'me':''}"><b>${i+1}</b><span>${esc(String(x.name||'名無し').slice(0,12))}</span><em>${fmt(x.score)}</em></li>`).join(''):'<li><b>―</b><span>まだ、誰も出ていない</span><em></em></li>'}</ol><small>部屋を出るまでの時間（物語の場面は含まない）</small></div><div class="mb"><button class="big" id="bk">もどる</button></div>`;
- $('bk').onclick=()=>{if(S.started)location.reload();else e.classList.add('off')}}
-$('rankBtn').onclick=()=>{initAudio();ranking()};
 /* test hook, only on a local server */
-if(location.hostname==='127.0.0.1')window.__g={S,get F(){return F},enter,jolt,openV};
+if(location.hostname==='127.0.0.1')window.__g={S,get F(){return F},enter,jolt,openV,get PK(){return PK}};
 }
 
 </script>
